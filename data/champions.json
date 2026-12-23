@@ -1,0 +1,43 @@
+{
+	"first": 3,
+	"every": 4,
+	"prize": 2,
+	"potential": 0.88,
+	"champions": {
+		"choir": {
+			"name": "Cinderchoir", "line": "Three heads, and they sing in fire.", "beaten": "The singing has stopped, for now.",
+			"element": "fire", "form": "hydra", "hide": 2,
+			"parts": {"organ": "breath", "limbs": "heads", "horns": "crown", "back": "spikes", "head": "saurian", "pattern": "stripes"}
+		},
+		"needle": {
+			"name": "Grandmother Needle", "line": "Shells do not worry her. She goes straight through.", "beaten": "She folded up all her legs and left without a word.",
+			"element": "poison", "form": "reaper", "hide": 1,
+			"parts": {"organ": "spit", "senses": "antennae", "head": "mandible", "horns": "none", "arms": "scythes", "back": "crystals", "pattern": "spots"}
+		},
+		"clock": {
+			"name": "Nine O'Clock", "line": "It comes with the storm, and it is never late.", "beaten": "Somewhere a clock struck ten.",
+			"element": "electric", "form": "wyvern", "hide": 0,
+			"parts": {"organ": "bolt", "back": "wings", "horns": "antlers", "head": "beak", "tail": "whip", "pattern": "bands"}
+		},
+		"sunday": {
+			"name": "Sunday", "line": "It slept so long that a wood grew on it.", "beaten": "It has gone back to sleep.",
+			"element": "nature", "form": "behemoth", "hide": 1,
+			"parts": {"organ": "roots", "limbs": "legs", "horns": "antlers", "head": "hammer", "back": "shell", "pattern": "scales"}
+		},
+		"vault": {
+			"name": "The Vault", "line": "Nobody has seen what it keeps inside.", "beaten": "It closed again before anyone could look.",
+			"element": "ice", "form": "fortress", "hide": 0,
+			"parts": {"organ": "armour", "back": "crystals", "head": "hammer", "horns": "ram", "arms": "pincers", "tail": "club", "pattern": "scales"}
+		},
+		"tide": {
+			"name": "Low Tide", "line": "When the sea draws back, look behind you.", "beaten": "The sea came back in, and it was gone.",
+			"element": "water", "form": "asura", "hide": 2,
+			"parts": {"organ": "wave", "limbs": "arms", "head": "maw", "horns": "brow", "back": "sail", "tail": "blade", "pattern": "bands"}
+		},
+		"lantern": {
+			"name": "The Lamplighter", "line": "First the lights went out. Then there was one, and it blinked.", "beaten": "One by one, the lights came back on.",
+			"element": "void", "form": "overlord", "hide": 1,
+			"parts": {"organ": "pull", "senses": "eye", "head": "mandible", "horns": "ram", "back": "wings", "arms": "scythes", "pattern": "spots"}
+		}
+	}
+}

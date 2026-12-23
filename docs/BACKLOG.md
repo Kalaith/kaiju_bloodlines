@@ -8,7 +8,5 @@ to tune in `data/`.
 
 ## Beyond that
 
-- **Named rivals.** Now and then a rival with its own look, a power the player
-  has not seen, and a line about it. Shows what is possible without explaining.
 - **Kaiju with character.** Playing, sulking, sleeping against a parent. Makes
   losing a guard hurt.

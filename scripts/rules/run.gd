@@ -9,6 +9,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
+const Champions = preload("res://scripts/rules/champions.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
@@ -80,6 +81,8 @@ var _raiders_key: Array = []
 var rank: int = 0
 ## Who was last sent to fight, in order. Not saved: only a suggestion.
 var team: Array[int] = []
+## The named rivals met so far, in order (see champions.gd).
+var champions: Array[String] = []
 var _rivals: Array[RefCounted] = []
 var _rivals_rank: int = -1
 ## What happened last night: {text (a label key), args, id (whom it is about,
@@ -383,6 +386,8 @@ func choose_district(index: int) -> void:
 func rivals() -> Array[RefCounted]:
 	if _rivals_rank != rank:
 		_rivals = Rivals.team(seed_value, rank)
+		if Champions.of(self) != "":
+			_rivals[0] = Champions.dress(_rivals[0], Champions.of(self))
 		_rivals_rank = rank
 	return _rivals
 
@@ -427,15 +432,27 @@ func fight(ids: Array[int]) -> RefCounted:
 		for stat in Genes.STATS:
 			kaiju.genome.potential[stat] = mini(kaiju.genome.potential[stat] + int(Battle.data().win_potential), 100)
 	var prize: String = prize_element()
-	essence[prize] = essence.get(prize, 0) + int(Battle.data().win_essence)
-	news.push_front({"text": "news_won", "args": {"rank": rank + 1, "amount": int(Battle.data().win_essence), "element": Genes.element(prize).name}, "id": 0})
+	var amount: int = prize_amount()
+	var champion: String = Champions.of(self)
+	essence[prize] = essence.get(prize, 0) + amount
+	news.push_front({"text": "news_won", "args": {"rank": rank + 1, "amount": amount, "element": Genes.element(prize).name}, "id": 0})
+	if champion != "":
+		news.push_front({"text": "news_champion_beaten", "args": {"name": Champions.one(champion).name, "line": Champions.one(champion).beaten}, "id": 0})
 	rank += 1
+	champion = Champions.of(self)
+	if champion != "":
+		news.push_front({"text": "news_champion_back" if Champions.is_back(self) else "news_champion", "args": {"name": Champions.one(champion).name, "line": Champions.one(champion).line}, "id": 0})
 	return battle
 
 
 ## The essence the next rivals give up when beaten.
 func prize_element() -> String:
 	return Genes.makeup(rivals()[0].element())[0]
+
+
+## How much of it: more from a named rival.
+func prize_amount() -> int:
+	return int(Battle.data().win_essence) * (int(Champions.data().prize) if Champions.of(self) != "" else 1)
 
 
 # --- the night ---

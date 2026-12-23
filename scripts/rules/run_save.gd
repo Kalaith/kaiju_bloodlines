@@ -7,6 +7,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
+const Champions = preload("res://scripts/rules/champions.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
 
@@ -14,7 +15,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 	return {"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
-		"visitor": {} if run.visitor == null else run.visitor.snapshot(), "visitor_days": run.visitor_days, "rank": run.rank, "rng": Det.save_state(run.rng),
+		"visitor": {} if run.visitor == null else run.visitor.snapshot(), "visitor_days": run.visitor_days, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
 		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile,
 		"meadow": run.meadow.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "eggs": one.eggs, "rest": one.rest}),
 		"exiles": run.exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
@@ -41,6 +42,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 		run.visitor = Kaiju.from_snapshot(data.visitor)
 		run.visitor_days = int(data.visitor_days)
 	run.rank = int(data.get("rank", 0))
+	run.champions.assign(data.champions)
 	for id: Variant in data.party:
 		run.party.append(int(id))
 	run.district = int(data.district)
@@ -100,6 +102,8 @@ static func problems(data: Dictionary) -> Array[String]:
 		errors.append("save: the works are damaged")
 	if not data.get("seen") is Array or not data.seen.all(Knowledge.is_seen):
 		errors.append("save: the forms seen are damaged")
+	if not data.get("champions") is Array or not data.champions.all(Champions.exists):
+		errors.append("save: the named rivals are damaged")
 	if not data.get("firsts") is Array or not data.firsts.all(func(one: Variant) -> bool: return one is String):
 		errors.append("save: the firsts are damaged")
 	if not data.get("gone") is Array or not data.gone.all(func(one: Variant) -> bool:

@@ -449,6 +449,11 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
   potential in every stat for each fighter. Win or lose, fighters gain insight.
 - Rivals follow from the game's seed and the rank, so a lost challenge can be
   prepared for. They grow without end.
+- **Named rivals** (`champions.gd`, `data/champions.json`) lead every fourth challenge from
+  the fourth on. Each has a name, a line about it and a mix of parts nobody else has. It
+  is someone new, with a power the player has not seen while there is one, and the same
+  one waits after a defeat. It is trained like any rival of its rank, pays double
+  essence, and nothing explains how it came to be. After all seven they come back.
 - A battle is settled and saved the moment it starts. The screen plays its log
   back, so skipping or leaving cannot change it.
 

@@ -9,6 +9,7 @@ const Legends = preload("res://scripts/rules/legends.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
+const Champions = preload("res://scripts/rules/champions.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const ArenaStage = preload("res://scripts/presentation/kaiju/arena_stage.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
@@ -40,6 +41,7 @@ var _rank: int = 0
 ## Where in the city this is.
 var _district: String = ""
 var _prize: String = ""
+var _amount: int = int(Battle.data().win_essence)
 var _clock: float = 0.0
 var _told: int = 0
 var _swung: int = 0
@@ -132,6 +134,7 @@ func _ready() -> void:
 	theirs = main.run.rivals()
 	_rank = main.run.rank + 1
 	_prize = main.run.prize_element()
+	_amount = main.run.prize_amount()
 	_district = Rampage.data().districts.keys()[_rank % Rampage.data().districts.size()]
 	stage.go_to(_district)
 	_choose()
@@ -162,6 +165,10 @@ func _choose(focus: String = "start") -> void:
 	mine = team.map(main.run.find)
 	_title.text = Text.format("fight_title", {"rank": _rank, "place": Rampage.district(_district).name})
 	_subtitle.text = Text.format("fight_choose", {"most": int(Battle.data().team_size)})
+	# Whoever has a name is worth more than the instructions by then.
+	var champion: String = Champions.of(main.run)
+	if champion != "":
+		_subtitle.text = Text.format("fight_champion", {"name": Champions.one(champion).name, "line": Champions.one(champion).line})
 	stage.show_teams(mine, theirs, Battle.lanes(mine.size(), theirs.size()) if not mine.is_empty() else ([] as Array[int]),
 		Battle.lanes(theirs.size(), maxi(mine.size(), 1)))
 	_make_tags()
@@ -237,7 +244,7 @@ func _fill_notes() -> void:
 	_clear(_notes)
 	_notes.add_child(Style.ui.label(Text.label("fight_rules_title"), 26, Style.palette.accent))
 	_note(_notes, Text.label("fight_rules"))
-	_note(_notes, Text.format("fight_prize", {"amount": int(Battle.data().win_essence), "element": Genes.element(_prize).name}))
+	_note(_notes, Text.format("fight_prize", {"amount": _amount, "element": Genes.element(_prize).name}))
 	_notes.add_child(Style.ui.label(Text.label("fight_abilities"), 26, Style.palette.accent))
 	var told: Array[String] = []
 	for kaiju: RefCounted in mine + theirs:
@@ -382,7 +389,7 @@ func _fill_watch_bar() -> void:
 		var told: String = "fight_won_text" if battle.won else "fight_lost_text"
 		if not replay.is_empty():
 			told = "raid_won_text" if battle.won else "raid_lost_text"
-		var words: Label = Style.ui.wrapped(Text.format(told, {"amount": int(Battle.data().win_essence), "element": Genes.element(_prize).name}), 26, Style.palette.text)
+		var words: Label = Style.ui.wrapped(Text.format(told, {"amount": _amount, "element": Genes.element(_prize).name}), 26, Style.palette.text)
 		words.custom_minimum_size.x = 1300
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_row.add_child(words)
