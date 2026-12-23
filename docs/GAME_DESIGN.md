@@ -63,7 +63,9 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Three essence of one element feed it to a kaiju. Rampages and
   won fights bring essence home.
 - Two rested adults lay an egg that hatches in three days. Parent and child
-  cannot breed.
+  cannot breed. Eggs lie in a nest at the front of the paddock in the colours
+  of the kaiju inside, rocking on their last day, and hatchlings walk out of it.
+  Breeding starts from the bar (choose both parents) or a kaiju's own card.
 - The paddock is the home view and the interface: dragging a kaiju to a place
   gives it that job, and clicking it opens a card with everything else. Tired
   kaiju are sent to a giant bed in the middle, which has room for all. A rested kaiju with no job is flagged as idle.

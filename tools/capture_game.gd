@@ -49,9 +49,21 @@ func tour() -> void:
 	await press("next")
 	await press("breed")
 	await sculpted("game_breed")
+	await press("cancel")
+	await press("card")
+	await press("pair")
+	await sculpted("game_breed_pair")
+	await press("parent_2")
 	await press("mate_1")
+	if main.run.eggs.size() != 1 or play.card.visible:
+		push_error("Breeding from the bar laid no egg")
+		failed = true
+	await seconds(0.7)
+	await shot("game_egg")
 	for i in range(3):
 		await press("next")
+	await sculpted("", 0.1)
+	await shot("game_hatching")
 	await choose(main.run.roster[-1].id)
 	await sculpted("game_hatched")
 	await press("genes")

@@ -34,7 +34,7 @@ func arrange(patch: float, resting: int) -> void:
 		_built.queue_free()
 	_built = Node3D.new()
 	add_child(_built)
-	var extra: float = maxf(rows - 2, 0) * 0.5
+	var extra: float = (rows - 1) * 0.5
 	half = Vector2(3.55, 2.1 + extra) * patch
 	_build_fence()
 	spots.clear()
@@ -64,7 +64,7 @@ func _rows(resting: int) -> int:
 ## Where the kaiju that is `index` of `count` in a place stands.
 func stand(job: String, index: int, count: int) -> Vector3:
 	if job == WILD:
-		return Vector3(1.0 * _patch, 0, half.y - 0.5 * _patch)
+		return Vector3(0.95 * _patch, 0, half.y - 0.74 * _patch)
 	if spots.has(job) and job != REST:
 		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else 0.98)
 		return spots[job].at + Vector3(across, 0, -0.04) * _patch
@@ -85,9 +85,17 @@ func place_at(point: Vector3) -> String:
 	return REST if out <= 1.0 else ""
 
 
-## The near edge of a place, where its sign goes.
+## Where the nest is: at the front, between the bone and a visitor.
+func nest_at() -> Vector3:
+	return Vector3(0, 0, half.y - 0.56 * _patch)
+
+
+## The near edge of a place, where its sign goes. The bed's is off to one
+## side, as the nest is in front of it.
 func sign_at(job: String) -> Vector3:
-	return spots[job].at + Vector3(0, 0, spots[job].half.y * 1.04 + (0.2 * _patch if job == REST else 0.0))
+	if job == REST:
+		return spots[job].at + Vector3(-0.78 * _patch, 0, spots[job].half.y + 0.17 * _patch)
+	return spots[job].at + Vector3(0, 0, spots[job].half.y * 1.04)
 
 
 ## Lights a place up in a colour, or puts it back without one.

@@ -24,7 +24,7 @@ const REST: String = PaddockStage.Grounds.REST
 var main: Node
 var stage: PaddockStage
 var card: KaijuCard
-## What the checks and captures press: "next", "breed", "genes".
+## What the checks and captures press: "next", "pair", "genes".
 var buttons: Dictionary = {}
 var _title: Label
 var _stores: Label
@@ -39,6 +39,11 @@ var _floats := FloatText.new()
 var _tags: Dictionary = {}
 ## job -> the label on that ground
 var _signs: Dictionary = {}
+var _nest_sign: Label
+## One for each egg: how long until it hatches.
+var _egg_tags: Array[Label] = []
+## Whether breeding was started from the bar, which keeps the card beside it.
+var _pairing: bool = false
 var _pressed: bool = false
 var _dragged: float = 0.0
 ## The kaiju under the pointer when it was pressed, and whether it is moving.
@@ -75,6 +80,10 @@ func _ready() -> void:
 		sign.size = Vector2(420, 34)
 		_over.add_child(sign)
 		_signs[job] = sign
+	_nest_sign = _shadowed(Style.ui.label(Text.label("place_nest"), 24, Style.palette.muted))
+	_nest_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nest_sign.size = Vector2(420, 34)
+	_over.add_child(_nest_sign)
 	var heading: VBoxContainer = Style.ui.vbox(0)
 	heading.position = Vector2(40, 16)
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -188,8 +197,9 @@ func _show_paddock() -> void:
 	var here: Array = main.run.roster.duplicate()
 	if main.run.visitor != null:
 		here.append(main.run.visitor)
-	stage.selected = main.run.selected if card.visible else NOBODY
-	stage.show_all(here, main.run.party)
+	stage.selected = main.run.selected if card.visible and card.page != "parents" else NOBODY
+	stage.show_all(here, main.run.party, main.run.eggs)
+	_tag_eggs()
 	for tag: Label in _tags.values():
 		tag.queue_free()
 	_tags.clear()
@@ -198,13 +208,34 @@ func _show_paddock() -> void:
 		var tag: Label = _shadowed(Style.ui.label(kaiju.genome.name + ("" if state == "" else "\n" + state), SMALL))
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag.size = Vector2(240, 56)
-		if kaiju.id == stage.selected:
+		if card.visible and card.page in ["parents", "mates"] and kaiju.id != stage.selected:
+			tag.add_theme_color_override("font_color", Style.palette.good if _may_breed(kaiju) else Style.palette.muted)
+		elif kaiju.id == stage.selected:
 			tag.add_theme_color_override("font_color", Style.palette.accent)
 		elif kaiju.id != 0 and kaiju in main.run.idle():
 			tag.add_theme_color_override("font_color", Style.palette.warn)
 		_over.add_child(tag)
 		_tags[kaiju.id] = tag
 	_mark_places()
+
+
+func _tag_eggs() -> void:
+	for tag: Label in _egg_tags:
+		tag.queue_free()
+	_egg_tags.clear()
+	for egg: Dictionary in main.run.eggs:
+		var tag: Label = _shadowed(Style.ui.label(Text.format("egg_days", {"days": egg.days}), SMALL, Style.palette.accent if egg.days <= 1 else Style.palette.text))
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.size = Vector2(60, 28)
+		_over.add_child(tag)
+		_egg_tags.append(tag)
+
+
+## Whether it can be picked on the breeding page that is open.
+func _may_breed(kaiju: RefCounted) -> bool:
+	if kaiju.id == 0:
+		return false
+	return (main.run.parent_block(kaiju) if card.page == "parents" else main.run.breeding_block(main.run.current(), kaiju)) == ""
 
 
 ## A word on what its place does not already show, or "".
@@ -226,6 +257,9 @@ func _process(delta: float) -> void:
 		_tags[id].position = stage.label_point(id) - Vector2(120, 0)
 	for job: String in _signs:
 		_signs[job].position = stage.sign_point(job) - Vector2(210, 0)
+	_nest_sign.position = stage.nest_point() - Vector2(210, 0)
+	for i in range(_egg_tags.size()):
+		_egg_tags[i].position = stage.egg_point(i) - Vector2(30, 28)
 
 
 func _fill_offer() -> void:
@@ -254,6 +288,7 @@ func _fill_bar() -> void:
 	if idle > 0:
 		_bar_button("idle", Text.format("play_idle", {"count": idle}), _on_idle).add_theme_color_override("font_color", Style.palette.warn)
 	_bar_button("card", Text.label("play_hide_card" if card.visible else "play_card"), _toggle_card)
+	_bar_button("pair", Text.label("lab_breed"), _on_breed)
 	_bar_button("fight", Text.label("play_fight"), main.open_fight)
 	_bar_button("next", Text.label("play_next_day"), _on_next_day, true)
 
@@ -272,6 +307,10 @@ func _bar_button(key: String, text: String, action: Callable, primary: bool = fa
 ## kaiju walks, so its buttons never move under the pointer.
 func _place_card() -> void:
 	var most: float = 1080.0 - 108.0 - card.size.y
+	if _pairing:
+		card.position = Vector2(1880.0 - card.size.x, maxf(most, 12.0))
+		_beside = NOBODY
+		return
 	if stage.focus != NOBODY:
 		card.position = Vector2(1880.0 - card.size.x, clampf(120.0, 12.0, maxf(most, 12.0)))
 		_beside = NOBODY
@@ -289,6 +328,7 @@ func _place_card() -> void:
 
 
 func open_card(id: int) -> void:
+	_pairing = false
 	main.run.selected = id
 	card.page = "about"
 	card.show()
@@ -298,6 +338,7 @@ func open_card(id: int) -> void:
 
 func close_card() -> void:
 	card.hide()
+	_pairing = false
 	_beside = NOBODY
 	if stage.focus != NOBODY:
 		stage.overview()
@@ -431,6 +472,37 @@ func _roar_when_ready(id: int) -> void:
 		view.sculpted.connect(view.roar, CONNECT_ONE_SHOT)
 
 
+## Breeding from the bar: first one parent, then the other, from the list or by
+## clicking on them. Pressed again, it stops.
+func _on_breed() -> void:
+	if _pairing:
+		close_card()
+		return
+	if stage.focus != NOBODY:
+		stage.overview()
+	_pairing = true
+	card.page = "parents"
+	card.show()
+	_done("cancel")
+
+
+func _on_parent(kaiju: RefCounted) -> void:
+	main.run.selected = kaiju.id
+	card.page = "mates"
+	_done("cancel")
+
+
+## Back one step: to the first parent, to the card it was asked from, or out.
+func cancel_breeding() -> void:
+	if not _pairing:
+		show_page("about")
+	elif card.page == "mates":
+		card.page = "parents"
+		_done("cancel")
+	else:
+		close_card()
+
+
 func _on_select(id: int) -> void:
 	open_card(id)
 	_done("following")
@@ -480,9 +552,12 @@ func _on_visitor(welcome: bool) -> void:
 ## asked for. Clicking the grass closes the card.
 func _click(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.find(stage.pick(at))
-	if card.visible and card.page == "mates":
-		if kaiju != null and main.run.breeding_block(main.run.current(), kaiju) == "":
-			_on_mate(kaiju)
+	if card.visible and card.page in ["parents", "mates"]:
+		if kaiju != null and _may_breed(kaiju):
+			if card.page == "parents":
+				_on_parent(kaiju)
+			else:
+				_on_mate(kaiju)
 	elif kaiju != null:
 		_on_select(kaiju.id)
 	elif card.visible:
@@ -492,11 +567,20 @@ func _click(at: Vector2) -> void:
 func _on_mate(other: RefCounted) -> void:
 	main.run.breed(main.run.current(), other)
 	card.page = "about"
+	if _pairing:
+		_pairing = false
+		card.hide()
+	if stage.focus != NOBODY:
+		stage.overview()
+	_floats.add(stage.nest_point() + Vector2(190, -110), Text.label("egg_laid"), Style.palette.good)
 	_done("next")
 
 
 func _on_next_day() -> void:
 	card.page = "about"
+	if _pairing:
+		_pairing = false
+		card.hide()
 	main.run.next_day()
 	main.save()
 	refresh()
@@ -528,7 +612,7 @@ func _press(event: InputEventMouseButton) -> void:
 	_pressed = true
 	_dragged = 0.0
 	var id: int = stage.pick(event.position) if stage.focus == NOBODY else NOBODY
-	if event.double_click and id == main.run.selected and card.visible:
+	if event.double_click and id == main.run.selected and card.visible and card.page == "about":
 		_pressed = false
 		_toggle_close()
 	elif main.run.find(id) != null:

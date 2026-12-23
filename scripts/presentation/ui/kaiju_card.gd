@@ -11,7 +11,7 @@ const SMALL: int = 20
 const WIDE: float = 372.0
 
 var screen: Control
-## "about", "genes" or "mates"
+## "about", "genes", "mates", or "parents": choosing who breeds, from the bar
 var page: String = "about"
 var _box: VBoxContainer
 
@@ -33,6 +33,8 @@ func fill(kaiju: RefCounted) -> void:
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "mates":
 		_fill_mates(kaiju)
+	elif page == "parents":
+		_fill_parents()
 	else:
 		_fill_heading(kaiju)
 		_fill_about(kaiju)
@@ -132,19 +134,28 @@ func _fill_actions(kaiju: RefCounted) -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
+func _fill_parents() -> void:
+	var run: RefCounted = screen.main.run
+	_fill_choice(Text.label("breed_first"), run.roster, "parent_", run.parent_block, screen._on_parent)
+
+
 func _fill_mates(kaiju: RefCounted) -> void:
 	var run: RefCounted = screen.main.run
-	_box.add_child(Style.ui.label(Text.format("breed_title", {"name": kaiju.genome.name}), 28, Style.palette.accent))
+	var others: Array = run.roster.filter(func(other: RefCounted) -> bool: return other != kaiju)
+	_fill_choice(Text.format("breed_title", {"name": kaiju.genome.name}), others, "mate_", run.breeding_block.bind(kaiju), screen._on_mate)
+
+
+## A list of kaiju to choose one from; `block` says why one cannot be.
+func _fill_choice(title: String, from: Array, key: String, block: Callable, chosen: Callable) -> void:
+	_box.add_child(Style.ui.label(title, 28, Style.palette.accent))
 	var list: VBoxContainer = Style.ui.vbox(6)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(WIDE, minf((run.roster.size() - 1) * 48.0, 620.0))
+	scroll.custom_minimum_size = Vector2(WIDE, minf(from.size() * 48.0, 620.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(list)
 	_box.add_child(scroll)
-	for other: RefCounted in run.roster:
-		if other == kaiju:
-			continue
-		var block: String = run.breeding_block(kaiju, other)
-		_add("mate_%d" % other.id, "%s, %s" % [other.genome.name, other.species() if block == "" else Text.label(block)], screen._on_mate.bind(other), false, list).disabled = block != ""
-	_add("cancel", Text.label("breed_cancel"), screen.show_page.bind("about"))
+	for other: RefCounted in from:
+		var why: String = block.call(other)
+		_add(key + str(other.id), "%s, %s" % [other.genome.name, other.species() if why == "" else Text.label(why)], chosen.bind(other), false, list).disabled = why != ""
+	_add("cancel", Text.label("breed_cancel"), screen.cancel_breeding)

@@ -154,6 +154,15 @@ func breeding_block(a: RefCounted, b: RefCounted) -> String:
 	return ""
 
 
+## "" when it could breed today with someone here, or why not.
+func parent_block(kaiju: RefCounted) -> String:
+	if not kaiju.is_adult():
+		return "breed_young"
+	if kaiju.fatigue + Balance.integer("fatigue.breed") > 100:
+		return "breed_worn"
+	return "" if roster.any(func(other: RefCounted) -> bool: return breeding_block(kaiju, other) == "") else "breed_nobody"
+
+
 func breed(a: RefCounted, b: RefCounted) -> bool:
 	if breeding_block(a, b) != "":
 		return false

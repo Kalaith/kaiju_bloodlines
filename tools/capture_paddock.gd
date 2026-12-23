@@ -68,9 +68,20 @@ func tour() -> void:
 	if run.roster.size() != 11 or run.visitor != null:
 		push_error("The visitor did not join")
 		failed = true
-	run.selected = 7
-	run.breed(run.roster[2], run.roster[4])
+	for pair: Array in [[2, 4], [2, 5], [4, 5], [2, 7], [4, 7], [5, 8]]:
+		for one: int in pair:
+			run.roster[one].fatigue = 0
+		run.breed(run.roster[pair[0]], run.roster[pair[1]])
+	for i in range(run.eggs.size()):
+		run.eggs[i].days = 1 + i / 2
 	play.refresh()
+	await frames(3)
+	await press("pair")
+	await seconds(1.0)
+	await shot("paddock_eggs")
+	await press("pair")
+	run.selected = 7
+	await press("card")
 	await frames(3)
 	await press("look")
 	if play.stage.focus != 7:

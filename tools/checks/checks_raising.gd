@@ -82,11 +82,15 @@ func check_family_life():
 	var run: RefCounted = Run.new_game(6)
 	var a: RefCounted = run.roster[0]
 	var b: RefCounted = run.roster[1]
-	_check("the young cannot breed", run.breeding_block(a, b) == "breed_young")
+	_check("the young cannot breed", run.breeding_block(a, b) == "breed_young" and run.parent_block(a) == "breed_young")
 	for i in range(8):
 		run.next_day()
 	_check("they grow up", a.is_adult() and b.is_adult())
+	_check("either can be chosen first", run.parent_block(a) == "" and run.parent_block(b) == "")
 	_check("adults breed", run.breed(a, b) and run.eggs.size() == 1)
+	b.fatigue = 100
+	_check("nobody breeds with only a tired partner", run.parent_block(a) == "breed_nobody" and run.parent_block(b) == "breed_worn")
+	b.fatigue = 0
 	for i in range(3):
 		run.next_day()
 	var child: RefCounted = run.roster[-1]

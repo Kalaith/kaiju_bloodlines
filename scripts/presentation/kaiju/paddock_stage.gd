@@ -2,11 +2,12 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## The paddock: every kaiju at once, each at the place its job gives it and
 ## acting that out. The camera takes in everyone, or goes close to one.
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
+const Nest = preload("res://scripts/presentation/kaiju/nest.gd")
 const CLEARING: float = 24.0
 const WALKING_JOBS: Array[String] = ["reflex", "endurance"]
 ## The widest and tallest share of the camera's distance that panels leave clear.
 const CLEAR_WIDTH: float = 0.9
-const CLEAR_HEIGHT: float = 0.47
+const CLEAR_HEIGHT: float = 0.375
 const TILT: float = 0.56
 ## Room for a grown kaiju that has not evolved.
 const PATCH: float = 3.3
@@ -18,6 +19,8 @@ var selected: int = -1
 var _living: Dictionary = {}
 var _patch: float = 4.0
 var grounds: Grounds
+var nest: Nest
+var _opened: bool = false
 var _ring: MeshInstance3D
 var _seen_target: Vector3 = Vector3.ZERO
 var _seen_distance: float = 10.0
@@ -36,6 +39,8 @@ func _init() -> void:
 	add_child(_ring)
 	grounds = Grounds.new()
 	add_child(grounds)
+	nest = Nest.new()
+	add_child(nest)
 	overview()
 
 
@@ -43,8 +48,8 @@ func _clearing() -> float:
 	return CLEARING
 
 
-## Shows exactly these kaiju, the `party` at the gate. A body is sculpted again only when it changed.
-func show_all(kaiju: Array, party: Array[int] = []) -> void:
+## Shows exactly these kaiju, the `party` at the gate, and eggs. A body is sculpted again only when it changed.
+func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []) -> void:
 	var gone: Array = _living.keys()
 	for one: RefCounted in kaiju:
 		gone.erase(one.id)
@@ -53,6 +58,10 @@ func show_all(kaiju: Array, party: Array[int] = []) -> void:
 		_living[id].view.queue_free()
 		_living.erase(id)
 	_lay_out(kaiju, party)
+	nest.position = grounds.nest_at()
+	nest.scale = Vector3.ONE * _patch
+	nest.show_eggs(eggs)
+	_opened = true
 	for one: RefCounted in kaiju:
 		var life: Dictionary = _living[one.id]
 		life.job = "rest" if one.too_tired_for(one.job) else one.job
@@ -71,6 +80,7 @@ func show_all(kaiju: Array, party: Array[int] = []) -> void:
 func _lay_out(kaiju: Array, party: Array[int]) -> void:
 	var most: float = 0.0
 	var crowd: Dictionary = {}
+	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return _opened and one.growth == 0.0).map(func(one: RefCounted) -> int: return one.id)
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
 		var place: String = Grounds.CITY if one.id in party else (Grounds.WILD if one.id == 0 else one.job)
@@ -79,15 +89,16 @@ func _lay_out(kaiju: Array, party: Array[int]) -> void:
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())
 	for place: String in crowd:
 		for i in range(crowd[place].size()):
-			_settle(crowd[place][i], grounds.stand(place, i, crowd[place].size()))
+			_settle(crowd[place][i], grounds.stand(place, i, crowd[place].size()), crowd[place][i] in hatched)
 
 
-## A newcomer appears at its place; anyone else walks there.
-func _settle(id: int, home: Vector3) -> void:
+## A newcomer appears at its place, or in the nest if it just hatched; anyone
+## else walks there.
+func _settle(id: int, home: Vector3, hatched: bool) -> void:
 	if not _living.has(id):
 		var view := KaijuView.new()
 		add_child(view)
-		view.position = home
+		view.position = grounds.nest_at() if hatched else home
 		view.rotation.y = 0.5
 		views.append(view)
 		_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest"}
@@ -222,6 +233,15 @@ func place_at(at: Vector2) -> String:
 ## Where a training ground's sign goes on the screen.
 func sign_point(job: String) -> Vector2:
 	return _camera.unproject_position(grounds.sign_at(job))
+
+
+## Above one of the eggs on the screen, and where the nest's sign goes.
+func egg_point(index: int) -> Vector2:
+	return _camera.unproject_position(nest.over_egg(index))
+
+
+func nest_point() -> Vector2:
+	return _camera.unproject_position(nest.front())
 
 
 ## Above a kaiju's head on the screen, for what it gained.
