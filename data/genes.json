@@ -67,6 +67,7 @@
 		}
 	},
 	"slots": {
+		"species": {"name": "Species", "parts": {"none": "None", "phoenix": "Phoenix", "king": "Tidekin", "worldroot": "Rootkin"}},
 		"limbs": {"name": "Limbs", "parts": {"none": "None", "arms": "Second arms", "heads": "Extra heads"}},
 		"senses": {"name": "Senses", "parts": {"none": "None", "eye": "Third eye", "antennae": "Antennae", "pits": "Heat pits"}},
 		"organ": {

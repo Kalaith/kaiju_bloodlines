@@ -11,6 +11,7 @@ const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Book = preload("res://scripts/rules/book.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
+const Legends = preload("res://scripts/rules/legends.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
@@ -37,7 +38,7 @@ func fill(kaiju: RefCounted) -> void:
 		child.queue_free()
 	if page == "genes":
 		var run: RefCounted = screen.main.run
-		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines, Knowledge.organ(run, kaiju), kaiju.parts(), run.seen)
+		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines, Knowledge.organ(run, kaiju), kaiju.parts(), run.seen, run.firsts)
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "essence":
 		_fill_heading(kaiju)
@@ -115,6 +116,10 @@ func _fill_about(kaiju: RefCounted) -> void:
 	_fill_organs(kaiju)
 	if not kaiju.is_adult() and Powers.is_power(kaiju.organ()) and Knowledge.organ(screen.main.run, kaiju):
 		_note(Text.format("play_power_asleep", {"power": Powers.title(kaiju.organ(), kaiju.element())}), Style.palette.good)
+	if kaiju.legend != "":
+		_note("%s %s" % [Legends.one(kaiju.legend).name, Legends.one(kaiju.legend).text], Style.palette.accent)
+	elif Legends.near(screen.main.run, kaiju) != "":
+		_note(Legends.one(Legends.near(screen.main.run, kaiju)).hint, Style.palette.warn)
 	if kaiju.is_near_rare_form():
 		_note(Text.label("play_near_rare"), Style.palette.warn)
 	if not kaiju.gifts.is_empty():

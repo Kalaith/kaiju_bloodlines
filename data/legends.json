@@ -1,0 +1,48 @@
+{
+	"first": 0.1,
+	"species_first": 0.05,
+	"legends": {
+		"phoenix": {
+			"name": "Cinder Phoenix", "species": "Phoenix",
+			"text": "rises again, once a fight, after it is brought down.",
+			"verse": "One of fire fell keeping watch. Its child's child burned, and did not end.",
+			"hint": "Its shadow flickers, though the lamp stands still.",
+			"trait": {"rise": 0.2}, "inherits": {"rise": 0.07},
+			"ancestry": [{"kind": "ancestor", "element": "fire", "how": "fallen", "within": 2}],
+			"environment": [{"kind": "life", "life": {"rampage:foundry": 5}}],
+			"experience": [{"kind": "element", "element": "fire"}, {"kind": "part", "slot": "back", "part": "wings"}, {"kind": "life", "life": {"raid_downs": 1}}],
+			"parts": {"back": "wings", "horns": "crown", "tail": "whip"},
+			"keeps": {"back": "wings"},
+			"size": 1.5, "wings": 1.75,
+			"shape": {"pitch": 52, "plant": 0, "torso": 1.2, "chest": 0.56, "hips": 0.42, "neck": 1.25, "head": 0.8, "arm": 0.7, "leg": 1.55, "leg_girth": 0.24, "tail": 3.0, "tail_girth": 0.22}
+		},
+		"king": {
+			"name": "Harbour King", "species": "Tidekin",
+			"text": "strikes every enemy in its fight at once.",
+			"verse": "Three tides of one blood, and the ships learned to count its arms.",
+			"hint": "It has begun to smell of deep water, even on dry days.",
+			"trait": {"all": 1, "health": 1.2}, "inherits": {"again": 0.12},
+			"ancestry": [{"kind": "line", "element": "water", "generations": 3}],
+			"environment": [{"kind": "life", "life": {"rampage:harbour": 10}}],
+			"experience": [{"kind": "grew", "slot": "limbs"}],
+			"parts": {"limbs": "arms", "arms": "pincers", "back": "shell"},
+			"keeps": {"limbs": "arms"},
+			"size": 1.65,
+			"shape": {"pitch": 56, "plant": 0, "torso": 1.35, "chest": 0.84, "hips": 0.62, "neck": 0.4, "head": 1.05, "arm": 1.3, "arm_girth": 0.27, "leg": 0.95, "leg_girth": 0.42, "tail": 2.2, "tail_girth": 0.46}
+		},
+		"worldroot": {
+			"name": "Old Worldroot", "species": "Rootkin",
+			"text": "heals itself and all its allies, wherever they fight.",
+			"verse": "Born late, of two who left in peace. It never broke a wall, and nothing broke it.",
+			"hint": "Birds have started to sit on it, and it lets them.",
+			"trait": {"tend": 0.009}, "inherits": {"tend": 0.004},
+			"ancestry": [{"kind": "retired_parents"}, {"kind": "generation", "least": 4}],
+			"environment": [{"kind": "life", "life": {"company": 20}}, {"kind": "never", "life": "rampage:*"}],
+			"experience": [{"kind": "age", "least": 60}, {"kind": "unbeaten"}],
+			"parts": {"horns": "antlers", "tail": "club"},
+			"keeps": {"horns": "antlers"},
+			"size": 1.7,
+			"shape": {"pitch": 14, "plant": 1, "torso": 1.75, "chest": 0.78, "hips": 0.74, "neck": 0.8, "head": 0.95, "arm": 1.15, "arm_girth": 0.3, "leg": 1.15, "leg_girth": 0.42, "tail": 1.8, "tail_girth": 0.4}
+		}
+	}
+}

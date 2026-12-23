@@ -323,6 +323,42 @@ Numbers are in `data/realms.json`; rules in `realm.gd`.
 - The game never says what a breakthrough needs. A kaiju that is held back or
   close to something gets a vague line on its card.
 
+## Legends and their species
+
+Rules in `legends.gd`, everything else in `data/legends.json`.
+
+- A legend comes **in place of a breakthrough**: on that night a kaiju that meets
+  all it asks enters the realm as the legend. So a final form is still the last.
+- Each asks for three things at once: ancestry, environment (where and with whom
+  it lived) and experience. Each is made of a few kinds of condition.
+
+| Legend | Ancestry | Environment | Experience | Ability |
+|---|---|---|---|---|
+| Cinder Phoenix | a parent or grandparent of Fire fell on watch | 5 rampages in the Foundry | Fire with wings, brought down in a raid and lived | rises once a fight with a fifth of its health |
+| Harbour King | an unbroken line of 3 of Water, itself included | 10 rampages in the Harbour | grew limbs by itself | strikes every enemy in its fight |
+| Old Worldroot | both parents retired, generation 4 or later | 20 days beside others, never rampaged | 60 days old, no fight or raid lost | heals all allies, wherever they fight |
+
+- A compound counts as both its elements. A parent in the meadow counts as retired.
+- Any line can reach a legend again. The first is a First worth 10%, where others
+  are worth a few.
+- A legend beats its like without the legend about 7 to 9 times in 10 alone, and 5
+  to 7 in 10 among three. Measured in `checks_legends.gd`.
+- **Hints:** nothing says what a legend asks. When two of the three are met the card
+  has a vague line, and the book has a line of verse for each.
+
+**Species.** A legend's children may carry its species gene, which shows only when a
+child has it twice.
+
+- A legend and an ordinary kaiju give a carrier 7 times in 10. Two carriers give the
+  species 1 time in 4, a legend and a carrier 1 in 3, two of the species always. As
+  siblings may not breed, the legend needs children with more than one partner.
+- One of a species has its own body from birth, keeps one feature through every form
+  (wings, extra arms or antlers) and has a small part of the legend's ability. It
+  evolves like any other. The first of each is a First worth 5%.
+- A carrier shows nothing. Only the species scanner, the tier after the deep scanner,
+  tells, and says "something unknown" until the species has been born once.
+- A better scanner takes the place of the one before it in the catalog.
+
 ## Fighting
 
 Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`

@@ -100,7 +100,7 @@ static func _room(kaiju: Array) -> float:
 	var most: float = 1.0
 	for one: RefCounted in kaiju:
 		if one.form() != "":
-			most = maxf(most, float(one.Genes.form(one.form()).size) * 1.02 * one.Realm.size(one.realm))
+			most = maxf(most, one.stature() * 1.02 * one.Realm.size(one.realm))
 	return most
 
 

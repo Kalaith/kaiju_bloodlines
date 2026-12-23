@@ -18,6 +18,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
+const Legends = preload("res://scripts/rules/legends.gd")
 const Book = preload("res://scripts/rules/book.gd")
 const Growth = preload("res://scripts/rules/growth.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
@@ -88,6 +89,7 @@ static func validate_data() -> Array[String]:
 	errors.append_array(Powers.problems())
 	errors.append_array(Growth.problems())
 	errors.append_array(Book.problems())
+	errors.append_array(Legends.problems(Battle.TRAITS.keys()))
 	errors.append_array(Parts.problems(Battle.TRAITS.keys()))
 	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "fatigue.watch", "paddock.places", "insight_chance", "evolve_chance_most", "essence.step", "essence.from.raid", "evolve_chance", "form_bonus.needed", "pride"]:
 		if not Balance.has(key):

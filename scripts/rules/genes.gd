@@ -12,7 +12,7 @@ const SLOTS: Array[String] = ["head", "horns", "arms", "back", "tail", "pattern"
 const INNER: Array[String] = ["organ"]
 ## What wild kaiju never have and mutation never gives: only forms, realms and
 ## a life that calls for it (see growth.gd). Inherited like the rest.
-const RARE: Array[String] = ["organ", "limbs", "senses"]
+const RARE: Array[String] = ["organ", "limbs", "senses", "species"]
 const STATS: Array[String] = ["power", "guard", "reflex", "endurance"]
 
 static var _data: Dictionary = {}

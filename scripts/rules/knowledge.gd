@@ -11,8 +11,10 @@ const SCALES: String = "scales"
 const METER: String = "meter"
 const SCANNER: String = "scanner"
 const DEEP_SCANNER: String = "scanner2"
+const SPECIES_SCANNER: String = "scanner3"
 const GENE: String = "gene:"
 const POWER: String = "power:"
+const LEGEND: String = "legend:"
 const PART: String = "part:"
 
 
@@ -28,6 +30,8 @@ static func can_foretell(kaiju: RefCounted, stat: String) -> bool:
 
 
 static func hidden_gene(run: RefCounted, kaiju: RefCounted, slot: String) -> bool:
+	if slot == "species":
+		return SPECIES_SCANNER in run.machines
 	return (DEEP_SCANNER if slot in Genes.INNER else SCANNER) in run.machines or GENE + slot in kaiju.known
 
 
@@ -52,7 +56,8 @@ static func try_out(kaiju: RefCounted, stat: String) -> String:
 static func read_child(run: RefCounted, child: RefCounted) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for slot: String in child.genome.origins:
-		if (slot in Genes.INNER) != child.is_adult() or child.parents.size() < 2:
+		# Nobody can see a species in one that only carries it.
+		if slot == "species" or (slot in Genes.INNER) != child.is_adult() or child.parents.size() < 2:
 			continue
 		var origin: String = child.genome.origins[slot]
 		if not origin.ends_with("hidden"):
@@ -71,6 +76,8 @@ static func watch(run: RefCounted, fighters: Array) -> void:
 		for form: String in kaiju.forms:
 			if form not in run.seen:
 				run.seen.append(form)
+		if kaiju.legend != "" and LEGEND + kaiju.legend not in run.seen:
+			run.seen.append(LEGEND + kaiju.legend)
 		var parts: Dictionary = kaiju.parts()
 		for slot: String in Parts.data():
 			if part_key(slot, parts[slot]) not in run.seen:
@@ -90,6 +97,8 @@ static func is_seen(value: Variant) -> bool:
 	if value is String and value.begins_with(PART):
 		var named: PackedStringArray = value.trim_prefix(PART).split(":")
 		return named.size() == 2 and not Parts.one(named[0], named[1]).is_empty()
+	if value is String and value.begins_with(LEGEND):
+		return value.trim_prefix(LEGEND) in Genes.parts("species")
 	return value is String and (Genes.data().forms.has(value) or (value.begins_with(POWER) and Powers.is_power(value.trim_prefix(POWER))))
 
 

@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 	elif id == "meter":
 		_moving.rotation.y = _clock * 0.9
 		_light.albedo_color = Color.from_hsv(fposmod(_clock * 0.08, 1.0), 0.55, 1.0)
-	elif id in ["scanner", "scanner2"]:
+	elif id in ["scanner", "scanner2", "scanner3"]:
 		_moving.position.y = 0.4 + 0.26 * sin(_clock * 1.2)
 
 
@@ -190,6 +190,15 @@ func _build_scanner2() -> void:
 	_light.albedo_color = Color("d9a0ff")
 	_tube(self, CREAM, Vector3(-0.1, 0.96, 0.02), Vector3(-0.1, 1.04, 0.12), 0.03, 0.2)
 	_tube(self, STEEL, Vector3(-0.1, 0.82, 0), Vector3(-0.1, 0.98, 0.03), 0.02)
+
+
+func _build_scanner3() -> void:
+	_build_scanner()
+	_light.albedo_color = Color("ffd166")
+	# A double spiral on top, slowly wound.
+	for i in range(9):
+		var turn: float = i * 0.7
+		Grounds._balls(self, _light if i % 2 == 0 else Grounds.plain(CREAM), [[Vector3(-0.24 + i * 0.06, 0.96 + 0.07 * sin(turn), 0.07 * cos(turn)), Vector3.ONE * 0.035], [Vector3(-0.24 + i * 0.06, 0.96 - 0.07 * sin(turn), -0.07 * cos(turn)), Vector3.ONE * 0.035]], 8)
 
 
 ## A hoop big enough to walk through, with a ring of light going up and down.

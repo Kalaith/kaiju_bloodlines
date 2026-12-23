@@ -16,6 +16,8 @@
 		"scanner": {"name": "Gene scanner", "price": 110,
 			"text": "It hums, and names the genes that do not show but can still be passed on."},
 		"scanner2": {"name": "Deep scanner", "price": 180, "after": "scanner",
-			"text": "Sees through the hide: organs, awake, asleep or only carried."}
+			"text": "Sees through the hide: organs, awake, asleep or only carried."},
+		"scanner3": {"name": "Species scanner", "price": 320, "after": "scanner2",
+			"text": "Finds what slept in a line for generations: who carries a species that does not show."}
 	}
 }

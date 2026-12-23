@@ -5,6 +5,7 @@ const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 
+const Legends = preload("res://scripts/rules/legends.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
@@ -15,8 +16,9 @@ const SMALL: int = 20
 ## potential is known in numbers, `awake` whether what is inside it is known.
 ## `now` is what it has in each slot today, and `seen` what has been seen in a
 ## fight, without which nobody knows what a part does (null: everything).
+## `firsts` names the species that were ever seen (null: all).
 static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Callable(), measured: bool = true, awake: bool = true,
-		now: Dictionary = {}, seen: Variant = null) -> void:
+		now: Dictionary = {}, seen: Variant = null, firsts: Variant = null) -> void:
 	for child in into.get_children():
 		into.remove_child(child)
 		child.queue_free()
@@ -24,6 +26,9 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 	# With nothing known at all, once is enough to say so.
 	var blank: bool = hides.is_valid() and (Genes.SLOTS + ["element"]).all(hides)
 	for slot: String in Genes.SLOTS + Genes.RARE + ["element"]:
+		if slot == Legends.SLOT:
+			_tell_species(into, genome, hides, firsts)
+			continue
 		var pair: Array = genome.element if slot == "element" else genome.slots[slot]
 		if slot in Genes.RARE and slot not in Genes.INNER and _is_plain(slot, pair, hides, now):
 			continue
@@ -75,6 +80,22 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 		row.add_child(meter)
 		row.add_child(Style.ui.label(str(genome.potential[stat]), SMALL))
 		into.add_child(row)
+
+
+## Its species, or one it only carries, if that can be known at all.
+static func _tell_species(into: VBoxContainer, genome: RefCounted, hides: Callable, firsts: Variant) -> void:
+	var kin: String = Legends.species_of(genome)
+	var carried: Array = genome.slots[Legends.SLOT].filter(func(id: String) -> bool: return id != Legends.NONE)
+	if carried.is_empty() or (kin == "" and hides.is_valid() and hides.call(Legends.SLOT)):
+		return
+	var named: bool = kin != "" or firsts == null or "species:" + carried[0] in firsts
+	var row: HBoxContainer = Style.ui.hbox(8)
+	var title: Label = Style.ui.label(Genes.slot_name(Legends.SLOT), SMALL, Style.palette.muted)
+	title.custom_minimum_size.x = 92
+	row.add_child(title)
+	var what: String = Legends.one(carried[0]).species if named else Text.label("genes_unknown_species")
+	row.add_child(Style.ui.label(what if kin != "" else Text.format("genes_carries", {"species": what}), 22 if kin != "" else SMALL, Style.palette.accent))
+	into.add_child(row)
 
 
 ## Nothing rare to tell of, which is so for most: then the row is left out.

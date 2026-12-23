@@ -2,6 +2,7 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## Where battles are fought: each fight is a row across the square, the
 ## player's kaiju on the left and the rivals on the right. It only shows what
 ## it is told (`strike`, `struck`, `fall`, `join`); the battle is rules code.
+const Genes = preload("res://scripts/rules/genes.gd")
 const ElementFx = preload("res://scripts/presentation/kaiju/element_fx.gd")
 const TILT: float = 0.52
 ## Shares of the camera's distance that stay clear of panels.
@@ -217,6 +218,16 @@ func breathe(by: int, foes: Array, elements: Array) -> void:
 			for element: String in elements:
 				ElementFx.stream(self, mouths[i % mouths.size()], to, element, KaijuView.BLOWS / maxf(1.0, foes.size() * 0.6), 1.0 + 0.3 * actor.view.plan.scale)
 	create_tween().tween_callback(blow).set_delay(KaijuView.BREATH - 0.05)
+
+
+## It comes back in a burst of its element, roaring.
+func rise(who: int) -> void:
+	var actor: Dictionary = actors[who]
+	if actor.view.plan == null:
+		return
+	for i in range(3):
+		ElementFx.burst(self, _middle(who) + Vector3(0, 0.5 * i, 0), Genes.makeup(actor.view.plan.element)[0], true, 2.4)
+	actor.view.roar()
 
 
 ## What an element left on it, for as long as it lasts.

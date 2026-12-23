@@ -4,7 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** L1, L2. The rest as it appeals.
+**Suggested order:** F3, P5, P6, P7, more legends, G5, G6, G7, then the rest.
 
 ## Funding and lab upgrades
 
@@ -17,8 +17,6 @@ helps with raising.
   or better teaching. Then a softer bed, a warmer nest, paddock places and
   defences for the watch.
 - Nothing has a last level, so tiers live in `data/`.
-- One more tier of the gene scanner, after the deep scanner: who carries a species
-  gene (with L2).
 
 ## Powers and elemental evolutions
 
@@ -55,58 +53,13 @@ are already in `data/powers.json`.
   with breath becoming a Star Drake, say. The long-term goals of a bloodline.
 - Three or four good ones, not all 21.
 
-## Legends and new species
+## More legends
 
-Called *legends*, since "breakthrough" already means entering a realm.
+Three legends and their species are built (see Legends in the design). A new one is
+a row in `data/legends.json` and a body in `legend_parts.gd`.
 
-### L1. Legendary forms
-- A legend asks for three things at once: **ancestry** (who came before),
-  **environment** (where and with whom it has lived) and **experience** (what it
-  went through). Each is a row in `data/legends.json`, made of a few kinds of
-  condition that the rules can check, so a new legend needs no new rules.
-- Environment is what the game already has: districts, training grounds, those it
-  trained beside. No new places are needed for this.
-- **It comes in place of a realm breakthrough**: on that night, if a legend fits,
-  the kaiju enters the realm *as* the legend. A further form after the final ones
-  would break retiring, realms and training capacity, which all take a final form
-  to be the last.
-- **Any line can reach a legend again**, with the same body and ability. Only the
-  first is an event: a big First for the bloodline and a scene of its own. Later
-  ones get ordinary news, a page in the book and a small bonus at most.
-- Each has its own body and one ability nobody else has. Rare, so stronger, but
-  about one realm's worth and not more.
-- Start with three, using what is there by then:
-
-| Legend | Ancestry | Environment | Experience |
-|---|---|---|---|
-| **Cinder Phoenix:** rises once when brought down | a parent or grandparent of Fire fell on watch | rampaged often in the Foundry | Fire with wings, brought down in a raid and lived |
-| **Harbour King:** many arms, strikes everyone | three generations of Water | ten rampages in the Harbour | grew extra limbs by itself |
-| **Old Worldroot:** heals all its allies | both parents retired, fifth generation or later | trained beside many others, never rampaged | a long life, no fight lost |
-
-- Later: a **Chimera**, with all seven elements among its ancestors, and one that
-  can only come from the last of a dying house.
-- *Hints:* the game never lists what it takes. When two of the three are met, the
-  kaiju's card has a vague line, and the book shows a dark outline with one line
-  of verse.
-
-### L2. New species
-- A legend founds a species. Its line carries a **species gene**, which shows only
-  when a child has it **twice**; with one, it is a carrier and looks ordinary.
-- By the present rules a legend and an ordinary kaiju give a carrier 7 times in
-  10. Two carriers, or a legend and a carrier, give the new species 1 time in 4
-  and 1 in 3. So a species takes at least two more generations and some planning,
-  and as
-  siblings may not breed, the two carriers must be half-siblings, cousins or
-  further apart: the legend needs children with more than one partner.
-- One born to it has its own body from birth, a fifth frame beside Tyrant, Brute,
-  Crawler and Stalker, and keeps one feature through every form. It has part of
-  the legend's ability, and evolves like any other.
-- Two of the species always breed true. The first born of each is a First.
-- The genes page names the gene only once the species has been seen; before that a
-  carrier has "something unknown". Now frames are no gene at all but blended
-  measurements, so this is a new slot that pulls the shape as a form does.
-- *Done when* a check breeds the line and finds those odds, and the species can
-  be told apart from the four frames at a glance.
+- A **Chimera**, with all seven elements among its ancestors.
+- One that can only come from the last of a dying house.
 
 ## Graphics pass
 
@@ -126,6 +79,7 @@ in the game; the world around them lets them down.
 - Evolving, turning and breaking through happen overnight and are read as a line
   of text. Show it the next morning: camera close, light through the skin, the
   old body giving way to the new, a roar. Can be skipped.
+- The first of each legend gets a scene of its own; later ones the ordinary one.
 - Hatching gets a smaller version.
 
 ### G7. Screens
@@ -134,6 +88,7 @@ in the game; the world around them lets them down.
 - The title screen has no kaiju on it. Show one from the player's own paddock.
 - Portraits in the bloodline book: each body must be sculpted again, which is slow in
   a browser, so make them one by one and keep them as pictures.
+- A dark outline in the book of each legend not yet found, above its verse.
 - Icons for elements, stats and powers in place of lists of words.
 - While watching a fight, the bottom bar is empty. Show each kaiju's power
   filling up there.

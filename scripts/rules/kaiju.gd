@@ -6,6 +6,7 @@ const Realm = preload("res://scripts/rules/realm.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Growth = preload("res://scripts/rules/growth.gd")
+const Legends = preload("res://scripts/rules/legends.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
@@ -47,6 +48,8 @@ var known: Array[String] = []
 ## Parts its life and its realms gave it, in order: {slot, part, stage (how many
 ## forms it had), realm} (see growth.gd).
 var grown: Array[Dictionary] = []
+## The legend it became, or "" (see legends.gd).
+var legend: String = ""
 ## Whether its second organ has woken.
 var woken: bool = false
 ## What it has lived through (see life.gd).
@@ -226,7 +229,12 @@ func learn(much: float) -> void:
 ## What it is now: "Poison Hydra", or "Ice Stalker" before it evolves.
 func species() -> String:
 	var body: String = genome.frame_name() if form() == "" else String(Genes.form(form()).name)
-	return ("" if realm == 0 else "Realm %d " % realm) + "%s %s" % [Genes.element(element()).name, body]
+	var kin: String = Legends.species_of(genome)
+	if legend != "":
+		body = Legends.one(legend).name
+	elif kin != "":
+		body = Legends.one(kin).species + ("" if form() == "" else " " + body)
+	return ("" if realm == 0 else "Realm %d " % realm) + ("" if legend != "" else Genes.element(element()).name + " ") + body
 
 
 ## This kaiju as it would be in form `id`, trained just as that asks and
@@ -266,7 +274,18 @@ func parts() -> Dictionary:
 		for one: Dictionary in grown:
 			if one.stage == stage:
 				found[one.slot] = one.part
+	# One feature of its species stays through every form.
+	var kin: String = Legends.species_of(genome)
+	if kin != "":
+		found.merge(Legends.one(kin).keeps, true)
 	return found
+
+
+## How big it stands in the end, before realms.
+func stature() -> float:
+	if legend != "":
+		return Legends.one(legend).size
+	return 1.0 if form() == "" else float(Genes.form(form()).size)
 
 
 ## The parts that do something for it: organs only once it is grown, a second
@@ -289,6 +308,7 @@ func heritage() -> RefCounted:
 	if turned != "":
 		it.element.push_front(turned)
 	var now: Dictionary = parts()
+	now.species = legend if legend != "" else genome.part("species")
 	for slot: String in now:
 		if now[slot] != genome.part(slot):
 			it.slots[slot].push_front(now[slot])
@@ -420,7 +440,7 @@ func snapshot() -> Dictionary:
 		"blend": blend.duplicate(), "wound": wound,
 		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
 		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood, "known": known.duplicate(), "life": life.duplicate(),
-		"grown": grown.duplicate(true), "woken": woken}
+		"grown": grown.duplicate(true), "woken": woken, "legend": legend}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -447,6 +467,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	for one: Dictionary in data.grown:
 		it.grown.append({"slot": one.slot, "part": one.part, "stage": int(one.stage), "realm": int(one.realm)})
 	it.woken = data.woken
+	it.legend = data.legend
 	for what: String in data.life:
 		it.life[what] = int(data.life[what])
 	return it
@@ -463,6 +484,8 @@ static func problems(data: Variant) -> Array[String]:
 		return ["a kaiju's life is damaged"]
 	if not Growth.is_sound(data.get("grown")) or not data.get("woken") is bool:
 		return ["what a kaiju has grown is damaged"]
+	if not data.get("legend") is String or (data.legend != "" and not Legends.exists(data.legend)):
+		return ["a kaiju's legend is unknown"]
 	var before: String = ""
 	for id: Variant in data.forms:
 		if not id is String or not Genes.data().forms.has(id) or Genes.form(id).after != before:

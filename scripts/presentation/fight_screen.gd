@@ -5,6 +5,7 @@ extends Control
 ## or leaving never changes the outcome. Back returns to the paddock.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const Legends = preload("res://scripts/rules/legends.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
@@ -236,6 +237,11 @@ func _fill_notes() -> void:
 				_note(_notes, Text.format("fight_ability", {"name": Genes.form(form).name,
 					"text": Battle.data().traits[form].text if form in main.run.seen else Text.label("fight_unseen")}))
 	for kaiju: RefCounted in mine + theirs:
+		if kaiju.legend != "" and kaiju.legend not in told:
+			told.append(kaiju.legend)
+			_note(_notes, Text.format("fight_ability", {"name": Legends.one(kaiju.legend).name,
+				"text": Legends.one(kaiju.legend).text if "legend:" + kaiju.legend in main.run.seen else Text.label("fight_unseen")}))
+	for kaiju: RefCounted in mine + theirs:
 		for power: String in kaiju.powers():
 			if power not in told:
 				told.append(power)
@@ -444,6 +450,11 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 		_float(one.who, Text.label("fight_stunned"), Color(Genes.element("electric").glow))
 	elif one.kind == "survive" and not quiet:
 		_float(one.who, Text.label("fight_survives"), Style.palette.accent)
+	elif one.kind == "rise":
+		_health[one.who] = one.left
+		if not quiet:
+			_float(one.who, Text.label("fight_rises"), Style.palette.accent)
+			stage.rise(one.who)
 	elif one.kind == "miss" and not quiet:
 		_float(one.to, Text.label("fight_miss"), Style.palette.muted)
 	elif one.kind == "down":

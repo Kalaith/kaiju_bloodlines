@@ -23,9 +23,12 @@ static func all(ground: String = "") -> Array:
 	return data().machines.keys().filter(func(id: String) -> bool: return ground in ["", one(id).get("ground", "")])
 
 
-## What can be seen in the catalog: a better version only once its forerunner is here.
+## What can be seen in the catalog: a better version only once its forerunner is
+## here, which then makes way for it.
 static func offered(run: RefCounted, ground: String = "") -> Array:
-	return all(ground).filter(func(id: String) -> bool: return one(id).get("after", "") in [""] + Array(run.machines))
+	return all(ground).filter(func(id: String) -> bool: 
+		return one(id).get("after", "") in [""] + Array(run.machines) \
+				and not run.machines.any(func(owned: String) -> bool: return one(owned).get("after", "") == id))
 
 
 ## Whether a training ground has its machine.

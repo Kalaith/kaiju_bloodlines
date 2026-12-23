@@ -20,6 +20,7 @@ const Parts = preload("res://scripts/rules/parts.gd")
 const RunSave = preload("res://scripts/rules/run_save.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
+const Legends = preload("res://scripts/rules/legends.gd")
 const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
@@ -460,6 +461,9 @@ func next_day() -> void:
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()})
 		_read_child(child)
+		var kin: String = Legends.species_of(child.genome)
+		if kin != "":
+			_first(["species", kin], float(Legends.data().species_first), Legends.one(kin).species)
 	eggs = waiting
 	if visitor != null:
 		visitor_days -= 1
@@ -570,15 +574,26 @@ func _perhaps_ascend(kaiju: RefCounted) -> void:
 	var gift: String = Realm.random_gift(rng)
 	var called: Dictionary = Growth.called_for(kaiju)
 	var before: int = kaiju.grown.size()
+	var legend: String = Legends.ready(self, kaiju)
 	kaiju.ascend(gift)
 	for one: Dictionary in kaiju.grown.slice(before):
 		var chosen: bool = one.part == called.get("part", "") and one.slot == called.slot
 		news.push_front({"text": "news_grew_" + one.part if chosen else "news_grew_blind", "args": {"name": kaiju.genome.name, "slot": Genes.slot_name(one.slot), "part": Genes.part_name(one.slot, one.part)}, "id": kaiju.id})
 	if Growth.wakes(kaiju, true, rng):
 		_tell_woken(kaiju)
+	if legend != "":
+		_become_legend(kaiju, legend)
 	_first(["realm", str(kaiju.realm)], float(Realm.data().first_realm), "Realm %d" % kaiju.realm)
 	_first([kaiju.element(), kaiju.form(), str(kaiju.realm)], float(Realm.data().first_form), kaiju.species())
 	news.push_front({"text": "news_realm", "args": {"name": kaiju.genome.name, "species": kaiju.species(), "gift": Realm.data().gifts[gift].name}, "id": kaiju.id})
+
+
+func _become_legend(kaiju: RefCounted, legend: String) -> void:
+	var is_first: bool = "legend:" + legend not in firsts
+	var was: String = kaiju.species()
+	Legends.become(kaiju, legend)
+	_first(["legend", legend], float(Legends.data().first), Legends.one(legend).name)
+	news.push_front({"text": "news_legend_first" if is_first else "news_legend", "args": {"name": kaiju.genome.name, "was": was, "legend": Legends.one(legend).name, "verse": Legends.one(legend).verse}, "id": kaiju.id})
 
 
 ## The party's day in the city: growth, essence and perhaps a follower.

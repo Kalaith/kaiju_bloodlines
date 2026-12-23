@@ -6,6 +6,7 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
+const Legends = preload("res://scripts/rules/legends.gd")
 const Book = preload("res://scripts/rules/book.gd")
 
 const TABS: Array[String] = ["family", "houses", "mutations", "firsts"]
@@ -289,6 +290,13 @@ func _fill_firsts() -> void:
 	var powers: Array = Powers.data().powers.keys()
 	var last: VBoxContainer = _found(row, "book_powers", found.powers.size(), powers.size(), powers.map(func(id: String) -> Array:
 		return [Powers.data().powers[id].name, ", ".join(found.powers[id].map(func(one: String) -> String: return Genes.element(one).name))] if found.powers.has(id) else []))
+	last.add_child(Style.ui.label("%s  %d / %d" % [Text.label("book_legends"), found.legends.size(), Legends.data().legends.size()], 26, Style.palette.accent))
+	for id: String in Legends.data().legends:
+		var known: bool = id in found.legends
+		last.add_child(Style.ui.label(Legends.one(id).name if known else Text.label("book_unknown"), 22, Style.palette.text if known else Style.palette.muted))
+		_words(last, Legends.one(id).verse)
+		if id in found.species:
+			_words(last, Text.format("book_species", {"species": Legends.one(id).species}), Style.palette.good)
 	last.add_child(Style.ui.label(Text.label("book_realms"), 26, Style.palette.accent))
 	_words(last, Text.format("book_realm", {"realm": found.realm}) if found.realm > 0 else Text.label("book_unknown"), Style.palette.text if found.realm > 0 else Style.palette.muted)
 	last.add_child(Style.ui.label(Text.label("book_worth"), 26, Style.palette.accent))

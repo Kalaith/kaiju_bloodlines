@@ -4,6 +4,7 @@ extends RefCounted
 ## described for x >= 0 only; the other side is its mirror. Measurements are
 ## those of an adult about 3 units tall; `scale` is how big it stands.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Legends = preload("res://scripts/rules/legends.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const SkinMesher = preload("res://scripts/presentation/kaiju/skin_mesher.gd")
 
@@ -29,6 +30,11 @@ var _stretch: Dictionary = {}
 ## The element grown all over it, or "" (see `Kaiju.manifest`).
 var shown: String = ""
 var element: String = ""
+## The legend or species whose growths it has, and how much of them.
+var legend: String = ""
+var legend_share: float = 1.0
+## How far its species pulls the shape it was born with.
+var _kin: Dictionary = {}
 ## Its working organs and how much each shows: 1, or less for a power it was
 ## only born with. {id, much}
 var organs: Array[Dictionary] = []
@@ -68,9 +74,18 @@ static func of(kaiju: RefCounted) -> RefCounted:
 		for id: String in [kaiju.organ(), kaiju.second_organ()]:
 			if id != "none":
 				it.organs.append({"id": id, "much": kaiju.power_strength(id) if id in kaiju.powers() else 1.0})
+	var kin: String = Legends.species_of(kaiju.genome)
+	it.legend = kaiju.legend if kaiju.legend != "" else kin
+	if kin != "":
+		it._kin = Legends.one(kin)
+		it.legend_share = 0.55
 	for id: String in kaiju.forms:
 		it._forms.append(Genes.form(id))
 		it.form = Genes.form(id)
+	if kaiju.legend != "":
+		it.legend_share = 1.0
+		it.form = it.form.merged(Legends.one(kaiju.legend), true)
+		it._forms.append(Legends.one(kaiju.legend))
 	it.realm = kaiju.realm
 	it._stretch = Realm.stretch(kaiju.genome, kaiju.realm)
 	it._parts = kaiju.parts()
@@ -93,6 +108,9 @@ func planted() -> bool:
 
 func _measure() -> void:
 	m = genome.shape.duplicate()
+	if not _kin.is_empty():
+		for key: String in _kin.shape:
+			m[key] = float(_kin.shape[key]) if key == "plant" else lerpf(m[key], _kin.shape[key], 0.8)
 	# A form is a new body: it pulls the inherited shape most of the way over.
 	for step: Dictionary in _forms:
 		for key: String in step.shape:

@@ -79,7 +79,7 @@ func _start() -> void:
 	var born: Dictionary = kaiju.genome.snapshot()
 	for hidden: String in ["potential", "attuned", "resist"]:
 		born.erase(hidden)
-	_key = str([born, kaiju.growth, kaiju.raised, kaiju.forms, kaiju.element(), kaiju.manifest(), kaiju.realm, kaiju.grown, kaiju.woken, cell])
+	_key = str([born, kaiju.growth, kaiju.raised, kaiju.forms, kaiju.element(), kaiju.manifest(), kaiju.realm, kaiju.grown, kaiju.woken, kaiju.legend, cell])
 	if _made.has(_key):
 		_result = _made[_key]
 		return

@@ -172,13 +172,18 @@ func mutations() -> Array[Dictionary]:
 # --- firsts ---
 
 ## What of the great unknown has been found: {forms (id -> how many elements it
-## was seen in), compounds (ids), powers (id -> elements), realm}.
+## was seen in), compounds (ids), powers (id -> elements), realm,
+## legends and species (ids)}.
 func discoveries() -> Dictionary:
-	var found: Dictionary = {"forms": {}, "compounds": [], "powers": {}, "realm": 0}
+	var found: Dictionary = {"forms": {}, "compounds": [], "powers": {}, "realm": 0, "legends": [], "species": []}
 	for key: String in run.firsts:
 		var words: PackedStringArray = key.split(":")
 		if words[0] == "realm":
 			found.realm = maxi(found.realm, int(words[1]))
+		elif words[0] == "legend":
+			found.legends.append(words[1])
+		elif words[0] == "species":
+			found.species.append(words[1])
 		elif words[0] == "element":
 			found.compounds.append(words[1])
 		elif words[0] == "power":
