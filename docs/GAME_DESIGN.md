@@ -108,6 +108,17 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Wild kaiju never join by themselves. One sometimes follows a rampage home and
   waits three days for the player to welcome it or send it away.
 
+## Life records
+
+Rules in `life.gd`.
+
+- Each kaiju counts what it lives through: days on each ground, beside another and on
+  watch, rampages by district, fights and raids and how they ended, blows taken, and
+  the most enemies it faced at once.
+- Whoever leaves keeps a whole page: parents, genes, final body and record. So the
+  bloodline can be followed back to the first two.
+- A gene notes where it came from, whether it shows or not.
+
 ## Essence
 
 Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.

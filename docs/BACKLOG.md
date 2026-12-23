@@ -4,7 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** H1, B2, B3, H2, H3, L1, L2:
+**Suggested order:** B2, B3, H2, H3, L1, L2:
 bodies and memory first, as legends are made of both. The rest as it appeals.
 
 ## Funding and lab upgrades
@@ -94,7 +94,7 @@ as with powers, mutation may not hand these out freely.
 ### B3. Parts grow from living
 - One night a grown kaiju may grow a part that answers how it has lived. Once
   before it evolves and once in each form, so it stays an event.
-- What calls for what, from its life record (H1): struck often, armour; brought
+- What calls for what, from its life record: struck often, armour; brought
   down and lived, a second heart; much Reflex training and rampages, wings; long
   on watch, antennae or a third eye; many enemies at once, more limbs.
 - In a realm, the new part is then picked this way too, not blindly. Realm changes
@@ -108,20 +108,6 @@ as with powers, mutation may not hand these out freely.
 
 ## The bloodline remembered
 
-### H1. Life records
-The base for B3, legends and the book, so it comes before them.
-
-- Each kaiju counts what it lived through: days on each ground and on watch,
-  rampages by district, fights and raids won, times brought down, blows taken,
-  children. In its own file, as `run.gd` is at 648 lines of 800.
-- Everyone ever born gets a page that outlives it. Now a kaiju that leaves keeps
-  only name, day and how it went (`run.gone`), and **its parents are forgotten**,
-  so no tree can reach past the living. Keep parents, genes, final body, record.
-- About 1.5 KB each in the save, so 500 ancestors is under 1 MB. Check the time
-  to save in a browser, as the whole file is written each time.
-- Genes note where the *shown* gene came from, not the hidden one. Note both, or a
-  mutation cannot be followed through the generations.
-
 ### H2. The bloodline book
 - **Family tree:** one kaiju in the middle, up to four generations of ancestors
   above and its children below; click anyone to go to them. Not everybody at once:
@@ -132,7 +118,7 @@ The base for B3, legends and the book, so it comes before them.
   keeps its page, with when it ended and who was last. Exiles still count: a
   house can live on in the wild.
 - **Mutations** carry the name of whoever had them first, "Vulnak's antlers", and
-  the book shows who has them now. Needs both origins from H1.
+  the book shows who has them now. Both origins are noted in the genome.
 - **Achievements:** Firsts get a home here, with blanks for what is unfound. A kaiju
   can earn a title from its record, such as "Six Raids", shown by its name.
 - Start with names, colours and element icons. Portraits later: each body must be

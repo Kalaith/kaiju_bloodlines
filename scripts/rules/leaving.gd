@@ -2,6 +2,7 @@ extends RefCounted
 ## How a kaiju leaves the paddock for good: it retires and strengthens the
 ## bloodline, is exiled and comes back with a raid, or falls on watch.
 ## Rules code: no scene tree, no Time and no global randomness.
+const Life = preload("res://scripts/rules/life.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 
 
@@ -49,7 +50,7 @@ static func fall(run: RefCounted, kaiju: RefCounted) -> void:
 
 
 static func _go(run: RefCounted, kaiju: RefCounted, how: String) -> void:
-	run.gone.append({"id": kaiju.id, "name": kaiju.genome.name, "how": how, "day": run.day})
+	run.gone.append(Life.page(kaiju, how, run.day))
 	run.roster.erase(kaiju)
 	run.party.erase(kaiju.id)
 	run.team.erase(kaiju.id)

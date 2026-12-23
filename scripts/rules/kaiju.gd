@@ -5,6 +5,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Life = preload("res://scripts/rules/life.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
@@ -42,6 +43,8 @@ var realm: int = 0
 var gifts: Array[String] = []
 ## What has been found out about it by living with it (see knowledge.gd).
 var known: Array[String] = []
+## What it has lived through (see life.gd).
+var life: Dictionary = {}
 ## How many times as strong its bloodline made it.
 var blood: float = 1.0
 
@@ -348,7 +351,7 @@ func snapshot() -> Dictionary:
 	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "turned": turned,
 		"blend": blend.duplicate(), "wound": wound,
 		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
-		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood, "known": known.duplicate()}
+		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood, "known": known.duplicate(), "life": life.duplicate()}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -372,6 +375,8 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	it.gifts.assign(data.gifts)
 	it.blood = float(data.blood)
 	it.known.assign(data.known)
+	for what: String in data.life:
+		it.life[what] = int(data.life[what])
 	return it
 
 
@@ -382,6 +387,8 @@ static func problems(data: Variant) -> Array[String]:
 	for stat in Genes.STATS:
 		if not Genome._number(data.raised.get(stat)):
 			return ["a kaiju's training is damaged"]
+	if not Life.is_sound(data.get("life")):
+		return ["a kaiju's life is damaged"]
 	var before: String = ""
 	for id: Variant in data.forms:
 		if not id is String or not Genes.data().forms.has(id) or Genes.form(id).after != before:

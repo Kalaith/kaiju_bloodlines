@@ -34,6 +34,8 @@ var resist: Dictionary = {}
 ## slot -> "A" or "B", alone or with "hidden" or "acquired", or "mutation",
 ## for a bred kaiju.
 var origins: Dictionary = {}
+## The same for the gene that does not show.
+var hidden_origins: Dictionary = {}
 
 
 static func _blank() -> RefCounted:
@@ -117,6 +119,7 @@ static func _inherit(it: RefCounted, slot: String, from_a: Array, from_b: Array,
 		pair[0] = _pick(pool, rng)
 		notes[0] = "mutation"
 	it.origins[slot] = notes[0]
+	it.hidden_origins[slot] = notes[1]
 	return pair
 
 
@@ -159,7 +162,7 @@ func frame_name() -> String:
 func snapshot() -> Dictionary:
 	return {"name": name, "generation": generation, "slots": slots.duplicate(true),
 		"element": element.duplicate(), "hide": hide, "tint": tint, "shape": shape.duplicate(),
-		"potential": potential.duplicate(), "seed": seed_value, "origins": origins.duplicate(),
+		"potential": potential.duplicate(), "seed": seed_value, "origins": origins.duplicate(), "hidden_origins": hidden_origins.duplicate(),
 		"attuned": attuned, "resist": resist.duplicate()}
 
 
@@ -177,6 +180,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 		it.potential[stat] = int(data.potential[stat])
 	it.seed_value = int(data.seed)
 	it.origins = data.origins.duplicate()
+	it.hidden_origins = data.hidden_origins.duplicate()
 	it.attuned = float(data.attuned)
 	for id: String in data.resist:
 		it.resist[id] = float(data.resist[id])
@@ -188,12 +192,12 @@ static func problems(data: Variant) -> Array[String]:
 	if not data is Dictionary:
 		return ["a kaiju is not an object"]
 	var errors: Array[String] = []
-	for key: String in ["name", "generation", "slots", "element", "hide", "tint", "shape", "potential", "seed", "origins", "attuned", "resist"]:
+	for key: String in ["name", "generation", "slots", "element", "hide", "tint", "shape", "potential", "seed", "origins", "hidden_origins", "attuned", "resist"]:
 		if not data.has(key):
 			errors.append("a kaiju has no %s" % key)
 	if not errors.is_empty():
 		return errors
-	for key: String in ["slots", "shape", "potential", "origins", "resist"]:
+	for key: String in ["slots", "shape", "potential", "origins", "hidden_origins", "resist"]:
 		if not data[key] is Dictionary:
 			return ["a kaiju's %s is not an object" % key]
 	for slot in Genes.SLOTS + Genes.INNER:
