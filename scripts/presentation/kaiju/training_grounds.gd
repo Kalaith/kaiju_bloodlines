@@ -78,18 +78,32 @@ func arrange(patch: float, resting: int) -> void:
 
 
 ## Puts these machines on their grounds, where they are not there yet.
-func equip(owned: Array[String]) -> void:
+func equip(owned: Array) -> void:
 	for id: String in owned:
 		if _machines.has(id):
 			continue
 		var machine: Node3D = load("res://scripts/presentation/kaiju/ground_machine.gd").new(id)
-		if Machines.one(id).has("ground"):
+		if id in Machines.works():
+			machine.position = _work_at(id)
+		elif Machines.one(id).has("ground"):
 			machine.position = spots[Machines.one(id).ground].at
 		else:
 			machine.position = Vector3(LAB[id] * _patch, 0, half.y + 0.42 * _patch)
-		machine.scale = Vector3.ONE * _patch
+		machine.scale *= _patch
 		_built.add_child(machine)
 		_machines[id] = machine
+
+
+## Where what each work built stands.
+func _work_at(id: String) -> Vector3:
+	match id:
+		"bed":
+			return spots[REST].at + Vector3(0, 0, -spots[REST].half.y)
+		"nest":
+			return nest_at()
+		"walls":
+			return Vector3(0, 0, half.y + 0.82 * _patch)
+	return Vector3(-half.x + 0.1 * _patch, 0, 0)
 
 
 func _meadow_at() -> Vector3:
@@ -138,7 +152,7 @@ func stand(job: String, index: int, count: int) -> Vector3:
 	if job == MEADOW:
 		return _meadow_at() + Vector3((index - 1) * 0.92, 0, 0.05) * _patch
 	if spots.has(job) and job != REST:
-		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else 0.96)
+		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else (0.96 if count < 3 else 0.68))
 		return spots[job].at + Vector3(across, 0, -0.04) * _patch
 	var columns: int = _columns(count)
 	var row: int = index / columns

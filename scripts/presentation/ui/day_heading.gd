@@ -4,7 +4,6 @@ extends VBoxContainer
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
-const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Run = preload("res://scripts/rules/run.gd")
 
@@ -45,7 +44,7 @@ func _fill_stores(run: RefCounted) -> void:
 		if run.essence.get(id, 0) > 0:
 			parts.append("%s %d" % [Genes.element(id).name, run.essence[id]])
 	var lines: Array[String] = []
-	var held: int = Balance.integer("paddock.places")
+	var held: int = run.places()
 	var paddock: String = Text.format("play_room", {"count": run.roster.size() + run.eggs.size(), "most": held})
 	if run.bloodline > 1.0:
 		paddock += "   " + Text.format("play_bloodline", {"worth": Style.percent(run.bloodline - 1.0)})

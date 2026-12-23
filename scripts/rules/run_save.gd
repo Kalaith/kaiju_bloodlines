@@ -11,7 +11,7 @@ const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
 
 static func snapshot(run: RefCounted) -> Dictionary:
-	return {"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "machines": run.machines.duplicate(), "seen": run.seen.duplicate(),
+	return {"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
 		"visitor": {} if run.visitor == null else run.visitor.snapshot(), "visitor_days": run.visitor_days, "rank": run.rank, "rng": Det.save_state(run.rng),
@@ -27,6 +27,8 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.next_id = int(data.next_id)
 	run.funds = int(data.funds)
 	run.machines.assign(data.machines)
+	for id: String in data.works:
+		run.works[id] = int(data.works[id])
 	run.seen.assign(data.seen)
 	for element: String in data.essence:
 		run.essence[element] = int(data.essence[element])
@@ -94,6 +96,8 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append_array(Genome.problems(egg.get("genome")))
 	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
 		errors.append("save: the machines are damaged")
+	if not data.get("works") is Dictionary or not data.works.keys().all(func(id: Variant) -> bool: return id in Machines.works() and Genome._number(data.works[id]) and data.works[id] >= 0):
+		errors.append("save: the works are damaged")
 	if not data.get("seen") is Array or not data.seen.all(Knowledge.is_seen):
 		errors.append("save: the forms seen are damaged")
 	if not data.get("firsts") is Array or not data.firsts.all(func(one: Variant) -> bool: return one is String):

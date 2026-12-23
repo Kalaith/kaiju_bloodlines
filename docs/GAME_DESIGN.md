@@ -89,6 +89,15 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   training there tires for good: about seven days in a row rather than three. The
   extra tiredness of sparring stays. The first comes after four or five outings, all
   four by about day 23. They are all the same price, so which comes first is a choice.
+- Each training machine has a second one after it, three times the price, that does
+  something else: a third place on Power, sparring on Guard without extra tiredness,
+  learning on Reflex worth twice as much, and wounds healing on Endurance as in bed.
+- Four **works** have no last level: a softer bed, a warmer nest (eggs sometimes gain
+  two days in a night), a longer fence (one more place each) and watchtowers (raiders
+  come with less health, which the risk shown for a guard counts). Each step costs half
+  as much again. All but the fence near a limit without reaching it, so an early step is
+  always worth more than a late one.
+- The Lab panel has three pages: training machines, instruments and the paddock.
 - Kaiju grow up in about ten days and train faster while young. Each loves one
   stat and dislikes another.
 - A form holds only so much training. At that peak, new training replaces old,

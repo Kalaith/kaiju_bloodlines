@@ -36,6 +36,51 @@ static func eases(run: RefCounted, ground: String) -> bool:
 	return run.machines.any(func(id: String) -> bool: return one(id).get("ground", "") == ground)
 
 
+## What the machines of a ground add to something, such as "places".
+static func worth(run: RefCounted, what: String, ground: String) -> float:
+	var total: float = 0.0
+	for id: String in run.machines:
+		if one(id).get("ground", "") == ground:
+			total += float(one(id).get("does", {}).get(what, 0.0))
+	return total
+
+
+# --- works: made better without end, each step dearer and most worth less ---
+
+static func works() -> Array:
+	return data().works.keys()
+
+
+static func work(id: String) -> Dictionary:
+	return data().works[id]
+
+
+static func level(run: RefCounted, id: String) -> int:
+	return run.works.get(id, 0)
+
+
+## What a work is worth, now or `more` levels on. It nears its most and never
+## gets there, or adds the same each time.
+static func value(run: RefCounted, id: String, more: int = 0) -> float:
+	var steps: int = level(run, id) + more
+	if work(id).has("each"):
+		return float(work(id).each) * steps
+	return float(work(id).most) * (1.0 - pow(float(work(id).left), steps))
+
+
+static func work_price(run: RefCounted, id: String) -> int:
+	return roundi(float(work(id).price) * pow(float(work(id).dearer), level(run, id)))
+
+
+static func improve(run: RefCounted, id: String) -> bool:
+	var price: int = work_price(run, id)
+	if run.funds < price:
+		return false
+	run.funds -= price
+	run.works[id] = level(run, id) + 1
+	return true
+
+
 ## "" when it can be bought now, or the label key that says why not.
 static func block(run: RefCounted, id: String) -> String:
 	if id in run.machines:
@@ -64,4 +109,9 @@ static func problems() -> Array[String]:
 				errors.append("machines.json: %s has no %s" % [id, key])
 		if parsed.machines[id].has("ground") and parsed.machines[id].ground not in Genes.STATS:
 			errors.append("machines.json: %s is for an unknown ground" % id)
+	if not parsed.get("works") is Dictionary:
+		return errors + (["machines.json has no works"] as Array[String])
+	for id: String in parsed.works:
+		if not parsed.works[id].has_all(["name", "text", "price", "dearer"]) or not (parsed.works[id].has("each") or parsed.works[id].has_all(["most", "left"])):
+			errors.append("machines.json: %s is not complete" % id)
 	return errors

@@ -38,6 +38,8 @@ var essence: Dictionary = {}
 var funds: int = 0
 ## What it bought so far (see machines.gd).
 var machines: Array[String] = []
+## work -> how often it was improved (see machines.gd).
+var works: Dictionary = {}
 ## The forms seen in a fight, whose abilities are known since.
 var seen: Array[String] = []
 ## {genome (a snapshot), parents, days (until it hatches)}
@@ -147,7 +149,7 @@ func ground_block(kaiju: RefCounted, job: String) -> String:
 	if job not in Genes.STATS and job != Raid.WATCH:
 		return ""
 	var taken: int = roster.filter(func(other: RefCounted) -> bool: return other != kaiju and other.job == job).size()
-	return "ground_full" if taken >= (int(Raid.data().places) if job == Raid.WATCH else Balance.integer("ground.places")) else ""
+	return "ground_full" if taken >= (int(Raid.data().places) if job == Raid.WATCH else Balance.integer("ground.places") + int(Machines.worth(self, "places", job))) else ""
 
 
 ## What a day of it tires a kaiju here, with the lab's machines helping.
@@ -170,9 +172,9 @@ func company(kaiju: RefCounted, job: String) -> Dictionary:
 	for other in roster:
 		if other == kaiju or other.job != job or too_tired(other, job) or other.id in party:
 			continue
-		var found: Dictionary = {"kind": "spar", "partner": other, "worth": Balance.number("ground.spar"), "tires": Balance.integer("ground.spar_fatigue")}
+		var found: Dictionary = {"kind": "spar", "partner": other, "worth": Balance.number("ground.spar"), "tires": 0 if Machines.worth(self, "spar_free", job) > 0.0 else Balance.integer("ground.spar_fatigue")}
 		if other.forms.size() > kaiju.forms.size():
-			found = {"kind": "learn", "partner": other, "worth": Balance.number("ground.teach"), "tires": 0}
+			found = {"kind": "learn", "partner": other, "worth": Balance.number("ground.teach") + Machines.worth(self, "teach", job), "tires": 0}
 		elif other.forms.size() < kaiju.forms.size():
 			found = {"kind": "teach", "partner": other, "worth": 1.0, "tires": 0}
 		if best.partner == null or found.worth > best.worth:
@@ -241,7 +243,17 @@ func _first(what: Array, share: float, title: String) -> void:
 
 ## How many more kaiju or eggs the paddock can hold.
 func room() -> int:
-	return maxi(Balance.integer("paddock.places") - roster.size() - eggs.size(), 0)
+	return maxi(places() - roster.size() - eggs.size(), 0)
+
+
+## How many the paddock holds in all.
+func places() -> int:
+	return Balance.integer("paddock.places") + int(Machines.value(self, "pens"))
+
+
+## How much tiredness a day in bed takes away.
+func rest_worth(kaiju: RefCounted) -> int:
+	return roundi((Balance.number("fatigue.rest") + Machines.value(self, "bed")) * Parts.worth(kaiju.working(), "rest"))
 
 
 ## The name of anyone who ever lived here.
@@ -451,7 +463,7 @@ func next_day() -> void:
 	day += 1
 	var waiting: Array[Dictionary] = []
 	for egg in eggs:
-		egg.days -= 1
+		egg.days -= 2 if rng.randf() * 100.0 < Machines.value(self, "nest") else 1
 		if egg.days > 0:
 			waiting.append(egg)
 			continue
@@ -505,7 +517,7 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 			kaiju.learn(float(Raid.data().insight.watch))
 			_tell("news_watched", {"name": kaiju.genome.name}, kaiju.id)
 	elif job == "rest":
-		kaiju.fatigue = maxi(kaiju.fatigue - roundi(Balance.number("fatigue.rest") * Parts.worth(kaiju.working(), "rest")), 0)
+		kaiju.fatigue = maxi(kaiju.fatigue - rest_worth(kaiju), 0)
 	else:
 		kaiju.fatigue = mini(kaiju.fatigue + cost_of(kaiju, job) + int(beside.tires), 100)
 
@@ -526,7 +538,7 @@ func _grow_up(kaiju: RefCounted) -> void:
 ## What it is made of may have moved far enough to make it something else.
 func _perhaps_turn(kaiju: RefCounted) -> void:
 	var was: String = Genes.element(kaiju.element()).name
-	var what: String = Attune.night(kaiju, kaiju.job == "rest" and kaiju.id not in party, rng)
+	var what: String = Attune.night(kaiju, kaiju.id not in party and (kaiju.job == "rest" or Machines.worth(self, "heals", kaiju.job) > 0.0), rng)
 	if what == "":
 		return
 	var now: String = kaiju.element()
@@ -642,7 +654,7 @@ func _raid(guards: Array[RefCounted]) -> void:
 	raid_report = {"battle": null, "guards": guards, "raiders": against, "won": false, "element": Genes.makeup(against[0].element())[0], "amount": 0,
 		"lost": 0, "egg": false, "fallen": [], "beaten": "", "worth": 0.0}
 	if not guards.is_empty():
-		var battle: RefCounted = Battle.between(guards, against, rng.randi())
+		var battle: RefCounted = Battle.between(guards, against, rng.randi(), Raid.held_up(self))
 		raid_report.battle = battle
 		Knowledge.watch(self, guards + against)
 		raid_report.won = battle.won

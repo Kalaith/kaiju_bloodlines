@@ -4,6 +4,7 @@ extends "res://addons/hatchery/testing/check_module.gd"
 const Run = preload("res://scripts/rules/run.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 
 
@@ -206,6 +207,83 @@ func check_machines_make_training_lighter():
 		_check("other grounds are as they were", run.cost_of(run.roster[1], "guard") == 26)
 		_check("it is saved", Run.from_snapshot(run.snapshot()).machines == run.machines)
 	_check("three days of training in a row become seven", spells == [3, 7], str(spells))
+	return verdict()
+
+
+func check_second_machines_each_do_something_else():
+	var run: RefCounted = Run.new_game(6)
+	for i in range(2):
+		run._join(run.roster[0].from_snapshot(run.roster[0].snapshot()))
+	var a: RefCounted = run.roster[0]
+	var b: RefCounted = run.roster[1]
+	run.funds = 10000
+	for id: String in ["press", "cannon", "lasers", "tank"]:
+		_check("not before the first", not Machines.buy(run, id + "2"))
+		_check("then it is for sale", Machines.buy(run, id) and id + "2" in Machines.offered(run))
+	for stat: String in ["power", "guard"]:
+		for i in range(2):
+			run.set_job(run.roster[i], stat)
+		_check("a third does not fit yet", not run.set_job(run.roster[2], stat))
+	_check("bought", Machines.buy(run, "press2") and Machines.buy(run, "cannon2") and Machines.buy(run, "lasers2") and Machines.buy(run, "tank2"))
+	_check("a third still does not fit on Guard", not run.set_job(run.roster[2], "guard"))
+	_check("sparring there is free", run.company(a, "guard").kind == "spar" and run.company(a, "guard").tires == 0)
+	for i in range(3):
+		_check("three fit on Power", run.set_job(run.roster[i], "power"))
+	_check("not four", not run.set_job(run.roster[3], "power"))
+	_check("sparring there is not free", run.company(a, "power").tires == 8)
+	run.set_job(a, "reflex")
+	run.set_job(b, "reflex")
+	a.forms.append("bastion")
+	_check("learning is worth twice as much", is_equal_approx(run.company(b, "reflex").worth, 1.8))
+	run.set_job(a, "endurance")
+	a.wound = 60.0
+	b.wound = 60.0
+	run.next_day()
+	_check("wounds heal in the bath", is_equal_approx(a.wound, 35.0) and is_equal_approx(b.wound, 50.0), "%s %s" % [a.wound, b.wound])
+	return verdict()
+
+
+func check_works_have_no_last_level():
+	var run: RefCounted = Run.new_game(6)
+	_check("not for nothing", not Machines.improve(run, "bed") and run.works.is_empty())
+	var kaiju: RefCounted = run.roster[0]
+	var before: Array = [run.places(), run.rest_worth(kaiju)]
+	run.funds = 1 << 40
+	for id: String in Machines.works():
+		var worth: float = 0.0
+		var price: int = 0
+		for i in range(30):
+			_check("%s is dearer each time" % id, Machines.work_price(run, id) > price)
+			price = Machines.work_price(run, id)
+			_check("%s improves" % id, Machines.improve(run, id) and Machines.value(run, id) > worth)
+			worth = Machines.value(run, id)
+		_check("%s stays sane" % id, not Machines.work(id).has("most") or worth < float(Machines.work(id).most))
+	_check("more room", run.places() == before[0] + 30)
+	_check("better rest", run.rest_worth(kaiju) > before[1] + 30)
+	var again: RefCounted = Run.from_snapshot(JSON.parse_string(JSON.stringify(run.snapshot())))
+	_check("saved", again.works == run.works and Run.problems(again.snapshot()).is_empty())
+	var won: Array[int] = [0, 0]
+	for i in range(60):
+		var twin: RefCounted = kaiju.from_snapshot(kaiju.snapshot())
+		won[0] += int(Battle.between([kaiju], [twin], i).won)
+		won[1] += int(Battle.between([kaiju], [twin], i, run.Raid.held_up(run)).won)
+	_check("raiders are weaker", won[1] > won[0] + 10, str(won))
+	return verdict()
+
+
+func check_a_warm_nest_hatches_sooner():
+	var days: Array[int] = [0, 0]
+	for warm in range(2):
+		for i in range(40):
+			var run: RefCounted = Run.new_game(i)
+			if warm == 1:
+				run.works["nest"] = 5
+			run.eggs.append({"genome": run.roster[0].genome.snapshot(), "parents": [1, 2], "days": 3})
+			while not run.eggs.is_empty():
+				run.next_day()
+				days[warm] += 1
+	_check("always three days in a cold one", days[0] == 120)
+	_check("less in a warm one", days[1] < 105 and days[1] >= 80, str(days))
 	return verdict()
 
 

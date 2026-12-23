@@ -54,7 +54,7 @@ func _clearing() -> float:
 
 ## Shows exactly these kaiju, the `party` at the gate, eggs and machines, with
 ## the `worn` resting on their feet and the `elders` in the meadow. A body is sculpted again only when it changed.
-func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = [], worn: Array[int] = [], machines: Array[String] = [], elders: Array[RefCounted] = []) -> void:
+func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = [], worn: Array[int] = [], machines: Array[String] = [], elders: Array[RefCounted] = [], works: Array = []) -> void:
 	var gone: Array = _living.keys()
 	for one: RefCounted in kaiju:
 		gone.erase(one.id)
@@ -64,7 +64,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		_living.erase(id)
 	_lay_out(kaiju, party, elders)
 	grounds.show_meadow(not elders.is_empty())
-	grounds.equip(machines)
+	grounds.equip(machines + works)
 	nest.position = grounds.nest_at()
 	nest.scale = Vector3.ONE * _patch
 	nest.show_eggs(eggs)

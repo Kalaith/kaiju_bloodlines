@@ -7,6 +7,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
+const Machines = preload("res://scripts/rules/machines.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
 const PATH: String = "res://data/raids.json"
 ## The job of standing watch.
@@ -90,6 +91,11 @@ static func guards(run: RefCounted) -> Array[RefCounted]:
 		return kaiju.job == WATCH and kaiju.id not in run.party and not run.too_tired(kaiju, WATCH))
 
 
+## The share of their health raiders still have once past the watchtowers.
+static func held_up(run: RefCounted) -> float:
+	return 1.0 - Machines.value(run, "walls") / 100.0
+
+
 ## How likely `kaiju` is to die in the raid now in sight, 0 to 1, with everyone
 ## else on watch beside it.
 static func risk(run: RefCounted, kaiju: RefCounted) -> float:
@@ -102,7 +108,7 @@ static func risk(run: RefCounted, kaiju: RefCounted) -> float:
 	var against: Array[RefCounted] = run.raiders()
 	var total: float = 0.0
 	for i in range(TRIALS):
-		var battle: RefCounted = Battle.between(beside, against, i * 101 + 7)
+		var battle: RefCounted = Battle.between(beside, against, i * 101 + 7, held_up(run))
 		if battle.fighters[at].health <= 0.0:
 			total += float(data().death_won if battle.won else data().death_lost)
 	return total / TRIALS

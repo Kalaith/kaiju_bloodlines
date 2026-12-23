@@ -9,6 +9,14 @@
 			"text": "Mostly harmless. Reflex training here tires half as much."},
 		"tank": {"name": "Pressure tank", "ground": "endurance", "price": 40,
 			"text": "The deep sea, without the travelling. Endurance training here tires half as much."},
+		"press2": {"name": "Wrecking ball", "ground": "power", "after": "press", "price": 120, "does": {"places": 1},
+			"text": "Swings wide enough for company. A third kaiju fits on the Power ground."},
+		"cannon2": {"name": "Foam bunker", "ground": "guard", "after": "cannon", "price": 120, "does": {"spar_free": 1},
+			"text": "Mattresses, mostly. Equals sparring on the Guard ground tire no more than training alone."},
+		"lasers2": {"name": "Hall of mirrors", "ground": "reflex", "after": "lasers", "price": 120, "does": {"teach": 0.4},
+			"text": "Shows every mistake from nine sides. Learning from someone further evolved on the Reflex ground is worth twice as much."},
+		"tank2": {"name": "Mineral bath", "ground": "endurance", "after": "tank", "price": 120, "does": {"heals": 1},
+			"text": "Smells of eggs and works wonders. Wounds heal on the Endurance ground as fast as in bed."},
 		"scales": {"name": "Scales and charts", "price": 25,
 			"text": "Weighed, measured and pinned to the wall: everyone's growth potential in numbers."},
 		"meter": {"name": "Essence meter", "price": 60,
@@ -19,5 +27,15 @@
 			"text": "Sees through the hide: organs, awake, asleep or only carried."},
 		"scanner3": {"name": "Species scanner", "price": 320, "after": "scanner2",
 			"text": "Finds what slept in a line for generations: who carries a species that does not show."}
+	},
+	"works": {
+		"bed": {"name": "Softer bed", "price": 50, "dearer": 1.5, "most": 35, "left": 0.8,
+			"text": "Resting takes away {now} more tiredness. Next: {next}."},
+		"nest": {"name": "Warmer nest", "price": 60, "dearer": 1.5, "most": 70, "left": 0.8,
+			"text": "Each night an egg has a {now}% chance to be two days nearer. Next: {next}%."},
+		"pens": {"name": "Longer fence", "price": 80, "dearer": 1.5, "each": 1,
+			"text": "Room for {now} more in the paddock. Next: {next}."},
+		"walls": {"name": "Watchtowers", "price": 70, "dearer": 1.5, "most": 40, "left": 0.85,
+			"text": "Raiders arrive with {now}% less health. Next: {next}%."}
 	}
 }

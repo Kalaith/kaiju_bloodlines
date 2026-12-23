@@ -4,19 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** F3, P5, P6, P7, more legends, G5, G6, G7, then the rest.
-
-## Funding and lab upgrades
-
-**The idea.** The lab is funded by the people who rebuild the city, and they need
-something to rebuild. So rampages earn money, and money buys equipment that
-helps with raising.
-
-### F3. More to buy, later
-- Second tiers that each do something different, such as room for a third kaiju
-  or better teaching. Then a softer bed, a warmer nest, paddock places and
-  defences for the watch.
-- Nothing has a last level, so tiers live in `data/`.
+**Suggested order:** P5, P6, P7, more legends, G5, G6, G7, then the rest.
 
 ## Powers and elemental evolutions
 

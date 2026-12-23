@@ -7,7 +7,6 @@ const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
-const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
@@ -181,7 +180,7 @@ func _show_paddock() -> void:
 	if _smoking.get("day", 0) != main.run.day or not main.run.report.is_empty():
 		_smoking = {"day": main.run.day, "district": main.run.report.get("district", "")}
 	stage.city.smoke_over(_smoking.district)
-	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders)
+	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, main.run.works.keys())
 	_tag_eggs()
 	for tag: Label in _tags.values():
 		tag.queue_free()
@@ -364,6 +363,11 @@ func _on_buy(id: String) -> void:
 	_done("machines_close")
 
 
+func _on_improve(id: String) -> void:
+	if Machines.improve(main.run, id):
+		_done("improve_" + id)
+
+
 func show_page(page: String) -> void:
 	card.page = page
 	_after.call_deferred({"mates": "cancel", "leave": "cancel", "genes": "genes", "essence": "essence", "about": "genes"}[page])
@@ -430,7 +434,7 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 	if job == WATCH:
 		return _promise_watch(kaiju)
 	if job == REST:
-		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, Balance.integer("fatigue.rest"))}) if kaiju.fatigue > 0 else Text.label("place_rest")
+		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, main.run.rest_worth(kaiju))}) if kaiju.fatigue > 0 else Text.label("place_rest")
 	if main.run.too_tired(kaiju, job):
 		return "%s: %s" % [Genes.data().stats[job], Text.label("ground_tired")]
 	var text: String = Text.format("promise_untried", {"stat": Genes.data().stats[job]})

@@ -35,6 +35,24 @@ func tour() -> void:
 	await press("buy_tank")
 	await seconds(0.4)
 	await shot("machines_panel")
+	await press("machines_page_works")
+	run.funds = 400
+	play.refresh()
+	await frames(3)
+	for id: String in Machines.works():
+		await press("improve_" + id)
+	await press("improve_bed")
+	await seconds(0.4)
+	await shot("machines_works")
+	if run.works != {"bed": 2, "nest": 1, "pens": 1, "walls": 1}:
+		push_error("Improving went wrong: %s" % run.works)
+		failed = true
+	await press("machines_page_")
+	run.funds = 480
+	play.refresh()
+	await frames(3)
+	for id: String in ["press2", "cannon2", "lasers2", "tank2"]:
+		await press("buy_" + id)
 	await press("machines_close")
 	await seconds(2.0)
 	await shot("machines_paddock")

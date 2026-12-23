@@ -82,24 +82,25 @@ static func lanes(size: int, other_size: int) -> Array[int]:
 	return found
 
 
-static func between(mine: Array, theirs: Array, seed_value: int) -> RefCounted:
+## `share` is how much of their health the other side comes with.
+static func between(mine: Array, theirs: Array, seed_value: int, share: float = 1.0) -> RefCounted:
 	var it: RefCounted = load("res://scripts/rules/battle.gd").new()
 	it._rng.seed = seed_value
 	it.lane_count = mini(mine.size(), theirs.size())
 	it._enter(mine, 0, theirs.size())
-	it._enter(theirs, 1, mine.size())
+	it._enter(theirs, 1, mine.size(), share)
 	it._run()
 	return it
 
 
-func _enter(team: Array, side: int, other_size: int) -> void:
+func _enter(team: Array, side: int, other_size: int, share: float = 1.0) -> void:
 	var where: Array[int] = lanes(team.size(), other_size)
 	var rules: Dictionary = data()
 	for i in range(team.size()):
 		var kaiju: RefCounted = team[i]
 		var traits: Dictionary = traits_of(kaiju)
 		var reflex: float = kaiju.stat_value("reflex")
-		var most: float = roundf((float(rules.health.base) + float(rules.health.per_endurance) * kaiju.stat_value("endurance")) * traits.health * kaiju.might() * kaiju.health_share())
+		var most: float = roundf((float(rules.health.base) + float(rules.health.per_endurance) * kaiju.stat_value("endurance")) * traits.health * kaiju.might() * kaiju.health_share() * share)
 		var wait: float = float(rules.wait.base) / ((1.0 + float(rules.wait.per_reflex) * reflex) * traits.haste)
 		fighters.append({"side": side, "lane": where[i], "health": most, "most": most, "wait": wait, "traits": traits,
 			"power": (float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power")) * kaiju.might() * kaiju.elemental(),
