@@ -2,6 +2,8 @@ extends Node3D
 ## The city square the kaiju stand on, its light, and a camera that frames
 ## whoever is on it and turns when dragged.
 const KaijuView = preload("res://scripts/presentation/kaiju/kaiju_view.gd")
+const Daylight = preload("res://scripts/presentation/kaiju/daylight.gd")
+const Tracks = preload("res://scripts/presentation/kaiju/tracks.gd")
 const BUILDING = preload("res://shaders/building.gdshader")
 const GROUND = preload("res://shaders/ground.gdshader")
 
@@ -13,6 +15,8 @@ var zoom: float = 1.0
 var shift: float = 0.0
 ## Raises the picture, as a share of the camera's distance, to clear a tall bar.
 var lift: float = 0.0
+var daylight: Daylight
+var tracks: Tracks
 var _camera: Camera3D
 var _city: MultiMeshInstance3D
 var _span: float = 3.0
@@ -28,47 +32,11 @@ func _init() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 34.0
 	add_child(_camera)
-	_light()
+	daylight = Daylight.new()
+	add_child(daylight)
+	tracks = Tracks.new()
+	add_child(tracks)
 	_build_square()
-
-
-func _light() -> void:
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("1c2044")
-	sky.sky_horizon_color = Color("b0604f")
-	sky.ground_horizon_color = Color("8a5150")
-	sky.ground_bottom_color = Color("6b4450")
-	sky.sky_curve = 0.12
-	sky.sun_angle_max = 0.0
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
-	environment.sky.sky_material = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color("7f86ad")
-	environment.ambient_light_energy = 0.42
-	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.glow_enabled = true
-	environment.glow_intensity = 0.5
-	environment.fog_enabled = true
-	environment.fog_light_color = Color("7a4a55")
-	environment.fog_density = 0.007
-	environment.fog_sky_affect = 0.0
-	var world := WorldEnvironment.new()
-	world.environment = environment
-	add_child(world)
-	var key := DirectionalLight3D.new()
-	key.light_color = Color("ffe2bd")
-	key.light_energy = 1.45
-	key.shadow_enabled = true
-	key.directional_shadow_max_distance = 80.0
-	key.rotation = Vector3(-0.8, 0.75, 0.0)
-	add_child(key)
-	var rim := DirectionalLight3D.new()
-	rim.light_color = Color("6f9bff")
-	rim.light_energy = 0.85
-	rim.rotation = Vector3(-0.35, 3.7, 0.0)
-	add_child(rim)
 
 
 ## How far from the middle the city starts.
@@ -174,6 +142,7 @@ func _process(delta: float) -> void:
 	_camera.look_at(target)
 	_camera.h_offset = -shift * distance
 	_camera.v_offset = -lift * distance
+	daylight.haze(distance)
 
 
 func _measure() -> void:

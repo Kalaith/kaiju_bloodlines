@@ -4,7 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** G1 to G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
+**Suggested order:** G3 and G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
 bodies and memory first, as legends are made of both. The rest as it appeals.
 
 ## Funding and lab upgrades
@@ -234,20 +234,6 @@ Called *legends*, since "breakthrough" already means entering a realm.
 From the captures in `docs/verification/`. The kaiju are the best-looking thing
 in the game; the world around them lets them down.
 
-### G1. Light and colour
-- Pink haze tints everything: ground, city and sky are one colour, and red and
-  purple kaiju sink into it. Cooler, darker surroundings and a warm light on the
-  paddock would make the kaiju stand out.
-- Keep the haze for the distance. Try mornings and evenings that differ.
-- *Compare:* `realms_side_by_side.png` before and after.
-
-### G2. Paddock ground
-- It stays a homely paddock: wooden fence, dog bed and bone, with lab machines
-  standing among them.
-- The training grounds are flat, single-colour shapes. Give them surfaces: grass
-  with tufts, packed dirt and rubble, track, bubbling mud, trampled edges.
-- Footprints and dust where heavy kaiju walk.
-
 ### G3. A city worth destroying
 - Every building is the same box with the same windows, in even rows. Add a few
   shapes, roofs, streets with cars and lights, and one landmark for each district.
@@ -276,8 +262,6 @@ in the game; the world around them lets them down.
 - Hatching gets a smaller version.
 
 ### G7. Screens
-- **Bug:** "Look closer" at a kaiju on the bed shows the side of the bed
-  (`paddock_close.png`). Hide what stands in the way or raise the camera.
 - Labels cover kaiju and each other ("City gate" and "Power" in
   `rampage_report.png`). Move them out of the way, and use a small icon for idle.
 - The title screen has no kaiju on it. Show one from the player's own paddock.

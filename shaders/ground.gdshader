@@ -12,7 +12,7 @@ void fragment() {
 	float road = 1.0 - smoothstep(0.09, 0.11, min(street.x, street.y));
 	vec2 slab = abs(fract(p * 1.2) - 0.5);
 	float joint = smoothstep(0.47, 0.49, max(slab.x, slab.y));
-	vec3 colour = mix(vec3(0.105, 0.11, 0.15), vec3(0.055, 0.058, 0.085), road);
+	vec3 colour = mix(vec3(0.085, 0.10, 0.13), vec3(0.04, 0.048, 0.068), road);
 	colour *= 1.0 - 0.3 * joint * (1.0 - road);
 	ALBEDO = colour;
 	ROUGHNESS = 0.9;

@@ -155,6 +155,7 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 		facing = atan2(way.x, way.z)
 		view.position += way.normalized() * minf(delta * (0.5 + 0.7 * view.plan.scale + (way.length() if way.length() > _patch * 0.4 else 0.0)), way.length())
 		view.walking = true
+		tracks.follow(view)
 	elif life.wait <= 0.0:
 		life.wait = _rng.randf_range(2.5, 6.0)
 		if life.job in WALKING_JOBS:
@@ -197,10 +198,21 @@ func _aim(delta: float) -> void:
 	_camera.position.y = maxf(_camera.position.y, 0.12)
 	_camera.look_at(_seen_target)
 	_camera.v_offset = -lift * _seen_distance
+	daylight.haze(_seen_distance)
 	# Up close, nobody may stand between the camera and its subject.
 	for id: int in _living:
 		var away: float = (_camera.position - _living[id].view.position).dot(back)
-		_living[id].view.visible = close == null or id == focus or away > _seen_distance * 1.25
+		_living[id].view.visible = close == null or id == focus or (away > _seen_distance * 1.25 and not _is_in_the_way(_living[id].view, close))
+	if grounds.bed_rim != null:
+		grounds.bed_rim.visible = close == null
+	nest.visible = close == null or (close.position - nest.position).dot(back) > -_patch * 0.2
+
+
+## Too big and too near the one looked at to see past.
+static func _is_in_the_way(other: KaijuView, close: KaijuView) -> bool:
+	if other.plan == null or close.plan == null:
+		return false
+	return other.position.distance_to(close.position) < (other.plan.scale + close.plan.scale) * 2.6
 
 
 ## The id of the kaiju under a point on the screen, or -1.

@@ -171,6 +171,8 @@ func _show_paddock() -> void:
 	stage.selected = main.run.selected if card.visible and card.page != "parents" else NOBODY
 	var worn: Array[int] = []
 	worn.assign(main.run.roster.filter(func(one: RefCounted) -> bool: return main.run.too_tired(one, one.job)).map(func(one: RefCounted) -> int: return one.id))
+	# A raid is in the air; else the days take turns.
+	stage.daylight.show_mood("danger" if main.run.raid_day - main.run.day <= 1 else ("morning" if main.run.day % 2 == 1 else "evening"))
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines)
 	_tag_eggs()
 	for tag: Label in _tags.values():

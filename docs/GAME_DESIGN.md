@@ -49,6 +49,9 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   training into bones and muscles, `skin_mesher.gd` sculpts one continuous skin
   over them and weights it to the bones, and `hard_parts.gd` seats horns,
   plates, claws and wings on that skin. No model files are used.
+- **Surroundings** stay cool and dark so that the kaiju stand out (`daylight.gd`).
+  Haze starts only behind whoever is looked at. Mornings and evenings take turns, and
+  the sky turns red the day before a raid. Heavy kaiju leave footprints and dust.
 - **Upbringing**: Power thickens arms and lengthens claws, Guard adds armour,
   Reflex gives longer legs and fins, Endurance adds bulk.
 - **Forms** (`forms` in `data/genes.json`): one trained stat opens a first form

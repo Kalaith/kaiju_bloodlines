@@ -113,6 +113,8 @@ func _live(actor: Dictionary, delta: float) -> void:
 	view.walking = way.length() > 0.12
 	actor.placed += way.normalized() * minf(delta * 5.0, way.length())
 	view.position = actor.placed + actor.push
+	if view.walking:
+		tracks.follow(view)
 	var facing: Vector3 = Vector3(1.0 if actor.side == 0 else -1.0, 0, 0)
 	if view.walking and way.length() > 1.0 and actor.foe == -1:
 		facing = way
@@ -143,6 +145,7 @@ func _frame(delta: float) -> void:
 	_camera.position = _seen_target + back * _seen_distance
 	_camera.look_at(_seen_target)
 	_camera.v_offset = -lift * _seen_distance
+	daylight.haze(_seen_distance)
 
 
 ## Back to the view across the rows.

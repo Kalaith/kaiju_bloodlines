@@ -3,6 +3,8 @@ extends Node3D
 ## the middle, the gate to the city behind, and the fence around it all. It says where each kaiju belongs
 ## and which place is under a point, and lights places up while one is dragged.
 const Machines = preload("res://scripts/rules/machines.gd")
+const PAD = preload("res://shaders/pad.gdshader")
+const TUFT = preload("res://shaders/tuft.gdshader")
 const REST: String = "rest"
 const CITY: String = "city"
 ## Where a visitor waits, off to the side of the bed.
@@ -16,7 +18,11 @@ const FRONT: float = 1.0
 const LAB: Dictionary = {"scales": -2.05, "meter": -2.75, "scanner": 2.2, "scanner2": 2.85}
 ## Which corner each ground is in: x left to right, z back to front.
 const CORNERS: Dictionary = {"power": Vector2(-1, -1), "guard": Vector2(1, -1), "reflex": Vector2(-1, 1), "endurance": Vector2(1, 1)}
-const EARTH: Dictionary = {"power": Color("4a3a30"), "guard": Color("3d4150"), "reflex": Color("7a4a2e"), "endurance": Color("2a3524")}
+const EARTH: Dictionary = {"power": Color("5a4433"), "guard": Color("4a505e"), "reflex": Color("8a4a30"), "endurance": Color("3a3a26")}
+## What each place is made of, as `kind` in pad.gdshader.
+const GRASS: int = 0
+const TAR: int = 7
+const MADE_OF: Dictionary = {"power": 1, "guard": 2, "reflex": 3, "endurance": 4, "rest": 5, "city": 6, "watch": 1}
 ## How square the fence is: 2 is an ellipse, more fills out the corners.
 const SQUARE: float = 4.0
 
@@ -27,6 +33,8 @@ var spots: Dictionary = {}
 var _patch: float = 0.0
 var _resting: int = -1
 var _built: Node3D
+## The bed's fat rim, which hides whoever lies behind it from a low camera.
+var bed_rim: MeshInstance3D
 ## Machine id -> the machine standing on its ground.
 var _machines: Dictionary = {}
 
@@ -59,9 +67,10 @@ func arrange(patch: float, resting: int) -> void:
 		_built.add_child(props)
 		call("_furnish_" + job, props)
 	_make_bed(Vector3(0, 0, 0.42 * patch), Vector2(1.16, 0.12 + rows * 0.49) * patch)
-	_add_spot(CITY, Vector3(0, 0, -(1.5 + extra) * patch), Vector2(1.14, 0.46) * patch, Color("4a3550"))
+	_add_spot(CITY, Vector3(0, 0, -(1.5 + extra) * patch), Vector2(1.14, 0.46) * patch, Color("3a3d48"))
 	_add_spot(WATCH, Vector3(0, 0, half.y + 0.46 * patch), Vector2(1.5, 0.38) * patch, Color("5a4a38"))
 	_build_stakes()
+	_grow_tufts()
 	_boxes(_built, Color("8d8798"), [[Vector3(-0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)], [Vector3(0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)]])
 	_boxes(_built, Color("c9a45c"), [[Vector3(0, 1.8, -half.y), Vector3(1.24 * patch + 0.7, 0.16, 0.2)]])
 
@@ -128,17 +137,28 @@ func sign_at(job: String) -> Vector3:
 
 ## Lights a place up in a colour, or puts it back without one.
 func glow(job: String, colour: Variant = null) -> void:
-	var material: StandardMaterial3D = spots[job].material
-	material.albedo_color = spots[job].colour if colour == null else (spots[job].colour as Color).lerp(colour, 0.55)
+	var material: ShaderMaterial = spots[job].material
+	material.set_shader_parameter("tint", spots[job].colour if colour == null else (spots[job].colour as Color).lerp(colour, 0.55))
 
 
 func _add_spot(job: String, at: Vector3, size: Vector2, colour: Color) -> void:
 	var pad := MeshInstance3D.new()
-	var material: StandardMaterial3D = plain(colour)
+	var material: ShaderMaterial = _surface(MADE_OF[job], colour, 0.0 if job == REST else 0.09)
 	pad.mesh = _floor(size, material)
 	pad.position = at + Vector3(0, 0.025, 0)
 	_built.add_child(pad)
 	spots[job] = {"at": at, "half": size, "material": material, "colour": colour}
+
+
+## One of the paddock's surfaces.
+func _surface(kind: int, colour: Color, worn: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = PAD
+	material.set_shader_parameter("tint", colour)
+	material.set_shader_parameter("kind", kind)
+	material.set_shader_parameter("room", _patch)
+	material.set_shader_parameter("worn", worn)
+	return material
 
 
 static func plain(colour: Color, unshaded: bool = false) -> StandardMaterial3D:
@@ -162,7 +182,9 @@ static func _floor(size: Vector2, material: Material) -> ArrayMesh:
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
 	for i in range(96):
+		tool.set_uv(Vector2.ZERO)
 		tool.add_vertex(Vector3.ZERO)
+		tool.set_uv(Vector2(1, 0))
 		tool.add_vertex(_outline(size, (i + 1) / 96.0))
 		tool.add_vertex(_outline(size, i / 96.0))
 	var mesh: ArrayMesh = tool.commit()
@@ -188,11 +210,42 @@ func _build_stakes() -> void:
 	_built.add_child(many(stake, places))
 
 
+## Tufts of grass wherever nothing else is, thickest along the fence.
+func _grow_tufts() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(5):
+		var way := Basis(Vector3.UP, i * TAU / 5.0)
+		tool.set_uv(Vector2(0, 0))
+		tool.add_vertex(way * Vector3(-0.012, 0, 0.01))
+		tool.add_vertex(way * Vector3(0.012, 0, 0.01))
+		tool.set_uv(Vector2(0, 1))
+		tool.add_vertex(way * Vector3(0, 0.075 + 0.012 * (i % 3), 0.05))
+	tool.generate_normals()
+	var tuft: ArrayMesh = tool.commit()
+	var look := ShaderMaterial.new()
+	look.shader = TUFT
+	tuft.surface_set_material(0, look)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	var places: Array[Transform3D] = []
+	for i in range(2600):
+		var on: Vector3 = _outline(half * (0.985 if i % 3 == 0 else sqrt(rng.randf()) * 0.97), rng.randf())
+		var inside: bool = spots.keys().any(func(job: String) -> bool:
+			var away: Vector3 = (on - spots[job].at).abs()
+			return pow(away.x / (spots[job].half.x * 1.03), SQUARE) + pow(away.z / (spots[job].half.y * 1.03), SQUARE) < 1.0)
+		if not inside:
+			places.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * _patch * rng.randf_range(0.5, 1.15)), on))
+	var all: MultiMeshInstance3D = many(tuft, places, true)
+	all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_built.add_child(all)
+
+
 # --- the fence ---
 
 func _build_fence() -> void:
 	var grass := MeshInstance3D.new()
-	grass.mesh = _floor(half, plain(Color("4c6b45")))
+	grass.mesh = _floor(half, _surface(GRASS, Color("4a6340"), 0.02))
 	grass.position.y = 0.01
 	_built.add_child(grass)
 	var post := BoxMesh.new()
@@ -238,13 +291,17 @@ func _even_steps(gap: float) -> Array[Vector3]:
 	return found
 
 
-static func many(mesh: Mesh, places: Array[Transform3D]) -> MultiMeshInstance3D:
+## With `varied`, each gets a number of its own from 0 to 1 for its shader.
+static func many(mesh: Mesh, places: Array[Transform3D], varied: bool = false) -> MultiMeshInstance3D:
 	var all := MultiMesh.new()
 	all.transform_format = MultiMesh.TRANSFORM_3D
+	all.use_custom_data = varied
 	all.mesh = mesh
 	all.instance_count = places.size()
 	for i in range(places.size()):
 		all.set_instance_transform(i, places[i])
+		if varied:
+			all.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), 0, 0, 0))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = all
 	return node
@@ -260,6 +317,7 @@ func _make_bed(at: Vector3, size: Vector2) -> void:
 	rim.mesh = _rim(size, 0.13 * _patch, plain(Color("35507a")))
 	rim.position = at
 	_built.add_child(rim)
+	bed_rim = rim
 	var bone := Node3D.new()
 	bone.position = Vector3(-1.0 * _patch, 0, half.y - 0.44 * _patch)
 	bone.rotation.y = 0.35
@@ -356,7 +414,7 @@ func _furnish_endurance(into: Node3D) -> void:
 	tar.roughness = 0.15
 	tar.metallic_specular = 0.8
 	var pool := MeshInstance3D.new()
-	pool.mesh = _floor(Vector2(0.88, 0.56), tar)
+	pool.mesh = _floor(Vector2(0.88, 0.56), _surface(TAR, Color("2c2119"), 0.03))
 	pool.position.y = 0.01
 	into.add_child(pool)
 	_balls(into, tar, [[Vector3(-0.6, 0.01, 0.36), Vector3(0.13, 0.1, 0.13)], [Vector3(0.05, 0.01, -0.36), Vector3(0.17, 0.13, 0.17)],
