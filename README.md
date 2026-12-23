@@ -2,8 +2,8 @@
 
 *Raise monsters, and the monsters that come after them.*
 
-A Godot 4.7 prototype. So far it is a kaiju generator: discover, breed, raise
-and evolve 3D kaiju built entirely from their genes. See `docs/GAME_DESIGN.md`.
+A Godot 4.7 prototype. Raise 3D kaiju day by day, evolve and breed them. Their
+bodies are built entirely from their genes and upbringing. See `docs/GAME_DESIGN.md`.
 
 ## Run
 

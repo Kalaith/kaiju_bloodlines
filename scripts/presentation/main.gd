@@ -13,12 +13,15 @@ const SignalsClient = preload("res://addons/hatchery/telemetry/signals_client.gd
 const SignalsConfig = preload("res://addons/hatchery/telemetry/signals_config.gd")
 const Text = preload("res://scripts/core/text.gd")
 const SaveGame = preload("res://scripts/core/save_game.gd")
+const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const GameSettings = preload("res://scripts/presentation/game_settings.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const TitleScreen = preload("res://scripts/presentation/ui/title_screen.gd")
 const PlayScreen = preload("res://scripts/presentation/play_screen.gd")
+const LabScreen = preload("res://scripts/presentation/lab_screen.gd")
+const Lab = preload("res://scripts/rules/lab.gd")
 
 ## Register the game on the Hatchery Signals portal's Games page and save
 ## its config here (see the toolkit's telemetry/signals_config.gd); until
@@ -32,6 +35,8 @@ var pause: PauseMenu
 var analytics: SignalsClient
 ## The game being played, or null on the title.
 var run: RefCounted = null
+## The sandbox, while it is open. Never saved.
+var lab: RefCounted = null
 ## Problems in the game's data; play stays shut while there are any.
 var data_errors: Array[String] = []
 
@@ -63,11 +68,15 @@ static func validate_data() -> Array[String]:
 	var errors: Array[String] = []
 	errors.append_array(Text.problems())
 	errors.append_array(Genes.problems())
+	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "feed_cost", "form_bonus.needed", "pride"]:
+		if not Balance.has(key):
+			errors.append("balance.json: %s is missing" % key)
 	return errors
 
 
 func show_title() -> void:
 	run = null
+	lab = null
 	screens.show(TitleScreen.new(self, data_errors))
 
 
@@ -86,6 +95,15 @@ func new_game() -> void:
 		return
 	_play(Run.new_game(randi()))
 	save()
+
+
+func open_lab() -> void:
+	show_lab(Lab.new_game(randi()))
+
+
+func show_lab(next: RefCounted) -> void:
+	lab = next
+	screens.show(LabScreen.new(self), show_title)
 
 
 func _play(next: RefCounted) -> void:

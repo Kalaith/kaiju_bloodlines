@@ -7,9 +7,9 @@ What you raise a kaiju to be shows on its body.
 
 ## Status
 
-Only the kaiju generator exists: a lab for judging whether generated 3D kaiju
-are interesting enough to build the game on. There is no training over time,
-fighting, economy or roster yet, and the sliders stand in for raising.
+Raising works: days pass, kaiju train, search and rest, grow up, evolve, breed
+and hatch. There is no fighting yet, so nothing tests how well they were
+raised. The generator's lab stays on the title screen as an unsaved sandbox.
 
 ## Decided
 
@@ -19,7 +19,8 @@ fighting, economy or roster yet, and the sliders stand in for raising.
   are passed on ahead of birth genes, so a line can be founded by raising.
   Children are still born unevolved, on their parents' birth proportions.
 - An element fed to a kaiju changes what it is made of: hide, horns and growths.
-- Kaiju are never discarded. One that has peaked may break through later.
+- Kaiju are never discarded. When a child evolves, its parents' potential
+  rises, so one that has peaked can grow again.
 - Offspring should be born weak, with higher growth potential than their parents.
 
 ## How the generator works
@@ -39,8 +40,22 @@ fighting, economy or roster yet, and the sliders stand in for raising.
   final forms after it. A form sets proportions and some parts, and can add
   arms, legs or heads. Head, hide and other inherited parts carry through.
 
+## Raising
+
+Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
+
+- Each kaiju has one job a day: train a stat, search for essence, or rest.
+  Work tires it, tired training gains less, and one too tired rests by itself.
+- Kaiju grow up in about ten days and train faster while young. Each loves one
+  stat and dislikes another.
+- A form holds only so much training. At that peak, new training replaces old,
+  so a plan can always change. Evolving makes room for more.
+- Three essence of one element feed it to a kaiju. Searching finds its own
+  element most often.
+- Two rested adults lay an egg that hatches in three days. Parent and child
+  cannot breed. A wild youngster joins every 14 days until there are ten kaiju.
+
 ## Open questions
 
 - Are the kaiju interesting and varied enough to collect?
-- What makes a peaked kaiju break through later? One idea: a descendant's success.
 - Do body parts change how a kaiju fights, or only how it looks?

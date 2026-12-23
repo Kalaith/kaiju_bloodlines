@@ -4,12 +4,12 @@ extends "res://addons/hatchery/testing/check_module.gd"
 const Genes = preload("res://scripts/rules/genes.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
-const Run = preload("res://scripts/rules/run.gd")
+const Lab = preload("res://scripts/rules/lab.gd")
 const KaijuView = preload("res://scripts/presentation/kaiju/kaiju_view.gd")
 
 
 func check_children_inherit():
-	var run: RefCounted = Run.new_game(5)
+	var run: RefCounted = Lab.new_game(5)
 	var throwbacks: int = 0
 	for i in range(60):
 		var child: RefCounted = run.breed().genome
@@ -26,7 +26,7 @@ func check_children_inherit():
 ## A parent fed nature and evolved can found a nature line with a plain mate,
 ## and its birth genes still come through sometimes.
 func check_children_inherit_what_parents_became():
-	var run: RefCounted = Run.new_game(8)
+	var run: RefCounted = Lab.new_game(8)
 	for parent: RefCounted in [run.parent_a, run.parent_b]:
 		parent.genome.element = ["fire", "water"]
 		parent.genome.slots.back = ["wings", "sail"]

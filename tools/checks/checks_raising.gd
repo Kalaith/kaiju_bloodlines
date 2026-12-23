@@ -1,0 +1,93 @@
+extends "res://addons/hatchery/testing/check_module.gd"
+## Raising over days: a sensible plan reaches every final form in reasonable
+## time, a peak is never a dead end, and children lift their parents.
+const Run = preload("res://scripts/rules/run.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+
+
+## Trains what the wanted form still needs, resting when worn out. Returns
+## the day it got there, or -1.
+func _raise(run: RefCounted, kaiju: RefCounted, wanted: String, limit: int = 120) -> int:
+	var path: Array[String] = []
+	var step: String = wanted
+	while step != "":
+		path.push_front(step)
+		step = Genes.form(step).after
+	for i in range(limit):
+		for id in path:
+			run.evolve(kaiju, id)
+		if kaiju.form() == wanted:
+			return run.day
+		var goal: String = path[kaiju.forms.size()]
+		var missing: Array[String] = kaiju.missing(goal)
+		run.set_job(kaiju, missing[0] if not missing.is_empty() else "rest")
+		if kaiju.fatigue > 60:
+			run.set_job(kaiju, "rest")
+		run.next_day()
+	return -1
+
+
+func check_every_final_form_can_be_raised():
+	var days: Array[String] = []
+	for id: String in Genes.data().forms:
+		if not Genes.forms_after(id).is_empty():
+			continue
+		for seed_value in range(3):
+			var run: RefCounted = Run.new_game(seed_value + 40)
+			var day: int = _raise(run, run.roster[0], id)
+			_check("%s from seed %d" % [id, seed_value + 40], day > 8 and day < 60, "day %d" % day)
+			days.append("%s %d" % [id, day])
+	print("    days to a final form: " + ", ".join(days))
+	return verdict()
+
+
+func check_a_spread_out_peak_can_be_retrained():
+	var run: RefCounted = Run.new_game(3)
+	var kaiju: RefCounted = run.roster[0]
+	for i in range(80):
+		run.set_job(kaiju, Genes.STATS[i % 4] if kaiju.fatigue < 60 else "rest")
+		run.next_day()
+	_check("it peaked", kaiju.has_peaked(), str(kaiju.raised))
+	_check("training stays within its form's room", kaiju.training() <= kaiju.capacity() + 0.001)
+	_check("it can still become a Strider", _raise(run, kaiju, "strider") > 0, str(kaiju.raised))
+	return verdict()
+
+
+func check_family_life():
+	var run: RefCounted = Run.new_game(6)
+	var a: RefCounted = run.roster[0]
+	var b: RefCounted = run.roster[1]
+	_check("the young cannot breed", run.breeding_block(a, b) == "breed_young")
+	for i in range(8):
+		run.next_day()
+	_check("they grow up", a.is_adult() and b.is_adult())
+	_check("adults breed", run.breed(a, b) and run.eggs.size() == 1)
+	for i in range(3):
+		run.next_day()
+	var child: RefCounted = run.roster[-1]
+	_check("the egg hatches", run.eggs.is_empty() and child.parents == [a.id, b.id], str(child.parents))
+	_check("a newborn starts from nothing", child.growth == 0.0 and child.training() == 0.0)
+	_check("parent and child cannot breed", run.breeding_block(a, child) == "breed_parent")
+	var before: int = a.genome.potential.power
+	_check("the child evolves", _raise(run, child, "ravager") > 0)
+	_check("which lifts its parent", a.genome.potential.power > before)
+	_check("nobody is ever lost", run.find(a.id) == a and run.find(b.id) == b)
+	return verdict()
+
+
+func check_searching_and_feeding():
+	var run: RefCounted = Run.new_game(9)
+	var kaiju: RefCounted = run.roster[0]
+	_check("nothing to feed yet", not run.feed(kaiju, "fire"))
+	run.next_day()
+	run.set_job(kaiju, "search")
+	for i in range(20):
+		run.next_day()
+	var total: int = 0
+	for element: String in run.essence:
+		total += run.essence[element]
+	_check("searching finds essence", total >= 8, str(run.essence))
+	run.essence["fire"] = 4
+	kaiju.fed = ""
+	_check("three essence change it", run.feed(kaiju, "fire") and kaiju.element() == "fire" and run.essence.fire == 1)
+	return verdict()

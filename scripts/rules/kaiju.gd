@@ -1,7 +1,11 @@
 extends RefCounted
-## One kaiju in the lab: its genome, and how it has been raised so far.
+## One kaiju: its genome, how it has been raised so far, and its days.
 const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Balance = preload("res://addons/hatchery/core/balance.gd")
+
+## What a kaiju can do with a day: train a stat, search or rest.
+const JOBS: Array[String] = ["power", "guard", "reflex", "endurance", "search", "rest"]
 
 var genome: RefCounted
 ## 0 newborn, 1 fully grown.
@@ -12,6 +16,12 @@ var raised: Dictionary = {"power": 0.0, "guard": 0.0, "reflex": 0.0, "endurance"
 var forms: Array[String] = []
 ## The element it was fed, or "" while it is only what it was born.
 var fed: String = ""
+## Set by the game; 0 in the lab.
+var id: int = 0
+var parents: Array[int] = []
+var age: int = 0
+var fatigue: int = 0
+var job: String = "rest"
 
 
 static func make(from: RefCounted, grown: float = 1.0) -> RefCounted:
@@ -90,6 +100,85 @@ func heritage() -> RefCounted:
 	return it
 
 
+# --- raising ---
+
+func is_adult() -> bool:
+	return growth >= 1.0
+
+
+## The training it takes to best, and the one it dislikes. Fixed at birth.
+func loves() -> String:
+	return Genes.STATS[absi(genome.seed_value) % 4]
+
+
+func dislikes() -> String:
+	return Genes.STATS[(absi(genome.seed_value) % 4 + 1 + absi(genome.seed_value / 7) % 3) % 4]
+
+
+## The most a stat can reach in its present form.
+func ceiling(stat: String) -> int:
+	var total: int = genome.potential[stat]
+	for step in forms:
+		total += Balance.integer("form_bonus.needed" if Genes.form(step).needs.has(stat) else "form_bonus.other")
+	return total
+
+
+func stat_value(stat: String) -> int:
+	return roundi(raised[stat] * ceiling(stat))
+
+
+## How much training, over all stats, its present form can hold.
+func capacity() -> float:
+	return Balance.list("train.capacity")[forms.size()]
+
+
+func training() -> float:
+	var total: float = 0.0
+	for stat in Genes.STATS:
+		total += raised[stat]
+	return total
+
+
+## It holds all the training it can. More of one stat costs the others.
+func has_peaked() -> bool:
+	return training() >= capacity() - 0.005
+
+
+func cost_of(what: String) -> int:
+	return 0 if what == "rest" else Balance.integer("fatigue.search" if what == "search" else "fatigue.train")
+
+
+func too_tired_for(what: String) -> bool:
+	return fatigue + cost_of(what) > 100
+
+
+func too_young_for(what: String) -> bool:
+	return what == "search" and growth < Balance.number("search.from_growth")
+
+
+## The share of a stat one day's training would add.
+func gain(stat: String) -> float:
+	var much: float = Balance.number("train.gain") * (1.0 - Balance.number("train.tired_loss") * fatigue / 100.0)
+	if not is_adult():
+		much *= Balance.number("train.young_bonus")
+	if stat == loves():
+		much *= Balance.number("train.loved")
+	elif stat == dislikes():
+		much *= Balance.number("train.disliked")
+	return minf(much, 1.0 - raised[stat])
+
+
+## One day's training. Past its peak, the other stats give way evenly.
+func train(stat: String) -> void:
+	raised[stat] += gain(stat)
+	var over: float = training() - capacity()
+	var others: float = training() - raised[stat]
+	if over > 0.0 and others > 0.0:
+		for other in Genes.STATS:
+			if other != stat:
+				raised[other] = maxf(raised[other] - over * raised[other] / others, 0.0)
+
+
 func raised_fully() -> float:
 	var best: float = 0.0
 	for stat in Genes.STATS:
@@ -98,7 +187,8 @@ func raised_fully() -> float:
 
 
 func snapshot() -> Dictionary:
-	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "fed": fed}
+	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "fed": fed,
+		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -107,6 +197,12 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 		it.raised[stat] = float(data.raised[stat])
 	it.forms.assign(data.forms)
 	it.fed = data.fed
+	it.id = int(data.id)
+	for parent: Variant in data.parents:
+		it.parents.append(int(parent))
+	it.age = int(data.age)
+	it.fatigue = int(data.fatigue)
+	it.job = data.job
 	return it
 
 
@@ -124,4 +220,11 @@ static func problems(data: Variant) -> Array[String]:
 		before = id
 	if not data.get("fed") is String or (data.fed != "" and not Genes.data().elements.has(data.fed)):
 		return ["a kaiju's fed element is unknown"]
+	for key: String in ["id", "age", "fatigue"]:
+		if not Genome._number(data.get(key)) or data[key] < 0:
+			return ["a kaiju's %s is damaged" % key]
+	if not data.get("job") is String or data.job not in JOBS:
+		return ["a kaiju's job is unknown"]
+	if not data.get("parents") is Array or not data.parents.all(Genome._number):
+		return ["a kaiju's parents are damaged"]
 	return Genome.problems(data.get("genome"))

@@ -53,6 +53,7 @@ func _ready() -> void:
 		Confirm.press_twice(new_button, Text.label("title_new_confirm"), main.new_game)
 	else:
 		new_button.pressed.connect(main.new_game)
+	_button(column, "title_lab", main.open_lab).disabled = not playable
 	_button(column, "title_settings", main.open_settings)
 	_button(column, "title_credits", func() -> void: CreditsPage.open(self, Style.ui, CREDITS))
 	if Display.can_quit():

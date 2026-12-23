@@ -3,7 +3,7 @@ extends "res://addons/hatchery/testing/capture_runner.gd"
 ## wild ones, a family, a newborn raised to an evolved adult, and a roar.
 ## Saving is off under a script, so the player's save is never touched.
 ## Run: .\tools\Capture.ps1
-const Run = preload("res://scripts/rules/run.gd")
+const Lab = preload("res://scripts/rules/lab.gd")
 
 var play: Control
 
@@ -11,7 +11,7 @@ var play: Control
 func tour() -> void:
 	var main: Node = await open_scene("res://scenes/main.tscn")
 	await shot("title")
-	main._play(Run.new_game(42))
+	main.show_lab(Lab.new_game(42))
 	await frames(2)
 	play = main.screens.current
 	await sculpted("lab")
@@ -20,7 +20,7 @@ func tour() -> void:
 	# A click on a kaiju in the crowd brings that one forward.
 	var wanted: RefCounted = play.crowd[2]
 	await click(play.stage.label_point(2) - Vector2(0, 120), 1, 4)
-	if play.mode != "one" or main.run.current != wanted:
+	if play.mode != "one" or main.lab.current != wanted:
 		push_error("Clicking a kaiju did not open it")
 		failed = true
 	await sculpted("picked")
@@ -29,14 +29,14 @@ func tour() -> void:
 	await shot("attack")
 	await tap_control(play.buttons.breed)
 	await sculpted("family")
-	play.show_one(main.run.current)
+	play.show_one(main.lab.current)
 	await sculpted("newborn")
 	play._sliders.growth.value = 100
 	play._sliders.power.value = 90
 	await seconds(0.6)
 	await sculpted("raised")
 	await tap_control(play._evolve.get_node("ravager"))
-	if main.run.current.form() != "ravager":
+	if main.lab.current.form() != "ravager":
 		push_error("The evolve button did nothing")
 		failed = true
 	await sculpted("", 0.0)

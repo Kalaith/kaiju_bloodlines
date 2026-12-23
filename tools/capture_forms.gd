@@ -6,12 +6,12 @@ extends "res://tools/capture.gd"
 
 func tour() -> void:
 	var main: Node = await open_scene("res://scenes/main.tscn")
-	main._play(Run.new_game(42))
+	main.show_lab(Lab.new_game(42))
 	await frames(2)
 	play = main.screens.current
-	main.run.breed()
-	main.run.current.growth = 1.0
-	play.show_one(main.run.current)
+	main.lab.breed()
+	main.lab.current.growth = 1.0
+	play.show_one(main.lab.current)
 	await sculpted("", 0.0)
 	await tap_control(play.buttons.forms)
 	await sculpted("forms")
@@ -20,18 +20,18 @@ func tour() -> void:
 	await tap_control(play.buttons.elements)
 	await sculpted("elements")
 	for one: Array in [["hydra", "poison"], ["asura", "fire"], ["reaper", "void"], ["fortress", "nature"]]:
-		var kaiju: RefCounted = main.run.current.imagined(one[0])
+		var kaiju: RefCounted = main.lab.current.imagined(one[0])
 		kaiju.fed = one[1]
 		play.show_one(kaiju)
 		await sculpted(one[0], 0.2)
 	# The nature Fortress and a plain mate, until a child is born nature.
-	main.run.parent_a = main.run.current
+	main.lab.parent_a = main.lab.current
 	for i in range(20):
-		main.run.breed()
-		if main.run.current.genome.origins.element == "A acquired":
+		main.lab.breed()
+		if main.lab.current.genome.origins.element == "A acquired":
 			break
 	play.show_family()
 	await sculpted("nature_family", 0.2)
-	main.run.current.growth = 1.0
-	play.show_one(main.run.current)
+	main.lab.current.growth = 1.0
+	play.show_one(main.lab.current)
 	await sculpted("nature_child", 0.2)

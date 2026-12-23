@@ -1,61 +1,230 @@
 extends RefCounted
-## The lab's state: the kaiju on the stage, the two chosen parents and the
-## random generator. Rules code: no scene tree and no global randomness.
+## The game being played: the days, every kaiju ever raised here, the eggs
+## and the element essence found. Nobody is ever removed from the roster.
+## Rules code: no scene tree, no Time and no global randomness.
 const Det = preload("res://addons/hatchery/core/det.gd")
+const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 
-const KEYS: Array[String] = ["current", "parent_a", "parent_b"]
-
-var current: RefCounted
-var parent_a: RefCounted
-var parent_b: RefCounted
+var day: int = 1
+var roster: Array[RefCounted] = []
+var selected: int = 0
+var next_id: int = 1
+## element -> how much essence is in store
+var essence: Dictionary = {}
+## {genome (a snapshot), parents, days (until it hatches)}
+var eggs: Array[Dictionary] = []
+## What happened last night: {text (a label key), args}
+var news: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 
 
 static func new_game(seed_value: int) -> RefCounted:
 	var run: RefCounted = load("res://scripts/rules/run.gd").new()
 	run.rng.seed = seed_value
-	run.parent_a = run.discover()
-	run.parent_b = run.discover()
-	run.current = run.parent_a
+	for i in range(2):
+		run._join(Kaiju.make(Genome.wild(run.rng), 0.3))
+	run.selected = run.roster[0].id
+	run._tell("news_start", {})
 	return run
 
 
-## A new wild adult.
-func discover() -> RefCounted:
-	return Kaiju.make(Genome.wild(rng))
+func _join(kaiju: RefCounted) -> void:
+	kaiju.id = next_id
+	next_id += 1
+	roster.append(kaiju)
 
 
-## A newborn of the two chosen parents, which becomes the current kaiju.
-func breed() -> RefCounted:
-	var child: RefCounted = Genome.breed(parent_a.heritage(), parent_b.heritage(),
-		parent_a.raised_fully(), parent_b.raised_fully(), rng)
-	current = Kaiju.make(child, 0.0)
-	return current
+func _tell(text: String, args: Dictionary) -> void:
+	news.append({"text": text, "args": args})
 
+
+func find(id: int) -> RefCounted:
+	for kaiju in roster:
+		if kaiju.id == id:
+			return kaiju
+	return null
+
+
+func current() -> RefCounted:
+	return find(selected)
+
+
+# --- choices ---
+
+func set_job(kaiju: RefCounted, job: String) -> void:
+	if job in Kaiju.JOBS and not kaiju.too_young_for(job):
+		kaiju.job = job
+
+
+func can_feed(kaiju: RefCounted, element: String) -> bool:
+	return kaiju.fed != element and essence.get(element, 0) >= Balance.integer("feed_cost")
+
+
+func feed(kaiju: RefCounted, element: String) -> bool:
+	if not can_feed(kaiju, element):
+		return false
+	essence[element] -= Balance.integer("feed_cost")
+	kaiju.fed = element
+	return true
+
+
+## Evolving also stirs its parents, whose potential rises: an old kaiju that
+## has peaked can grow again through its children.
+func evolve(kaiju: RefCounted, form: String) -> bool:
+	if not kaiju.evolve(form):
+		return false
+	for id: int in kaiju.parents:
+		var parent: RefCounted = find(id)
+		if parent != null:
+			for stat in Genes.STATS:
+				parent.genome.potential[stat] = mini(parent.genome.potential[stat] + Balance.integer("pride"), 100)
+	return true
+
+
+## "" when these two can breed, or the label key that says why not.
+func breeding_block(a: RefCounted, b: RefCounted) -> String:
+	if a == b:
+		return "breed_same"
+	if a.id in b.parents or b.id in a.parents:
+		return "breed_parent"
+	if not a.is_adult() or not b.is_adult():
+		return "breed_young"
+	if maxi(a.fatigue, b.fatigue) + Balance.integer("fatigue.breed") > 100:
+		return "breed_tired"
+	return ""
+
+
+func breed(a: RefCounted, b: RefCounted) -> bool:
+	if breeding_block(a, b) != "":
+		return false
+	var child: RefCounted = Genome.breed(a.heritage(), b.heritage(), a.raised_fully(), b.raised_fully(), rng)
+	eggs.append({"genome": child.snapshot(), "parents": [a.id, b.id], "days": Balance.integer("egg_days")})
+	for parent: RefCounted in [a, b]:
+		parent.fatigue += Balance.integer("fatigue.breed")
+	return true
+
+
+# --- the night ---
+
+func next_day() -> void:
+	news.clear()
+	for kaiju in roster:
+		_spend_day(kaiju)
+	day += 1
+	var waiting: Array[Dictionary] = []
+	for egg in eggs:
+		egg.days -= 1
+		if egg.days > 0:
+			waiting.append(egg)
+			continue
+		var child: RefCounted = Kaiju.make(Genome.from_snapshot(egg.genome), 0.0)
+		child.parents.assign(egg.parents)
+		_join(child)
+		_tell("news_hatched", {"name": child.genome.name, "species": child.species()})
+	eggs = waiting
+	if day % Balance.integer("visitor_every") == 0 and roster.size() < Balance.integer("visitor_until"):
+		var visitor: RefCounted = Kaiju.make(Genome.wild(rng), 0.3)
+		_join(visitor)
+		_tell("news_visitor", {"name": visitor.genome.name, "species": visitor.species()})
+	_sort_news()
+
+
+## Growing, peaking, hatching and visitors, ahead of the daily training.
+func _sort_news() -> void:
+	var daily: Array[String] = ["news_trained", "news_exhausted"]
+	news = news.filter(func(one: Dictionary) -> bool: return one.text not in daily) \
+		+ news.filter(func(one: Dictionary) -> bool: return one.text in daily)
+
+
+func _spend_day(kaiju: RefCounted) -> void:
+	var job: String = kaiju.job
+	if kaiju.too_tired_for(job):
+		_tell("news_exhausted", {"name": kaiju.genome.name})
+		job = "rest"
+	if job in Genes.STATS:
+		var before: int = kaiju.stat_value(job)
+		var peaked: bool = kaiju.has_peaked()
+		kaiju.train(job)
+		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before})
+		if kaiju.has_peaked() and not peaked:
+			_tell("news_peaked", {"name": kaiju.genome.name})
+	elif job == "search":
+		_search(kaiju)
+	if job == "rest":
+		kaiju.fatigue = maxi(kaiju.fatigue - Balance.integer("fatigue.rest"), 0)
+	else:
+		kaiju.fatigue += kaiju.cost_of(job)
+	kaiju.age += 1
+	if not kaiju.is_adult():
+		# Snapped, so ten tenths make exactly one.
+		kaiju.growth = minf(snappedf(kaiju.growth + Balance.number("growth_per_day"), 0.001), 1.0)
+		if kaiju.is_adult():
+			_tell("news_grown", {"name": kaiju.genome.name})
+
+
+func _search(kaiju: RefCounted) -> void:
+	var elements: Array = Genes.data().elements.keys()
+	var found: String = kaiju.element()
+	if rng.randf() >= Balance.number("search.own_element"):
+		found = elements[rng.randi_range(0, elements.size() - 1)]
+	var amount: int = 2 if rng.randf() < Balance.number("search.extra_chance") else 1
+	essence[found] = essence.get(found, 0) + amount
+	_tell("news_found", {"name": kaiju.genome.name, "amount": amount, "element": Genes.element(found).name})
+
+
+# --- the save ---
 
 func snapshot() -> Dictionary:
-	return {"current": current.snapshot(), "parent_a": parent_a.snapshot(),
-		"parent_b": parent_b.snapshot(), "rng": Det.save_state(rng)}
+	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(),
+		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
+		"eggs": eggs.duplicate(true), "rng": Det.save_state(rng)}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
 	var run: RefCounted = load("res://scripts/rules/run.gd").new()
-	for key in KEYS:
-		run.set(key, Kaiju.from_snapshot(data[key]))
-	# A parent on the stage is one kaiju, not two copies that drift apart.
-	for key: String in ["parent_a", "parent_b"]:
-		if data[key] == data.current:
-			run.set(key, run.current)
+	run.day = int(data.day)
+	run.selected = int(data.selected)
+	run.next_id = int(data.next_id)
+	for element: String in data.essence:
+		run.essence[element] = int(data.essence[element])
+	for one: Dictionary in data.roster:
+		run.roster.append(Kaiju.from_snapshot(one))
+	for egg: Dictionary in data.eggs:
+		run.eggs.append({"genome": egg.genome.duplicate(true), "days": int(egg.days),
+			"parents": egg.parents.map(func(id: Variant) -> int: return int(id))})
 	Det.load_state(run.rng, data.rng)
 	return run
 
 
 static func problems(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	for key in KEYS:
-		errors.append_array(Kaiju.problems(data.get(key)))
+	for key: String in ["day", "selected", "next_id"]:
+		if not Genome._number(data.get(key)):
+			errors.append("save: %s is damaged" % key)
+	if not data.get("roster") is Array or data.roster.is_empty() or not data.get("eggs") is Array or not data.get("essence") is Dictionary:
+		errors.append("save: the roster, eggs or essence is damaged")
 	if not data.get("rng") is Dictionary or not Det.load_state(RandomNumberGenerator.new(), data.rng):
 		errors.append("save: rng must be a saved generator state")
+	if not errors.is_empty():
+		return errors
+	var ids: Array[int] = []
+	for one: Variant in data.roster:
+		var found: Array[String] = Kaiju.problems(one)
+		errors.append_array(found)
+		if found.is_empty():
+			ids.append(int(one.id))
+	if int(data.selected) not in ids:
+		errors.append("save: the selected kaiju is missing")
+	for egg: Variant in data.eggs:
+		if not egg is Dictionary or not Genome._number(egg.get("days")) or not egg.get("parents") is Array \
+				or not egg.parents.all(Genome._number):
+			errors.append("save: an egg is damaged")
+		else:
+			errors.append_array(Genome.problems(egg.get("genome")))
+	for element: Variant in data.essence:
+		if not Genes.data().elements.has(element) or not Genome._number(data.essence[element]):
+			errors.append("save: the essence is damaged")
 	return errors

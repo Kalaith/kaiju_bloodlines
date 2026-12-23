@@ -1,0 +1,20 @@
+{
+	"growth_per_day": 0.1,
+	"adult_age": 1.0,
+	"egg_days": 3,
+	"visitor_every": 14,
+	"visitor_until": 10,
+	"train": {
+		"gain": 0.11,
+		"young_bonus": 1.5,
+		"loved": 1.35,
+		"disliked": 0.65,
+		"tired_loss": 0.5,
+		"capacity": [1.2, 1.8, 2.4]
+	},
+	"fatigue": {"train": 26, "search": 18, "breed": 45, "rest": 65},
+	"search": {"from_growth": 0.4, "extra_chance": 0.4, "own_element": 0.5},
+	"feed_cost": 3,
+	"form_bonus": {"needed": 14, "other": 5},
+	"pride": 3
+}

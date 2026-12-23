@@ -11,6 +11,8 @@ var tilt: float = 0.16
 var zoom: float = 1.0
 ## Share of the screen width the subject is moved right of centre.
 var shift: float = 0.0
+## Raises the picture, as a share of the camera's distance, to clear a tall bar.
+var lift: float = 0.0
 var _camera: Camera3D
 var _city: MultiMeshInstance3D
 var _span: float = 3.0
@@ -166,6 +168,7 @@ func _process(delta: float) -> void:
 	_camera.position.y = maxf(_camera.position.y, 0.12)
 	_camera.look_at(target)
 	_camera.h_offset = -shift * distance
+	_camera.v_offset = -lift * distance
 
 
 func _measure() -> void:
