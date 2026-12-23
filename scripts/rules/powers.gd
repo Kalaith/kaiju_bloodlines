@@ -29,29 +29,31 @@ static func title(organ: String, element: String) -> String:
 	return "%s %s" % [Genes.element(element).name, data().powers[organ].name]
 
 
-## What a fighter brings into a battle: its power, how strong it is in it (0 for
-## none, 1 for full). Its blows already carry how strong its element is in it.
+## What a fighter brings into a battle: its powers, taking turns, and how strong
+## it is in each (1 for full). A second organ makes them a little slower. Its blows already carry how strong its element is in it.
 static func ready(kaiju: RefCounted) -> Dictionary:
-	var organ: String = kaiju.power()
-	return {"organ": organ, "strength": kaiju.power_strength(), "turn": int(data().first_blow), "blows": 0,
-		"sooner": int(Parts.worth(kaiju.parts(), "sooner")) if organ != "" else 0}
+	return {"powers": kaiju.powers().map(func(id: String) -> Dictionary: return {"organ": id, "strength": kaiju.power_strength(id)}),
+		"used": 0, "turn": int(data().first_blow), "blows": 0,
+		"sooner": int(Parts.worth(kaiju.working(), "sooner")) - int(kaiju.second_organ() != NONE)}
 
 
 ## Its turn to act: true when it used its power instead of a blow.
 static func use(battle: RefCounted, by: int, foes: Array[int]) -> bool:
 	var own: Dictionary = battle.fighters[by].power_of
-	if own.organ == "":
+	if own.powers.is_empty():
 		return false
 	own.blows += 1
 	if own.blows < own.turn:
 		return false
-	var how: Dictionary = data().powers[own.organ]
+	var now: Dictionary = own.powers[own.used % own.powers.size()]
+	own.used += 1
+	var how: Dictionary = data().powers[now.organ]
 	own.turn = own.blows + maxi(int(how.every) - int(own.sooner), 1)
-	battle.log.append({"t": battle.time, "kind": "power", "power": own.organ, "by": by, "foes": foes.duplicate(), "element": battle.fighters[by].element})
-	match own.organ:
+	battle.log.append({"t": battle.time, "kind": "power", "power": now.organ, "by": by, "foes": foes.duplicate(), "element": battle.fighters[by].element})
+	match now.organ:
 		"breath":
 			for foe in foes:
-				_hit(battle, by, foe, float(how.worth) * own.strength)
+				_hit(battle, by, foe, float(how.worth) * now.strength)
 	return true
 
 

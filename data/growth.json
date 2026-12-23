@@ -1,0 +1,17 @@
+{
+	"chance": 0.12,
+	"wake": 0.08,
+	"wake_realm": 0.5,
+	"wake_battles": 8,
+	"calls": [
+		{"slot": "organ", "part": "heart", "life": {"downs|raid_downs": 2}},
+		{"slot": "organ", "part": "ember", "life": {"fed": 14}},
+		{"slot": "limbs", "part": "arms", "life": {"most_foes": 2, "fights_won|raids_won": 3}},
+		{"slot": "limbs", "part": "heads", "life": {"most_foes": 3}},
+		{"slot": "senses", "part": "antennae", "life": {"day:watch": 8}},
+		{"slot": "senses", "part": "eye", "life": {"raids": 3}},
+		{"slot": "senses", "part": "pits", "life": {"rampage:*": 14}},
+		{"slot": "back", "part": "shell", "life": {"blows": 60}},
+		{"slot": "back", "part": "wings", "life": {"day:reflex": 6, "rampage:*": 5}}
+	]
+}

@@ -45,8 +45,7 @@ func tour() -> void:
 
 func _of(kaiju: RefCounted, realm: int, rng: RandomNumberGenerator) -> RefCounted:
 	for i in range(realm):
-		kaiju.realm += 1
-		kaiju.gifts.append(Realm.random_gift(rng))
+		kaiju.enter_realm(Realm.random_gift(rng))
 	for stat in Genes.STATS:
 		kaiju.raised[stat] = 0.6
 	return kaiju

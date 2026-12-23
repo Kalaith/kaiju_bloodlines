@@ -11,7 +11,8 @@ const Realm = preload("res://scripts/rules/realm.gd")
 const PATH: String = "res://data/fights.json"
 const TICK: float = 0.05
 const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1.0, "again": 0.0, "pierce": 0.0,
-	"shield": 0.0, "thorns": 0.0, "dodge": 0.0, "finish": 1.0, "all": 0.0, "dealt": 1.0, "scare": 1.0}
+	"shield": 0.0, "thorns": 0.0, "dodge": 0.0, "finish": 1.0, "all": 0.0, "dealt": 1.0, "scare": 1.0,
+	"sure": 0.0, "mend": 0.0, "survive": 0.0}
 ## These multiply when a kaiju has passed through several forms; the rest add.
 const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare"]
 
@@ -25,7 +26,7 @@ var won: bool = false
 ## "miss" by, to; "thorns" by, to, amount, left; "down" who; "join" who, lane;
 ## "power" by, foes, power, element, whose hits follow it and say `special`;
 ## "effect" to, id, until; "burn" by, to, amount, left, id; "heal" to, amount, left;
-## "stunned" who.
+## "stunned" who; "survive" who, right after what should have brought it down.
 var log: Array[Dictionary] = []
 var time: float = 0.0
 var _rng := RandomNumberGenerator.new()
@@ -102,14 +103,14 @@ func _enter(team: Array, side: int, other_size: int) -> void:
 			"power": (float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power")) * kaiju.might() * kaiju.elemental(),
 			"guard": float(kaiju.stat_value("guard")), "element": kaiju.element(), "resist": kaiju.genome.resist,
 			"dodge": minf(float(rules.dodge_per_reflex) * reflex + traits.dodge, float(rules.dodge_most)),
-			"power_of": Powers.ready(kaiju), "effects": [],
+			"power_of": Powers.ready(kaiju), "effects": [], "mended": 0.0,
 			"next": 1.0 + wait * _rng.randf_range(0.5, 1.0), "here": 0.0, "foe": -1})
 
 
 static func traits_of(kaiju: RefCounted) -> Dictionary:
 	var total: Dictionary = TRAITS.duplicate()
 	for trait_data: Dictionary in kaiju.forms.map(func(form: String) -> Dictionary: return data().traits[form]) \
-			+ kaiju.gifts.map(func(gift: String) -> Dictionary: return Realm.data().gifts[gift]) + Parts.traits(kaiju.parts()):
+			+ kaiju.gifts.map(func(gift: String) -> Dictionary: return Realm.data().gifts[gift]) + Parts.traits(kaiju.working()):
 		for key: String in trait_data:
 			if key in FACTORS:
 				total[key] *= float(trait_data[key])
@@ -159,6 +160,12 @@ func _act(i: int) -> void:
 	if foes.is_empty():
 		return
 	one.next = time + one.wait / maxf(Powers.left(one, "slow"), 0.1)
+	if one.traits.mend > 0.0:
+		# Whole points only, so what is less is kept for later.
+		one.mended += one.most * one.traits.mend
+		if one.mended >= 1.0:
+			heal(i, floorf(one.mended))
+			one.mended -= floorf(one.mended)
 	if not one.effects.is_empty() and _rng.randf() >= Powers.left(one, "stun"):
 		log.append({"t": time, "kind": "stunned", "who": i})
 		return
@@ -187,7 +194,7 @@ func _act(i: int) -> void:
 func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> float:
 	var one: Dictionary = fighters[by]
 	var foe: Dictionary = fighters[to]
-	if _rng.randf() < foe.dodge:
+	if _rng.randf() < foe.dodge * (1.0 - minf(one.traits.sure, 1.0)):
 		log.append({"t": time, "kind": "miss", "by": by, "to": to, "special": special})
 		return 0.0
 	var rules: Dictionary = data()
@@ -220,8 +227,12 @@ func hurt(kind: String, by: int, to: int, amount: float, strong: int, special: b
 	var foe: Dictionary = fighters[to]
 	# Not an int: far realms outgrow one.
 	var whole: float = maxf(roundf(amount), 1.0)
-	foe.health = maxf(foe.health - whole, 0.0)
+	var survives: bool = whole >= foe.health and foe.traits.survive >= 1.0
+	foe.health = 1.0 if survives else maxf(foe.health - whole, 0.0)
 	log.append({"t": time, "kind": kind, "by": by, "to": to, "amount": whole, "left": foe.health, "edge": strong, "special": special})
+	if survives:
+		foe.traits.survive -= 1.0
+		log.append({"t": time, "kind": "survive", "who": to})
 	if foe.health <= 0.0:
 		log.append({"t": time, "kind": "down", "who": to})
 

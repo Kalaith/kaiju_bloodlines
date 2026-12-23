@@ -35,7 +35,8 @@
 		"reaper": {"text": "hits 60% harder once an enemy is below half health.", "finish": 1.6},
 		"hydra": {"text": "strikes every enemy in its fight at once, a little harder, and has 22% more health.", "all": 1, "dealt": 1.06, "health": 1.22},
 		"overlord": {"text": "makes every enemy in its fight hit 20% weaker.", "scare": 0.8},
-		"drake": {"text": "has 4% more health, and breathes its element.", "health": 1.04}
+		"drake": {"text": "has 4% more health, and breathes its element.", "health": 1.04},
+		"titan": {"text": "survives, once a fight, a blow that would bring it down.", "survive": 1}
 	},
 	"rivals": {
 		"sizes": [1, 1, 2, 2, 3],

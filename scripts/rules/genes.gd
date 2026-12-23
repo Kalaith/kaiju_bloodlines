@@ -10,6 +10,9 @@ const SLOTS: Array[String] = ["head", "horns", "arms", "back", "tail", "pattern"
 ## Slots nobody can see from outside, "none" in every wild kaiju. Mutation never
 ## fills them: what is in them was founded by someone's evolution.
 const INNER: Array[String] = ["organ"]
+## What wild kaiju never have and mutation never gives: only forms, realms and
+## a life that calls for it (see growth.gd). Inherited like the rest.
+const RARE: Array[String] = ["organ", "limbs", "senses"]
 const STATS: Array[String] = ["power", "guard", "reflex", "endurance"]
 
 static var _data: Dictionary = {}
@@ -78,6 +81,11 @@ static func forms_after(id: String) -> Array[String]:
 	return found
 
 
+## Taken whenever it is open: it asks for an element or for organs as well.
+static func is_rare(id: String) -> bool:
+	return form(id).has("element") or form(id).has("organs")
+
+
 static func breeding(key: String) -> Variant:
 	return data().breeding[key]
 
@@ -97,7 +105,7 @@ static func problems() -> Array[String]:
 		for key: String in SHAPE:
 			if not parsed.frames[id].has(key):
 				errors.append("genes.json: frame %s has no %s" % [id, key])
-	for slot: String in SLOTS + INNER:
+	for slot: String in SLOTS + RARE:
 		if not parsed.slots.has(slot) or parsed.slots[slot].parts.is_empty():
 			errors.append("genes.json: slot %s has no parts" % slot)
 	for id: String in parsed.forms:
@@ -111,6 +119,9 @@ static func problems() -> Array[String]:
 		for slot: String in form_data.parts:
 			if not parsed.slots.has(slot) or not parsed.slots[slot].parts.has(form_data.parts[slot]):
 				errors.append("genes.json: form %s has an unknown %s" % [id, slot])
+		for organ: String in form_data.get("organs", []):
+			if not parsed.slots.organ.parts.has(organ):
+				errors.append("genes.json: form %s asks for an unknown organ" % id)
 	for id: String in parsed.elements:
 		for key: String in ["name", "hide", "belly", "mark", "glow", "horn", "fed"]:
 			if not parsed.elements[id].has(key):

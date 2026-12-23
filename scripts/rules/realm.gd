@@ -1,7 +1,8 @@
 extends RefCounted
 ## What lies past a final form: realm after realm, without a last one. Each
-## multiplies what a kaiju is worth, gives it a gift and changes its body. The
-## changes follow only from its birth seed and the realm, so they need no saving.
+## multiplies what a kaiju is worth, gives it a gift and changes its body. How it
+## stretches follows from its birth seed and the realm; the part it gains is
+## picked by its life (growth.gd), or blindly here.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
 const PATH: String = "res://data/realms.json"
@@ -45,24 +46,38 @@ static func random_gift(rng: RandomNumberGenerator) -> String:
 	return all[rng.randi_range(0, all.size() - 1)]
 
 
-## Everything the realms so far changed: {parts (slot -> part), stretch
-## (proportion -> factor), arms2, heads}.
-static func body(genome: RefCounted, realm: int) -> Dictionary:
-	var changed: Dictionary = {"parts": {}, "stretch": {}, "arms2": false, "heads": false}
-	var rng := RandomNumberGenerator.new()
+## What the realms so far did to its proportions (proportion -> factor).
+static func stretch(genome: RefCounted, realm: int) -> Dictionary:
+	var changed: Dictionary = {}
 	for step in range(1, realm + 1):
-		rng.seed = hash([genome.seed_value, "realm", step])
-		var slot: String = SLOTS[rng.randi_range(0, SLOTS.size() - 1)]
-		var now: String = changed.parts.get(slot, genome.part(slot))
-		var parts: Array = Genes.parts(slot).filter(func(part: String) -> bool: return part != "none" and part != now)
-		changed.parts[slot] = parts[rng.randi_range(0, parts.size() - 1)]
+		var rng: RandomNumberGenerator = _luck(genome, "realm", step)
 		for i in range(2):
 			var key: String = STRETCHED[rng.randi_range(0, STRETCHED.size() - 1)]
 			var much: float = rng.randf_range(float(data().stretch[0]), float(data().stretch[1]))
-			changed.stretch[key] = minf(changed.stretch.get(key, 1.0) * much, float(data().stretch_most))
-		if rng.randf() < float(data().limb_chance):
-			changed["arms2" if rng.randf() < 0.5 else "heads"] = true
+			changed[key] = minf(changed.get(key, 1.0) * much, float(data().stretch_most))
 	return changed
+
+
+## A new part for one whose life calls for none: {slot, part}.
+static func blind_part(genome: RefCounted, realm: int, now: Dictionary) -> Dictionary:
+	var rng: RandomNumberGenerator = _luck(genome, "part", realm)
+	var slot: String = SLOTS[rng.randi_range(0, SLOTS.size() - 1)]
+	var parts: Array = Genes.parts(slot).filter(func(part: String) -> bool: return part != "none" and part != now[slot])
+	return {"slot": slot, "part": parts[rng.randi_range(0, parts.size() - 1)]}
+
+
+## More limbs, now and then, or "none".
+static func blind_limbs(genome: RefCounted, realm: int) -> String:
+	var rng: RandomNumberGenerator = _luck(genome, "limbs", realm)
+	if rng.randf() >= float(data().limb_chance):
+		return "none"
+	return "arms" if rng.randf() < 0.5 else "heads"
+
+
+static func _luck(genome: RefCounted, what: String, realm: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([genome.seed_value, what, realm])
+	return rng
 
 
 static func problems() -> Array[String]:

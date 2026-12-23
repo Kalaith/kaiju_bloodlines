@@ -7,6 +7,7 @@ extends RefCounted
 ## and hardens it. Rules code: every roll uses the given generator.
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 
 
@@ -56,6 +57,7 @@ static func harm(kaiju: RefCounted, element: String) -> float:
 static func expose(kaiju: RefCounted, element: String, much: float) -> Array[String]:
 	var hardened: Array[String] = []
 	var parts: Array = Genes.makeup(element)
+	much *= Parts.worth(kaiju.working(), "absorb")
 	for part: String in parts:
 		if _absorb(kaiju, part, much / parts.size()):
 			hardened.append(part)

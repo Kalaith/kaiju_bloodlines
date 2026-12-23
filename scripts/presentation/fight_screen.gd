@@ -236,11 +236,11 @@ func _fill_notes() -> void:
 				_note(_notes, Text.format("fight_ability", {"name": Genes.form(form).name,
 					"text": Battle.data().traits[form].text if form in main.run.seen else Text.label("fight_unseen")}))
 	for kaiju: RefCounted in mine + theirs:
-		var power: String = kaiju.power()
-		if power != "" and power not in told:
-			told.append(power)
-			_note(_notes, Text.format("fight_ability", {"name": Powers.data().powers[power].name,
-				"text": Powers.data().powers[power].text if "power:" + power in main.run.seen else Text.label("fight_unseen")}))
+		for power: String in kaiju.powers():
+			if power not in told:
+				told.append(power)
+				_note(_notes, Text.format("fight_ability", {"name": Powers.data().powers[power].name,
+					"text": Powers.data().powers[power].text if "power:" + power in main.run.seen else Text.label("fight_unseen")}))
 	for kaiju: RefCounted in mine + theirs:
 		if not kaiju.gifts.is_empty():
 			_note(_notes, Text.format("fight_gifts", {"name": kaiju.genome.name, "gifts": Style.gifts(kaiju)}))
@@ -442,6 +442,8 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 		stage.afflict(one.to, one.id, one.until - one.t)
 	elif one.kind == "stunned" and not quiet:
 		_float(one.who, Text.label("fight_stunned"), Color(Genes.element("electric").glow))
+	elif one.kind == "survive" and not quiet:
+		_float(one.who, Text.label("fight_survives"), Style.palette.accent)
 	elif one.kind == "miss" and not quiet:
 		_float(one.to, Text.label("fight_miss"), Style.palette.muted)
 	elif one.kind == "down":

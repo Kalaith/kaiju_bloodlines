@@ -75,8 +75,11 @@ static func watch(run: RefCounted, fighters: Array) -> void:
 		for slot: String in Parts.data():
 			if part_key(slot, parts[slot]) not in run.seen:
 				run.seen.append(part_key(slot, parts[slot]))
-		if kaiju.power() != "" and POWER + kaiju.power() not in run.seen:
-			run.seen.append(POWER + kaiju.power())
+		if part_key(Powers.SLOT, kaiju.second_organ()) not in run.seen:
+			run.seen.append(part_key(Powers.SLOT, kaiju.second_organ()))
+		for power: String in kaiju.powers():
+			if POWER + power not in run.seen:
+				run.seen.append(POWER + power)
 
 
 static func part_key(slot: String, part: String) -> String:
@@ -106,4 +109,4 @@ static func overall(genome: RefCounted) -> float:
 
 
 static func is_known(value: Variant) -> bool:
-	return value is String and (value in Genes.STATS or (value.begins_with(GENE) and value.trim_prefix(GENE) in Genes.SLOTS + Genes.INNER + ["element"]))
+	return value is String and (value in Genes.STATS or (value.begins_with(GENE) and value.trim_prefix(GENE) in Genes.SLOTS + Genes.RARE + ["element"]))

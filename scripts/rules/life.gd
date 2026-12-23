@@ -15,6 +15,8 @@ const RAIDS_WON: String = "raids_won"
 ## Times it was brought down and lived, in fights and in raids.
 const DOWNS: String = "downs"
 const RAID_DOWNS: String = "raid_downs"
+## Essence it was fed.
+const FED: String = "fed"
 const BLOWS: String = "blows"
 ## The most enemies that struck it in one battle.
 const MOST_FOES: String = "most_foes"

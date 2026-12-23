@@ -23,8 +23,10 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 	into.add_child(Style.ui.label(Text.label("lab_genes"), 28, Style.palette.accent))
 	# With nothing known at all, once is enough to say so.
 	var blank: bool = hides.is_valid() and (Genes.SLOTS + ["element"]).all(hides)
-	for slot: String in Genes.SLOTS + Genes.INNER + ["element"]:
+	for slot: String in Genes.SLOTS + Genes.RARE + ["element"]:
 		var pair: Array = genome.element if slot == "element" else genome.slots[slot]
+		if slot in Genes.RARE and slot not in Genes.INNER and _is_plain(slot, pair, hides, now):
+			continue
 		var names: Array = pair.map(func(id: String) -> String:
 			return Genes.element(id).name if slot == "element" else Genes.part_name(slot, id))
 		var row: HBoxContainer = Style.ui.hbox(8)
@@ -73,6 +75,12 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 		row.add_child(meter)
 		row.add_child(Style.ui.label(str(genome.potential[stat]), SMALL))
 		into.add_child(row)
+
+
+## Nothing rare to tell of, which is so for most: then the row is left out.
+static func _is_plain(slot: String, pair: Array, hides: Callable, now: Dictionary) -> bool:
+	var unknown: bool = hides.is_valid() and hides.call(slot)
+	return pair[0] == "none" and now.get(slot, "none") == "none" and (unknown or pair[1] == "none")
 
 
 ## What the part in a slot does, or the one that has taken its place since.

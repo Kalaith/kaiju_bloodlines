@@ -67,11 +67,15 @@
 		}
 	},
 	"slots": {
+		"limbs": {"name": "Limbs", "parts": {"none": "None", "arms": "Second arms", "heads": "Extra heads"}},
+		"senses": {"name": "Senses", "parts": {"none": "None", "eye": "Third eye", "antennae": "Antennae", "pits": "Heat pits"}},
 		"organ": {
 			"name": "Organ",
 			"parts": {
 				"none": "None",
-				"breath": "Breath"
+				"breath": "Breath",
+				"heart": "Second heart",
+				"ember": "Ember gland"
 			}
 		},
 		"head": {
@@ -292,6 +296,7 @@
 		"endurance": "Endurance"
 	},
 	"forms": {
+		"titan": {"name": "Titan", "after": "colossus", "organs": ["heart", "heart"], "needs": {"endurance": 0.6, "guard": 0.6}, "shape": {"pitch": 66, "plant": 0, "torso": 1.6, "chest": 0.86, "hips": 0.8, "neck": 0.45, "head": 0.8, "arm": 1.35, "arm_girth": 0.34, "leg": 1.15, "leg_girth": 0.52, "tail": 2.0, "tail_girth": 0.5}, "parts": {"arms": "fists", "back": "plates"}, "size": 1.75},
 		"ravager": {
 			"name": "Ravager",
 			"after": "",
@@ -406,11 +411,11 @@
 				"chest": 0.66
 			},
 			"parts": {
+				"limbs": "arms",
 				"arms": "claws",
 				"horns": "crown"
 			},
-			"size": 1.35,
-			"arms2": true
+			"size": 1.35
 		},
 		"juggernaut": {
 			"name": "Juggernaut",
@@ -449,11 +454,11 @@
 				"plant": 1
 			},
 			"parts": {
+				"limbs": "arms",
 				"back": "crystals",
 				"tail": "club"
 			},
-			"size": 1.45,
-			"arms2": true
+			"size": 1.45
 		},
 		"behemoth": {
 			"name": "Behemoth",
@@ -522,11 +527,11 @@
 				"leg": 1.7
 			},
 			"parts": {
+				"limbs": "arms",
 				"arms": "scythes",
 				"back": "spikes"
 			},
-			"size": 1.35,
-			"arms2": true
+			"size": 1.35
 		},
 		"hydra": {
 			"name": "Hydra",
@@ -547,10 +552,10 @@
 				"tail": 2.6
 			},
 			"parts": {
+				"limbs": "heads",
 				"back": "sail"
 			},
-			"size": 1.45,
-			"heads": true
+			"size": 1.45
 		},
 		"overlord": {
 			"name": "Overlord",

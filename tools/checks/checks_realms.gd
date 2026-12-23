@@ -68,21 +68,22 @@ func check_bodies_keep_changing():
 	for realm in range(1, 9):
 		var forms: Array = ["asura", "juggernaut", "fortress", "behemoth", "wyvern", "reaper", "hydra", "overlord"]
 		var kaiju: RefCounted = _final(realm * 7, forms[realm - 1])
-		kaiju.realm = realm * 2
+		for i in range(realm * 2):
+			kaiju.enter_realm("fury")
 		var body: Dictionary = KaijuView.sculpt(kaiju, 0.11)
 		_check("%s of realm %d sculpts" % [forms[realm - 1], kaiju.realm], body.has("skin") and body.has("hard") and body.plan.scale > 0.0)
 	var one: RefCounted = _final(5)
 	var last: String = ""
 	for realm in range(1, 30):
-		var parts: String = str(Realm.body(one.genome, realm))
+		one.enter_realm("fury")
+		var parts: String = str([one.parts(), Realm.stretch(one.genome, realm)])
 		_check("realm %d changes something" % realm, parts != last)
 		last = parts
-		seen[str(Realm.body(one.genome, realm).parts)] = true
+		seen[str(one.parts())] = true
 	_check("into many bodies", seen.size() > 20, str(seen.size()))
-	one.realm = 4
-	var passed: Dictionary = Realm.body(one.genome, 4).parts
-	var slot: String = passed.keys()[0]
-	_check("what changed is passed on", one.heritage().slots[slot][0] == passed[slot])
+	var slot: String = one.grown[-1].slot
+	_check("what changed is passed on", one.heritage().slots[slot][0] == one.grown[-1].part)
+	_check("and saved", one.from_snapshot(JSON.parse_string(JSON.stringify(one.snapshot()))).parts() == one.parts())
 	return verdict()
 
 
@@ -144,7 +145,7 @@ func _play_day(run: RefCounted) -> void:
 			free.append(kaiju)
 	for kaiju in free:
 		if kaiju.fatigue <= 60:
-			var goals: Array[String] = kaiju.next_forms()
+			var goals: Array[String] = kaiju.next_forms().filter(kaiju.fits)
 			var missing: Array[String] = kaiju.missing(goals[kaiju.id % goals.size()]) if not goals.is_empty() else ([] as Array[String])
 			for stat: String in missing + Genes.STATS:
 				if kaiju.raised[stat] < 1.0 and run.set_job(kaiju, stat):

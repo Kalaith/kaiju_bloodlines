@@ -6,8 +6,13 @@ extends RefCounted
 const Genes = preload("res://scripts/rules/genes.gd")
 const PATH: String = "res://data/parts.json"
 ## Effects outside the blows of a fight: how much rampages tire it, how fast it
-## rests and heals, and how many turns sooner its power comes.
-const OTHERS: Array[String] = ["rampage", "rest", "sooner"]
+## rests, how many turns sooner its power comes, how much more essence does to it,
+## how many days sooner it feels a raid, and what it finds on rampages.
+const OTHERS: Array[String] = ["rampage", "rest", "sooner", "absorb", "warn", "find"]
+## These add up; the other OTHERS multiply.
+const ADDED: Array[String] = ["sooner", "warn", "find"]
+## Where `Kaiju.working` puts an organ that has woken beside the first.
+const SECOND: String = "organ2"
 
 static var _data: Dictionary = {}
 
@@ -28,15 +33,17 @@ static func traits(parts: Dictionary) -> Array[Dictionary]:
 	for slot: String in data():
 		if parts.has(slot):
 			found.append(one(slot, parts[slot]))
+	if parts.has(SECOND):
+		found.append(one("organ", parts[SECOND]))
 	return found
 
 
-## All its parts' effect of one of the OTHERS: factors, except turns, which add.
+## All its parts' effect of one of the OTHERS: factors, or sums (ADDED).
 static func worth(parts: Dictionary, key: String) -> float:
-	var total: float = 0.0 if key == "sooner" else 1.0
+	var total: float = 0.0 if key in ADDED else 1.0
 	for effect in traits(parts):
 		if effect.has(key):
-			total = total + float(effect[key]) if key == "sooner" else total * float(effect[key])
+			total = total + float(effect[key]) if key in ADDED else total * float(effect[key])
 	return total
 
 

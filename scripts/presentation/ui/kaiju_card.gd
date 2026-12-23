@@ -7,6 +7,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
@@ -105,9 +106,10 @@ func _fill_about(kaiju: RefCounted) -> void:
 	elif measured:
 		_bar(Text.label("play_training"), kaiju.training(), kaiju.capacity(), "%d%%" % roundi(kaiju.training() / kaiju.capacity() * 100.0), Style.palette.accent)
 	_fill_tastes(kaiju)
-	if kaiju.power() != "":
-		_note(Text.format("play_power", {"power": Powers.title(kaiju.power(), kaiju.element()), "text": Powers.data().powers[kaiju.power()].text}), Style.palette.good)
-	elif Powers.is_power(kaiju.organ()) and Knowledge.organ(screen.main.run, kaiju):
+	for power: String in kaiju.powers():
+		_note(Text.format("play_power", {"power": Powers.title(power, kaiju.element()), "text": Powers.data().powers[power].text}), Style.palette.good)
+	_fill_organs(kaiju)
+	if not kaiju.is_adult() and Powers.is_power(kaiju.organ()) and Knowledge.organ(screen.main.run, kaiju):
 		_note(Text.format("play_power_asleep", {"power": Powers.title(kaiju.organ(), kaiju.element())}), Style.palette.good)
 	if kaiju.is_near_rare_form():
 		_note(Text.label("play_near_rare"), Style.palette.warn)
@@ -119,6 +121,19 @@ func _fill_about(kaiju: RefCounted) -> void:
 	var names: Array = kaiju.parents.map(screen.main.run.name_of)
 	if names.size() == 2:
 		_note(Text.format("play_child_of", {"a": names[0], "b": names[1]}))
+
+
+## Organs that work quietly, and what they do for it.
+func _fill_organs(kaiju: RefCounted) -> void:
+	if not kaiju.is_adult():
+		return
+	var quiet: Array = [kaiju.organ(), kaiju.second_organ()].filter(func(id: String) -> bool: return id != "none" and not Powers.is_power(id))
+	if quiet.is_empty():
+		return
+	var names: String = Genes.part_name(Powers.SLOT, quiet[0]) + (" x2" if quiet.count(quiet[0]) == 2 else "")
+	if quiet.size() == 2 and quiet[0] != quiet[1]:
+		names += ", " + Genes.part_name(Powers.SLOT, quiet[1])
+	_note(Text.format("play_organs", {"organs": names, "text": Parts.one(Powers.SLOT, quiet[0]).text}), Style.palette.good)
 
 
 ## What it likes, as far as it has been tried.

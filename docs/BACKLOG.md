@@ -4,8 +4,8 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** B2, B3, H2, H3, L1, L2:
-bodies and memory first, as legends are made of both. The rest as it appeals.
+**Suggested order:** H2, H3, L1, L2:
+memory first, as legends are made of it. The rest as it appeals.
 
 ## Funding and lab upgrades
 
@@ -55,56 +55,6 @@ are already in `data/powers.json`.
 - A few hidden forms for compounds only, needing a power as well: a Plasma kaiju
   with breath becoming a Star Drake, say. The long-term goals of a bloodline.
 - Three or four good ones, not all 21.
-
-## Bodies that adapt
-
-**The idea.** Wings, armour, extra limbs, organs and senses grow from how a kaiju
-lives, can be seen, and matter. Half of this exists: horns, arms, back and tail
-have 19 parts between them, passed on and changed by forms and realms, and forms
-can add arms and heads. Each does a small thing in a fight, but a realm picks its
-new part blindly.
-
-### B2. Limbs, organs and senses
-Three new gene slots, inherited like horns. "None" is what wild kaiju have, and
-as with powers, mutation may not hand these out freely.
-
-- **Limbs:** second arms or extra heads. The bodies can already be built, but
-  come only from a form or a realm and are **not inherited** now. More arms
-  strike again; more heads are harder to surprise. A form that has them by nature
-  (Asura, Hydra) does not count them twice.
-- **Organs:** the powers, and quiet ones that use the same slot.
-  *Second heart:* slowly heals in a fight and overnight, seen as a pulsing chest.
-  *Ember gland:* essence absorbed counts for more.
-- **Two organs are possible, but earned.** The hidden organ gene sleeps at first.
-  After its first evolution, a hard life or a new realm may wake it, and both then
-  work: breath and a second heart, say, or two hearts for twice the healing. The
-  price is that powers come a little slower. A child still gets one gene from each
-  parent, so a good pair of organs has to be bred for and then woken.
-- **Organs can open evolutions.** Besides an `element` (as the Drake does), a form can name the
-  organs it needs, awake: one that takes a second heart, or a rarer one that takes
-  two hearts or breath and a heart together. The first to build is the *Titan*,
-  after Colossus, for a kaiju with two hearts: huge, and it survives, once a fight,
-  a blow that would bring it down. As with elements, such a form is always taken
-  when it is open.
-- **Senses:** *Third eye:* ignores dodging. *Antennae:* on watch, raids are seen
-  sooner. *Heat pits:* finds more essence and wild kaiju on rampages. All new to
-  draw, on five kinds of head.
-- Extra legs need a new way of walking. Leave them out until the rest works.
-
-### B3. Parts grow from living
-- One night a grown kaiju may grow a part that answers how it has lived. Once
-  before it evolves and once in each form, so it stays an event.
-- What calls for what, from its life record: struck often, armour; brought
-  down and lived, a second heart; much Reflex training and rampages, wings; long
-  on watch, antennae or a third eye; many enemies at once, more limbs.
-- In a realm, the new part is then picked this way too, not blindly. Realm changes
-  follow from the birth seed and are not saved now; these would have to be.
-- A part it grew is passed on ahead of its birth genes, like a form's.
-- A later form may replace it. Never fill a slot its present form just filled.
-- **Watch out:** `Genome._origin` knows at most three genes in a slot (acquired,
-  shown, hidden) and fails with four. Pass on one acquired part a slot, as now.
-- The morning says what grew and hints at why: "Hardened by many blows, Vulnak has
-  grown a shell." This is not a secret like evolving, since it has happened.
 
 ## The bloodline remembered
 
@@ -203,6 +153,7 @@ in the game; the world around them lets them down.
 - Wings are flat sheets with a hard neon edge; give them folds, thickness and
   the element's own pattern.
 - Juggernaut's head is lost in its shoulders.
+- Extra legs, which need a new way of walking.
 - Eyes: lids and blinking, and a look that suits the head.
 
 ### G6. Evolving is an event

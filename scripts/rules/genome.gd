@@ -50,7 +50,7 @@ static func wild(rng: RandomNumberGenerator) -> RefCounted:
 	it.tint = rng.randf_range(-0.03, 0.03)
 	for slot in Genes.SLOTS:
 		it.slots[slot] = [_pick(Genes.parts(slot), rng), _pick(Genes.parts(slot), rng)]
-	for slot in Genes.INNER:
+	for slot in Genes.RARE:
 		it.slots[slot] = ["none", "none"]
 	var frame: Dictionary = Genes.data().frames[_pick(Genes.data().frames.keys(), rng)]
 	for key in Genes.SHAPE:
@@ -95,7 +95,7 @@ static func breed(a: RefCounted, b: RefCounted, raised_a: float, raised_b: float
 	# What is inside follows from the child's own seed.
 	var inner := RandomNumberGenerator.new()
 	inner.seed = hash([it.seed_value, "inner"])
-	for slot in Genes.INNER:
+	for slot in Genes.RARE:
 		it.slots[slot] = _inherit(it, slot, a.slots[slot], b.slots[slot], [], 0.0, inner)
 		if it.slots[slot][0] == "none":
 			it.origins.erase(slot)
@@ -200,7 +200,7 @@ static func problems(data: Variant) -> Array[String]:
 	for key: String in ["slots", "shape", "potential", "origins", "hidden_origins", "resist"]:
 		if not data[key] is Dictionary:
 			return ["a kaiju's %s is not an object" % key]
-	for slot in Genes.SLOTS + Genes.INNER:
+	for slot in Genes.SLOTS + Genes.RARE:
 		if not _pair_in(data.slots.get(slot), Genes.parts(slot)):
 			errors.append("a kaiju's %s genes are unknown" % slot)
 	if not _pair_in(data.element, Genes.data().elements.keys() + Genes.data().compounds.keys()):

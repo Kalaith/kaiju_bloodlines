@@ -5,6 +5,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Growth = preload("res://scripts/rules/growth.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
@@ -43,6 +44,11 @@ var realm: int = 0
 var gifts: Array[String] = []
 ## What has been found out about it by living with it (see knowledge.gd).
 var known: Array[String] = []
+## Parts its life and its realms gave it, in order: {slot, part, stage (how many
+## forms it had), realm} (see growth.gd).
+var grown: Array[Dictionary] = []
+## Whether its second organ has woken.
+var woken: bool = false
 ## What it has lived through (see life.gd).
 var life: Dictionary = {}
 ## How many times as strong its bloodline made it.
@@ -85,51 +91,88 @@ func missing(id: String) -> Array[String]:
 	return short
 
 
-## Whether its element lets it take a form. Most forms are for anyone; an
-## elemental one is only for a kaiju that element shows on.
+## Whether its element and organs let it take a form. Most forms are for anyone;
+## an elemental one is only for a kaiju that element shows on.
 func fits(id: String) -> bool:
-	return not Genes.form(id).has("element") or (manifest() != "" and Genes.form(id).element in Genes.makeup(manifest()))
+	return has_organs(id) and (not Genes.form(id).has("element") or (manifest() != "" and Genes.form(id).element in Genes.makeup(manifest())))
+
+
+## Whether the organs a form asks for all work in it, or `asleep`, are in it.
+func has_organs(id: String, asleep: bool = false) -> bool:
+	var have: Array[String] = [organ(), sleeping_organ() if asleep else second_organ()]
+	for one: String in Genes.form(id).get("organs", []):
+		if one not in have:
+			return false
+		have.erase(one)
+	return true
 
 
 ## The next forms one of its element could come to, for those raised elsewhere.
 func forms_in_reach() -> Array[String]:
-	return next_forms().filter(func(id: String) -> bool: return not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element()))
+	return next_forms().filter(func(id: String) -> bool: return has_organs(id) and (not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element())))
 
 
 func can_evolve(id: String) -> bool:
 	return growth >= 1.0 and id in next_forms() and missing(id).is_empty() and fits(id)
 
 
-## Close to a form its kind does not usually take: of the right element or
-## trained for it, but not both.
+## Close to a form its kind does not usually take: of the right element and
+## organs or trained for it, but not both.
 func is_near_rare_form() -> bool:
 	return is_adult() and next_forms().any(func(id: String) -> bool:
-		if not Genes.form(id).has("element") or can_evolve(id):
+		if not Genes.is_rare(id) or can_evolve(id):
 			return false
 		var trained: bool = missing(id).is_empty()
-		return (fits(id) and training() >= capacity() * 0.6) or (trained and blend.get(Genes.form(id).element, 0.0) >= 0.3))
+		var nearly: bool = blend.get(Genes.form(id).element, 0.0) >= 0.3 if Genes.form(id).has("element") else has_organs(id, true)
+		return (fits(id) and training() >= capacity() * 0.6) or (trained and nearly))
 
 
 # --- powers ---
 
-## The organ it has, asleep or not, or "none".
+## The organ it has, asleep while it is young, or "none".
 func organ() -> String:
-	for i in range(forms.size() - 1, -1, -1):
-		if Genes.form(forms[i]).parts.has(Powers.SLOT):
-			return Genes.form(forms[i]).parts[Powers.SLOT]
-	return genome.part(Powers.SLOT)
+	return parts()[Powers.SLOT]
 
 
-## Its power, or "" while it has none or is too young for it.
+## The organ in its genes that does not work: the hidden one, or the one it was
+## born with where a form or its life gave it another. Two of one power would
+## be no use, but two hearts are.
+func sleeping_organ() -> String:
+	var genes: Array = genome.slots[Powers.SLOT]
+	var given: bool = grown.any(func(one: Dictionary) -> bool: return one.slot == Powers.SLOT) \
+			or forms.any(func(one: String) -> bool: return Genes.form(one).parts.has(Powers.SLOT))
+	for gene: String in genes if given else [genes[1]]:
+		if gene != "none" and not (Powers.is_power(gene) and gene == organ()):
+			return gene
+	return "none"
+
+
+## The organ working beside the first since it woke, or "none".
+func second_organ() -> String:
+	return sleeping_organ() if woken else "none"
+
+
+## Every power it can use, its first organ's first. None while it is young.
+func powers() -> Array[String]:
+	var found: Array[String] = []
+	if is_adult():
+		for one: String in [organ(), second_organ()]:
+			if Powers.is_power(one):
+				found.append(one)
+	return found
+
+
+## Its main power, or "" while it has none or is too young for it.
 func power() -> String:
-	return organ() if is_adult() and Powers.is_power(organ()) else ""
+	var all: Array[String] = powers()
+	return "" if all.is_empty() else all[0]
 
 
 ## 1 for a kaiju whose own evolution founded it, less for one born with it.
-func power_strength() -> float:
-	if power() == "":
+func power_strength(which: String = power()) -> float:
+	if which == "":
 		return 0.0
-	var own: bool = forms.any(func(id: String) -> bool: return Genes.form(id).parts.get(Powers.SLOT, "") == organ())
+	var own: bool = forms.any(func(one: String) -> bool: return Genes.form(one).parts.get(Powers.SLOT, "") == which)
 	return 1.0 if own else float(Powers.data().inherited)
 
 
@@ -154,12 +197,18 @@ func can_ascend() -> bool:
 func ascend(gift: String) -> bool:
 	if not can_ascend():
 		return false
-	realm += 1
-	gifts.append(gift)
+	enter_realm(gift)
 	insight = 0.0
 	for stat in Genes.STATS:
 		raised[stat] *= float(Realm.data().training_kept)
 	return true
+
+
+## One realm further, with its gift and what that does to its body.
+func enter_realm(gift: String) -> void:
+	realm += 1
+	gifts.append(gift)
+	Growth.enter_realm(self)
 
 
 ## The chance to evolve on a night when it could. Insight a breakthrough needs
@@ -192,6 +241,9 @@ func imagined(id: String) -> RefCounted:
 		for stat: String in Genes.form(step).needs:
 			it.raised[stat] = maxf(it.raised[stat], float(Genes.form(step).needs[stat]))
 		step = Genes.form(step).after
+	if Genes.form(id).has("organs"):
+		it.genome.slots[Powers.SLOT] = Genes.form(id).organs.duplicate()
+		it.woken = true
 	if not it.forms_fit():
 		Attune.turn(it, Genes.form(id).element)
 	return it
@@ -202,15 +254,31 @@ func forms_fit() -> bool:
 	return forms.all(func(id: String) -> bool: return not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element()))
 
 
-## The part it has in every slot now: what its forms and realms gave it, over
-## what it was born with.
+## The part it has in every slot now: over what it was born with, what its life,
+## its forms and its realms gave it, in the order they came.
 func parts() -> Dictionary:
 	var found: Dictionary = {}
 	for slot: String in genome.slots:
 		found[slot] = genome.part(slot)
-	for id in forms:
-		found.merge(Genes.form(id).parts, true)
-	found.merge(Realm.body(genome, realm).parts, true)
+	for stage in range(forms.size() + 1):
+		if stage > 0:
+			found.merge(Genes.form(forms[stage - 1]).parts, true)
+		for one: Dictionary in grown:
+			if one.stage == stage:
+				found[one.slot] = one.part
+	return found
+
+
+## The parts that do something for it: organs only once it is grown, a second
+## one once it woke, and not the limbs its form's own ability is about.
+func working() -> Dictionary:
+	var found: Dictionary = parts()
+	if not is_adult():
+		found[Powers.SLOT] = "none"
+	elif woken:
+		found[Parts.SECOND] = second_organ()
+	if form() != "" and Genes.form(form()).parts.get("limbs", "") == found.limbs:
+		found.limbs = "none"
 	return found
 
 
@@ -351,7 +419,8 @@ func snapshot() -> Dictionary:
 	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "turned": turned,
 		"blend": blend.duplicate(), "wound": wound,
 		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
-		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood, "known": known.duplicate(), "life": life.duplicate()}
+		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood, "known": known.duplicate(), "life": life.duplicate(),
+		"grown": grown.duplicate(true), "woken": woken}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -375,6 +444,9 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	it.gifts.assign(data.gifts)
 	it.blood = float(data.blood)
 	it.known.assign(data.known)
+	for one: Dictionary in data.grown:
+		it.grown.append({"slot": one.slot, "part": one.part, "stage": int(one.stage), "realm": int(one.realm)})
+	it.woken = data.woken
 	for what: String in data.life:
 		it.life[what] = int(data.life[what])
 	return it
@@ -389,6 +461,8 @@ static func problems(data: Variant) -> Array[String]:
 			return ["a kaiju's training is damaged"]
 	if not Life.is_sound(data.get("life")):
 		return ["a kaiju's life is damaged"]
+	if not Growth.is_sound(data.get("grown")) or not data.get("woken") is bool:
+		return ["what a kaiju has grown is damaged"]
 	var before: String = ""
 	for id: Variant in data.forms:
 		if not id is String or not Genes.data().forms.has(id) or Genes.form(id).after != before:

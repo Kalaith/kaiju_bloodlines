@@ -4,6 +4,7 @@ extends RefCounted
 ## seed and how many raids were beaten; an exile that is due leads them.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
@@ -72,7 +73,15 @@ static func raiders(run: RefCounted) -> Array[RefCounted]:
 
 ## Whether the player can see it coming yet.
 static func is_seen(run: RefCounted) -> bool:
-	return run.raid_day - run.day <= int(data().warning)
+	return run.raid_day - run.day <= warning(run)
+
+
+## How many days ahead: more while one with a sense for it stands watch.
+static func warning(run: RefCounted) -> int:
+	var sooner: float = 0.0
+	for kaiju: RefCounted in guards(run):
+		sooner = maxf(sooner, Parts.worth(kaiju.working(), "warn"))
+	return int(data().warning) + int(sooner)
 
 
 ## Everyone on watch who would fight tonight.

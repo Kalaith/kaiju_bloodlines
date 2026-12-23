@@ -33,5 +33,22 @@
 		"club": {"text": "Hits a little harder.", "dealt": 1.04},
 		"thagomizer": {"text": "Now and then jabs a second time.", "again": 0.045},
 		"blade": {"text": "Finishes the wounded.", "finish": 1.13}
+	},
+	"limbs": {
+		"none": {"text": ""},
+		"arms": {"text": "Now and then strike once more.", "again": 0.08},
+		"heads": {"text": "Harder to surprise: dodges more.", "dodge": 0.05}
+	},
+	"senses": {
+		"none": {"text": ""},
+		"eye": {"text": "Sees through every dodge.", "sure": 1.0},
+		"antennae": {"text": "On watch, it feels raids coming days sooner.", "warn": 2},
+		"pits": {"text": "Finds more essence and wild kaiju on rampages.", "find": 0.25}
+	},
+	"organ": {
+		"none": {"text": ""},
+		"breath": {"text": ""},
+		"heart": {"text": "Slowly heals in a fight, and rests faster.", "mend": 0.006, "rest": 1.2},
+		"ember": {"text": "Whatever essence it meets counts for more.", "absorb": 1.5}
 	}
 }

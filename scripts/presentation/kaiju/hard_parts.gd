@@ -5,6 +5,7 @@ extends RefCounted
 const HardMesh = preload("res://scripts/presentation/kaiju/hard_mesh.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const PowerParts = preload("res://scripts/presentation/kaiju/power_parts.gd")
+const SenseParts = preload("res://scripts/presentation/kaiju/sense_parts.gd")
 const ElementParts = preload("res://scripts/presentation/kaiju/element_parts.gd")
 
 ## Outlines for `HardMesh.plate`: [along, out].
@@ -33,6 +34,7 @@ static func build(body_plan: RefCounted) -> Array:
 	it._eyes()
 	it._mouth()
 	it._horns()
+	SenseParts.grow(it)
 	if not body_plan.side_head.is_empty():
 		var side: Dictionary = body_plan.side_head
 		it.mesh.repeat({body_plan.bone("head"): [body_plan.bone("head2L"), body_plan.bone("head2R")],

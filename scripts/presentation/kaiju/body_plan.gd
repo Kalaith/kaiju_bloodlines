@@ -24,14 +24,14 @@ var genome: RefCounted
 ## The form's data from genes.json, or empty before it evolves.
 var form: Dictionary = {}
 var realm: int = 0
-## What its realms changed (see `Realm.body`).
-var _beyond: Dictionary = {}
+## What its realms did to its proportions (see `Realm.stretch`).
+var _stretch: Dictionary = {}
 ## The element grown all over it, or "" (see `Kaiju.manifest`).
 var shown: String = ""
 var element: String = ""
-## Its power, once awake, and how much of it: 1 when its own evolution founded it.
-var power: String = ""
-var power_strength: float = 0.0
+## Its working organs and how much each shows: 1, or less for a power it was
+## only born with. {id, much}
+var organs: Array[Dictionary] = []
 ## Extra heads: {at, size} beside the main one, mirrored to the other side.
 var side_head: Dictionary = {}
 var second_hand_at := Vector3.ZERO
@@ -64,18 +64,16 @@ static func of(kaiju: RefCounted) -> RefCounted:
 	it.growth = clampf(kaiju.growth, 0.0, 1.0)
 	it.shown = kaiju.manifest()
 	it.element = kaiju.element()
-	it.power = kaiju.power()
-	it.power_strength = kaiju.power_strength()
+	if kaiju.is_adult():
+		for id: String in [kaiju.organ(), kaiju.second_organ()]:
+			if id != "none":
+				it.organs.append({"id": id, "much": kaiju.power_strength(id) if id in kaiju.powers() else 1.0})
 	for id: String in kaiju.forms:
 		it._forms.append(Genes.form(id))
 		it.form = Genes.form(id)
 	it.realm = kaiju.realm
-	it._beyond = Realm.body(kaiju.genome, kaiju.realm)
+	it._stretch = Realm.stretch(kaiju.genome, kaiju.realm)
 	it._parts = kaiju.parts()
-	if it._beyond.arms2 or it._beyond.heads:
-		it.form = it.form.duplicate()
-		for limbs: String in ["arms2", "heads"]:
-			it.form[limbs] = it.form.get(limbs, false) or it._beyond[limbs]
 	for stat in Genes.STATS:
 		# Training shows as the body matures.
 		it.raised[stat] = clampf(kaiju.raised[stat], 0.0, 1.0) * lerpf(0.35, 1.0, it.growth)
@@ -99,8 +97,8 @@ func _measure() -> void:
 	for step: Dictionary in _forms:
 		for key: String in step.shape:
 			m[key] = float(step.shape[key]) if key == "plant" else lerpf(m[key], step.shape[key], 0.85)
-	for key: String in _beyond.stretch:
-		m[key] *= _beyond.stretch[key]
+	for key: String in _stretch:
+		m[key] *= _stretch[key]
 	var g: float = growth
 	var power: float = raised.power
 	var guard: float = raised.guard
@@ -178,7 +176,7 @@ func _build() -> void:
 	_add_bone("jaw", "head", head_at + Vector3(0, -0.09, 0.02) * head_size)
 	_build_tail(pelvis, pitch)
 	_build_arms(chest)
-	if form.get("arms2", false):
+	if part("limbs") == "arms":
 		_build_second_arms(chest, middle)
 	_build_legs(pelvis, pitch)
 	_add_pair("wing", "chest", chest + Vector3(m.chest * 0.45, m.chest * 0.5, -m.chest * 0.45), false)
@@ -199,7 +197,7 @@ func _build() -> void:
 		_muscle(pelvis + back * m.hips * 0.36 + along * 0.05, chest + back * m.chest * 0.36,
 			m.hips * 0.85 * bulge, m.chest * 0.88 * bulge, "spine", 0.03, 1.28, Vector3.ZERO, 1.0)
 	_build_head()
-	if form.get("heads", false):
+	if part("limbs") == "heads":
 		_build_side_heads(chest)
 
 	spine.append({"at": head_at, "bone": bone("head")})
@@ -257,7 +255,7 @@ func _build_arms(chest: Vector3) -> void:
 		elbow_at = shoulder_at + Vector3(0.38, -0.82, 0.12).normalized() * upper
 		hand_at = elbow_at + Vector3(-0.12, -0.18, 1).normalized() * lower
 		hand_forward = Vector3(-0.12, -0.45, 1).normalized()
-		if form.get("arms2", false):
+		if part("limbs") == "arms":
 			# Held high and wide, clear of the pair below.
 			elbow_at = shoulder_at + Vector3(0.95, 0.12, -0.1).normalized() * upper
 			hand_at = elbow_at + Vector3(0.12, 0.62, 0.7).normalized() * lower

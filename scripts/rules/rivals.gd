@@ -30,7 +30,7 @@ static func _one(how: Dictionary, rank: int, rng: RandomNumberGenerator) -> RefC
 	var form: String = ""
 	var element: String = it.element()
 	for i in range(stage):
-		var next: Array[String] = Genes.forms_after(form).filter(func(id: String) -> bool: return Genes.form(id).get("element", element) == element)
+		var next: Array[String] = Genes.forms_after(form).filter(func(id: String) -> bool: return not Genes.form(id).has("organs") and Genes.form(id).get("element", element) == element)
 		form = next[rng.randi_range(0, next.size() - 1)]
 	if form != "":
 		it = it.imagined(form)
@@ -50,8 +50,7 @@ static func _mix(genome: RefCounted, how: Dictionary, rank: int) -> void:
 ## Takes one up to a realm at least, with a gift for each on the way.
 static func reach(kaiju: RefCounted, realm: int, rng: RandomNumberGenerator) -> void:
 	while kaiju.realm < realm:
-		kaiju.realm += 1
-		kaiju.gifts.append(Realm.random_gift(rng))
+		kaiju.enter_realm(Realm.random_gift(rng))
 
 
 ## [at the first rank, more each rank, the most]

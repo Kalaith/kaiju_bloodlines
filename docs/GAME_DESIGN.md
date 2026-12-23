@@ -108,6 +108,34 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Wild kaiju never join by themselves. One sometimes follows a rampage home and
   waits three days for the player to welcome it or send it away.
 
+## Limbs, organs and senses
+
+Effects are in `data/parts.json`, what calls for what in `data/growth.json`; rules in
+`growth.gd` and `kaiju.gd`.
+
+- Three gene slots that wild kaiju have empty and mutation never fills. They come from
+  a form, a realm or a kaiju's own life, and are inherited like horns.
+- **Limbs:** second arms strike once more now and then, extra heads dodge more. Asura,
+  Fortress, Reaper and Hydra have them by nature and pass them on, but their own
+  ability already covers them, so they do not count twice.
+- **Senses:** a third eye sees through dodging, antennae on watch feel a raid two days
+  sooner, and heat pits find more essence and wild kaiju on rampages.
+- **Quiet organs** share the slot with powers: a second heart heals slowly in a fight
+  and rests faster, and an ember gland makes more of any essence met.
+- **Parts grow from living.** Once before it evolves and once in each form, a grown
+  kaiju may grow the part its life calls for most (12% a night): many blows, a shell;
+  brought down twice, a second heart; long watches, antennae. The morning says so and
+  why. Never in a slot its form just filled, and a later form may cover it.
+- A **realm** picks its new part the same way, and blindly only when nothing is called
+  for. All of this is saved with the kaiju (`grown`).
+- **Two organs.** The hidden organ sleeps. After the first evolution a hard life may
+  wake it (8% a night once brought down, or after eight battles), or a new realm (half
+  of the time). Then both work, and powers come one turn later. Two hearts count twice;
+  two of one power do not.
+- **Titan:** after Colossus, for one with two hearts that beat. Like an elemental form
+  it is always taken when open. Once a fight it survives a blow that would fell it.
+- The genes page shows limbs and senses only where there is something to tell.
+
 ## Life records
 
 Rules in `life.gd`.

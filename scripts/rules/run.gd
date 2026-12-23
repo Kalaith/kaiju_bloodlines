@@ -19,6 +19,7 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const RunSave = preload("res://scripts/rules/run_save.gd")
 const Life = preload("res://scripts/rules/life.gd")
+const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
@@ -177,6 +178,7 @@ func feed(kaiju: RefCounted, element: String) -> bool:
 	if not can_feed(kaiju, element):
 		return false
 	essence[element] -= 1
+	Life.count(kaiju, Life.FED)
 	_expose(kaiju, element, 1.0)
 	return true
 
@@ -209,8 +211,8 @@ func evolve(kaiju: RefCounted, form: String) -> bool:
 
 ## The first of each power in each element.
 func _first_power(kaiju: RefCounted) -> void:
-	if kaiju.power() != "":
-		_first(["power", kaiju.power(), kaiju.element()], float(Realm.data().first_form), Powers.title(kaiju.power(), kaiju.element()))
+	for power: String in kaiju.powers():
+		_first(["power", power, kaiju.element()], float(Realm.data().first_form), Powers.title(power, kaiju.element()))
 
 
 ## Something new makes the bloodline stronger, for everyone here and to come.
@@ -416,6 +418,7 @@ func next_day() -> void:
 	for kaiju in roster:
 		_grow_up(kaiju)
 		_perhaps_turn(kaiju)
+		_perhaps_grow(kaiju)
 		_perhaps_evolve(kaiju)
 	party.clear()
 	district = 0
@@ -473,7 +476,7 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 			kaiju.learn(float(Raid.data().insight.watch))
 			_tell("news_watched", {"name": kaiju.genome.name}, kaiju.id)
 	elif job == "rest":
-		kaiju.fatigue = maxi(kaiju.fatigue - roundi(Balance.number("fatigue.rest") * Parts.worth(kaiju.parts(), "rest")), 0)
+		kaiju.fatigue = maxi(kaiju.fatigue - roundi(Balance.number("fatigue.rest") * Parts.worth(kaiju.working(), "rest")), 0)
 	else:
 		kaiju.fatigue = mini(kaiju.fatigue + cost_of(kaiju, job) + int(beside.tires), 100)
 
@@ -505,6 +508,20 @@ func _perhaps_turn(kaiju: RefCounted) -> void:
 	news.push_front({"text": "news_" + what, "args": {"name": kaiju.genome.name, "species": kaiju.species(), "was": was, "element": Genes.element(now).name}, "id": kaiju.id})
 
 
+## Its life may give it a part, or wake the organ that slept in it.
+func _perhaps_grow(kaiju: RefCounted) -> void:
+	var part: Dictionary = Growth.night(kaiju, rng)
+	if not part.is_empty():
+		news.push_front({"text": "news_grew_" + part.part, "args": {"name": kaiju.genome.name}, "id": kaiju.id})
+	if Growth.wakes(kaiju, false, rng):
+		_tell_woken(kaiju)
+
+
+func _tell_woken(kaiju: RefCounted) -> void:
+	news.push_front({"text": "news_woken", "args": {"name": kaiju.genome.name, "part": Genes.part_name(Powers.SLOT, kaiju.second_organ())}, "id": kaiju.id})
+	_first_power(kaiju)
+
+
 ## Nobody decides when a kaiju evolves: any night that its training is enough,
 ## it may, into one of the forms open to it.
 func _perhaps_evolve(kaiju: RefCounted) -> void:
@@ -515,7 +532,7 @@ func _perhaps_evolve(kaiju: RefCounted) -> void:
 	if open.is_empty() or rng.randf() >= kaiju.evolve_chance():
 		return
 	# A rare form never loses to a common one.
-	var rare: Array[String] = open.filter(func(id: String) -> bool: return Genes.form(id).has("element"))
+	var rare: Array[String] = open.filter(Genes.is_rare)
 	if not rare.is_empty():
 		open = rare
 	evolve(kaiju, open[rng.randi_range(0, open.size() - 1)])
@@ -526,7 +543,14 @@ func _perhaps_ascend(kaiju: RefCounted) -> void:
 	if rng.randf() >= kaiju.evolve_chance():
 		return
 	var gift: String = Realm.random_gift(rng)
+	var called: Dictionary = Growth.called_for(kaiju)
+	var before: int = kaiju.grown.size()
 	kaiju.ascend(gift)
+	for one: Dictionary in kaiju.grown.slice(before):
+		var chosen: bool = one.part == called.get("part", "") and one.slot == called.slot
+		news.push_front({"text": "news_grew_" + one.part if chosen else "news_grew_blind", "args": {"name": kaiju.genome.name, "slot": Genes.slot_name(one.slot), "part": Genes.part_name(one.slot, one.part)}, "id": kaiju.id})
+	if Growth.wakes(kaiju, true, rng):
+		_tell_woken(kaiju)
 	_first(["realm", str(kaiju.realm)], float(Realm.data().first_realm), "Realm %d" % kaiju.realm)
 	_first([kaiju.element(), kaiju.form(), str(kaiju.realm)], float(Realm.data().first_form), kaiju.species())
 	news.push_front({"text": "news_realm", "args": {"name": kaiju.genome.name, "species": kaiju.species(), "gift": Realm.data().gifts[gift].name}, "id": kaiju.id})
@@ -547,9 +571,10 @@ func _rampage() -> void:
 		report.tales.append({"name": kaiju.genome.name, "gained": Rampage.grow(kaiju, where.id, rng)})
 		report.paid += Rampage.pay(kaiju, where.id)
 		_expose(kaiju, where.element, Balance.number("essence.from.rampage"))
-		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) else 1
-		kaiju.fatigue = mini(kaiju.fatigue + roundi(float(Rampage.district(where.id).fatigue) * Parts.worth(kaiju.parts(), "rampage")), 100)
-		if visitor == null and (rng.randf() < float(Rampage.data().meet_chance) or is_all_kin()):
+		var finds: float = Parts.worth(kaiju.working(), "find")
+		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) + finds else 1
+		kaiju.fatigue = mini(kaiju.fatigue + roundi(float(Rampage.district(where.id).fatigue) * Parts.worth(kaiju.working(), "rampage")), 100)
+		if visitor == null and (rng.randf() < float(Rampage.data().meet_chance) * (1.0 + 2.0 * finds) or is_all_kin()):
 			visitor = Kaiju.make(Genome.wild(rng), 0.3)
 			# One more, as tonight counts too.
 			visitor_days = Balance.integer("visitor_days") + 1

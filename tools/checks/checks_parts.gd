@@ -71,9 +71,11 @@ func check_drawn_as_it_fights():
 	rng.seed = 3
 	for id: String in Genes.data().forms:
 		var it: RefCounted = Kaiju.make(Genome.wild(rng), 1.0).imagined(id)
-		it.realm = 2 if Genes.forms_after(id).is_empty() else 0
+		if Genes.forms_after(id).is_empty():
+			it.enter_realm("fury")
+			it.enter_realm("fury")
 		var plan: RefCounted = BodyPlan.of(it)
-		for slot: String in Genes.SLOTS:
+		for slot: String in Genes.SLOTS + Genes.RARE:
 			_check("%s %s" % [id, slot], plan.part(slot) == it.parts()[slot])
 	return verdict()
 
