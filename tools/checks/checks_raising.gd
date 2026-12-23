@@ -91,3 +91,31 @@ func check_searching_and_feeding():
 	kaiju.fed = ""
 	_check("three essence change it", run.feed(kaiju, "fire") and kaiju.element() == "fire" and run.essence.fire == 1)
 	return verdict()
+
+
+func check_wild_kaiju_only_come_by_invitation():
+	var run: RefCounted = Run.new_game(4)
+	for i in range(60):
+		run.next_day()
+	_check("nobody turns up unasked", run.roster.size() == 2 and run.visitor == null)
+	_check("everyone left alone is idle", run.idle().size() == 2)
+	run.set_job(run.roster[0], "search")
+	var waited: int = 0
+	while run.visitor == null and waited < 100:
+		run.next_day()
+		waited += 1
+	_check("a searcher meets one", run.visitor != null, "%d days" % waited)
+	_check("which waits outside the roster", run.roster.size() == 2 and run.visitor_days == 3, str(run.visitor_days))
+	var data: Dictionary = run.snapshot()
+	_check("and is saved", Run.problems(data).is_empty() and Run.from_snapshot(data).visitor.genome.name == run.visitor.genome.name)
+	run.set_job(run.roster[0], "rest")
+	for i in range(3):
+		run.next_day()
+	_check("ignored, it leaves", run.visitor == null and run.roster.size() == 2)
+	var again: RefCounted = Run.from_snapshot(data)
+	again.answer_visitor(true)
+	_check("welcomed, it joins", again.roster.size() == 3 and again.current() == again.roster[2] and again.visitor == null)
+	data.erase("visitor")
+	data.erase("visitor_days")
+	_check("a save from before visitors still loads", Run.problems(data).is_empty() and Run.from_snapshot(data).visitor == null)
+	return verdict()

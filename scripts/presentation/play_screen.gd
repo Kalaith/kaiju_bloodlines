@@ -1,21 +1,21 @@
 extends Control
-## The game: the chosen kaiju on the square, what it is like on the left, what
-## it does today on the right, and everyone else along the bottom with Next
-## day. Rules live in `run`; this only asks. Back (Esc, B) is handled by main.
+## The game: every kaiju in the paddock, what the chosen one is like on the
+## left, what it does today on the right, and Next day along the bottom.
+## Clicking a kaiju chooses it; a double click goes close. Rules live in `run`; this only asks. Back (Esc, B) is handled by main.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
-const LabStage = preload("res://scripts/presentation/kaiju/lab_stage.gd")
+const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
 const SMALL: int = 20
-const PER_PAGE: int = 6
+const PER_PAGE: int = 4
 const NEWS_LINES: int = 7
 
 var main: Node
-var stage: LabStage
+var stage: PaddockStage
 ## What the checks and captures press: "next", "breed", "genes" and the jobs.
 var buttons: Dictionary = {}
 var _title: Label
@@ -29,8 +29,11 @@ var _show_genes: bool = false
 var _choosing_mate: bool = false
 var _page: int = 0
 var _dragging: bool = false
-## The body on the stage, so it is only sculpted again when it changed.
-var _sculpted: String = ""
+var _dragged: float = 0.0
+## id -> the label under that kaiju
+var _tags: Dictionary = {}
+var _names: Control
+var _offer: PanelContainer
 
 
 func _init(owner_main: Node) -> void:
@@ -40,9 +43,12 @@ func _init(owner_main: Node) -> void:
 
 
 func _ready() -> void:
-	stage = LabStage.new()
+	stage = PaddockStage.new()
 	stage.lift = 0.032
 	add_child(stage)
+	_names = Control.new()
+	_names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_names)
 	var heading: VBoxContainer = Style.ui.vbox(0)
 	heading.position = Vector2(40, 22)
 	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,6 +69,10 @@ func _ready() -> void:
 	add_child(_right)
 	_plan = Style.ui.vbox(6)
 	_right.add_child(_plan)
+	_offer = Style.ui.panel(0.92, 16)
+	_offer.position = Vector2(500, 30)
+	_offer.custom_minimum_size.x = 920
+	add_child(_offer)
 	var bar: PanelContainer = Style.ui.panel(0.9, 12)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.offset_left = 40
@@ -96,20 +106,65 @@ func refresh() -> void:
 	_fill_about(kaiju)
 	_fill_plan(kaiju)
 	_fill_roster()
-	_show_body(kaiju)
+	_fill_offer()
+	_show_paddock()
 
 
-func _show_body(kaiju: RefCounted) -> void:
-	var body: String = str([kaiju.growth, kaiju.raised, kaiju.forms, kaiju.fed])
-	var who: String = str(kaiju.id)
-	if _sculpted == who + body:
+func _show_paddock() -> void:
+	var here: Array = main.run.roster.duplicate()
+	if main.run.visitor != null:
+		here.append(main.run.visitor)
+	stage.selected = main.run.selected
+	stage.show_all(here)
+	for tag: Label in _tags.values():
+		tag.queue_free()
+	_tags.clear()
+	for kaiju: RefCounted in here:
+		var state: String = _state(kaiju) if kaiju.id != 0 else Text.label("play_wild")
+		var tag: Label = _shadowed(Style.ui.label("%s\n%s" % [kaiju.genome.name, state], SMALL))
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.size = Vector2(240, 56)
+		if kaiju.id == main.run.selected:
+			tag.add_theme_color_override("font_color", Style.palette.accent)
+		elif kaiju.id != 0 and kaiju.is_idle():
+			tag.add_theme_color_override("font_color", Style.palette.warn)
+		_names.add_child(tag)
+		_tags[kaiju.id] = tag
+
+
+func _process(_delta: float) -> void:
+	_names.visible = stage.focus == -1
+	for id: int in _tags:
+		_tags[id].position = stage.label_point(id) - Vector2(120, 0)
+
+
+## What it is up to, in a word or two.
+func _state(kaiju: RefCounted) -> String:
+	if kaiju.next_forms().any(kaiju.can_evolve):
+		return Text.label("play_can_evolve")
+	if kaiju.is_idle():
+		return Text.label("play_nothing")
+	return Text.label("doing_" + ("rest" if kaiju.too_tired_for(kaiju.job) else kaiju.job))
+
+
+func _fill_offer() -> void:
+	for child in _offer.get_children():
+		_offer.remove_child(child)
+		child.queue_free()
+	var wild: RefCounted = main.run.visitor
+	_offer.visible = wild != null
+	if wild == null:
 		return
-	if _sculpted.begins_with(who + "[") and not stage.views.is_empty():
-		stage.views[0].show_kaiju(kaiju)
-	else:
-		stage.present([kaiju])
-	_sculpted = who + body
-	stage.views[0].walking = kaiju.job in ["reflex", "endurance", "search"]
+	var row: HBoxContainer = Style.ui.hbox(12)
+	_offer.add_child(row)
+	var text: Label = Style.ui.wrapped(Text.format("visitor_offer", {"species": wild.species(), "name": wild.genome.name, "days": main.run.visitor_days}), SMALL)
+	text.custom_minimum_size.x = 540
+	row.add_child(text)
+	buttons.welcome = Style.ui.button(Text.label("visitor_welcome"), _on_visitor.bind(true), true, SMALL)
+	buttons.refuse = Style.ui.button(Text.label("visitor_refuse"), _on_visitor.bind(false), false, SMALL)
+	row.add_child(buttons.welcome)
+	row.add_child(buttons.refuse)
+	_offer.reset_size()
 
 
 func _fill_news() -> void:
@@ -191,7 +246,7 @@ func _fill_plan(kaiju: RefCounted) -> void:
 		_fill_mates(kaiju)
 		_right.reset_size()
 		return
-	_plan.add_child(Style.ui.label(Text.format("play_today", {"day": main.run.day}), 28, Style.palette.accent))
+	_plan.add_child(Style.ui.label(Text.format("play_plan", {"day": main.run.day, "name": kaiju.genome.name}), 28, Style.palette.accent))
 	for job in Kaiju.JOBS:
 		var button: Button = Style.ui.button(_job_text(kaiju, job), _on_job.bind(job), kaiju.job == job, SMALL)
 		button.custom_minimum_size.y = 42
@@ -200,6 +255,8 @@ func _fill_plan(kaiju: RefCounted) -> void:
 		buttons[job] = button
 	if kaiju.too_tired_for(kaiju.job):
 		_note(_plan, Text.label("play_will_rest"), Style.palette.warn)
+	elif kaiju.job != "rest":
+		_note(_plan, Text.label("play_keeps"))
 	_plan.add_child(Style.ui.label(Text.label("play_feed"), 28, Style.palette.accent))
 	var cost: int = Balance.integer("feed_cost")
 	var grid := GridContainer.new()
@@ -281,9 +338,9 @@ func _fill_roster() -> void:
 		_row.add_child(_turner("<", -1, _page > 0))
 	for kaiju: RefCounted in roster.slice(_page * PER_PAGE, (_page + 1) * PER_PAGE):
 		var chosen: bool = kaiju.id == main.run.selected
-		var state: String = Text.label("play_can_evolve") if kaiju.next_forms().any(kaiju.can_evolve) else Text.label("doing_" + ("rest" if kaiju.too_tired_for(kaiju.job) else kaiju.job))
+		var state: String = _state(kaiju)
 		var card: Button = Style.ui.button("%s\n%s\n%s" % [kaiju.genome.name, kaiju.species(), state], _on_select.bind(kaiju.id), chosen, 18)
-		card.custom_minimum_size = Vector2(192, 104)
+		card.custom_minimum_size = Vector2(206, 104)
 		card.clip_text = true
 		_row.add_child(card)
 		buttons["kaiju_%d" % kaiju.id] = card
@@ -295,6 +352,16 @@ func _fill_roster() -> void:
 		var eggs: Label = Style.ui.label(Text.format("play_eggs", {"count": main.run.eggs.size(), "days": soonest}), SMALL)
 		eggs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_row.add_child(eggs)
+	var idle: int = main.run.idle().size()
+	if idle > 0:
+		var waiting: Button = Style.ui.button(Text.format("play_idle", {"count": idle}), _on_idle, false, 22)
+		waiting.custom_minimum_size.x = 100
+		waiting.add_theme_color_override("font_color", Style.palette.warn)
+		_row.add_child(waiting)
+		buttons.idle = waiting
+	var look: Button = Style.ui.button(Text.label("play_close" if stage.focus == -1 else "play_paddock"), _toggle_close, false, 22)
+	_row.add_child(look)
+	buttons.look = look
 	var breed: Button = Style.ui.button(Text.label("lab_breed"), _toggle_mates, false, 22)
 	breed.custom_minimum_size.x = 110
 	breed.disabled = not main.run.current().is_adult()
@@ -336,26 +403,66 @@ func _after(focus: String) -> void:
 
 func _on_job(job: String) -> void:
 	main.run.set_job(main.run.current(), job)
-	stage.views[0].walking = job in ["reflex", "endurance", "search"]
 	_done(job)
 
 
 func _on_feed(element: String) -> void:
 	if main.run.feed(main.run.current(), element):
-		stage.views[0].sculpted.connect(stage.views[0].roar, CONNECT_ONE_SHOT)
+		_roar_when_ready()
 	_done("feed_" + element)
+
+
+func _roar_when_ready() -> void:
+	var view: Node3D = stage.view_of(main.run.selected)
+	if not view.sculpted.is_connected(view.roar):
+		view.sculpted.connect(view.roar, CONNECT_ONE_SHOT)
 
 
 func _on_evolve(form: String) -> void:
 	if main.run.evolve(main.run.current(), form):
-		stage.views[0].sculpted.connect(stage.views[0].roar, CONNECT_ONE_SHOT)
+		_roar_when_ready()
 	_done("next")
 
 
 func _on_select(id: int) -> void:
 	main.run.selected = id
+	if stage.focus != -1:
+		stage.go_close(id)
+	_page = main.run.roster.find(main.run.current()) / PER_PAGE
 	_choosing_mate = false
 	_done("kaiju_%d" % id)
+
+
+## Chooses the next kaiju with nothing to do.
+func _on_idle() -> void:
+	var idle: Array[RefCounted] = main.run.idle()
+	var at: int = idle.find(main.run.current())
+	_on_select(idle[(at + 1) % idle.size()].id)
+
+
+func _toggle_close() -> void:
+	if stage.focus == -1:
+		stage.go_close(main.run.selected)
+	else:
+		stage.overview()
+	_done("look")
+
+
+func _on_visitor(welcome: bool) -> void:
+	main.run.answer_visitor(welcome)
+	_on_select(main.run.selected)
+
+
+## A click on the paddock: chooses that kaiju, or the mate being asked for.
+func _click(at: Vector2) -> void:
+	var id: int = stage.pick(at)
+	var kaiju: RefCounted = main.run.find(id)
+	if kaiju == null:
+		return
+	if not _choosing_mate:
+		_on_select(id)
+	elif main.run.breeding_block(main.run.current(), kaiju) == "":
+		_on_mate(kaiju)
 
 
 func _toggle_mates() -> void:
@@ -372,12 +479,7 @@ func _on_mate(other: RefCounted) -> void:
 
 func _on_next_day() -> void:
 	_choosing_mate = false
-	var job: String = main.run.current().job
 	main.run.next_day()
-	if job == "power":
-		stage.views[0].attack()
-	elif job == "guard":
-		stage.views[0].roar()
 	_done("next")
 
 
@@ -385,9 +487,16 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = event.pressed
+			if event.pressed:
+				_dragged = 0.0
+				if event.double_click and stage.pick(event.position) == main.run.selected and stage.focus == -1:
+					_toggle_close()
+			elif _dragged < 10.0 and stage.focus == -1:
+				_click(event.position)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			stage.scroll(1.0)
 		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			stage.scroll(-1.0)
 	elif event is InputEventMouseMotion and _dragging:
+		_dragged += event.relative.length()
 		stage.drag(event.relative)

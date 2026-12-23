@@ -152,6 +152,11 @@ func too_tired_for(what: String) -> bool:
 	return fatigue + cost_of(what) > 100
 
 
+## Rested and given nothing to do.
+func is_idle() -> bool:
+	return job == "rest" and fatigue == 0
+
+
 func too_young_for(what: String) -> bool:
 	return what == "search" and growth < Balance.number("search.from_growth")
 

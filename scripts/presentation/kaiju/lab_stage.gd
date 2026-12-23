@@ -71,6 +71,11 @@ func _light() -> void:
 	add_child(rim)
 
 
+## How far from the middle the city starts.
+func _clearing() -> float:
+	return 5.5
+
+
 func _build_square() -> void:
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -86,7 +91,7 @@ func _build_square() -> void:
 	for x in range(-11, 12):
 		for z in range(-11, 12):
 			var block := Vector3(x * 3.0, 0, z * 3.0)
-			if block.length() < 5.5:
+			if block.length() < _clearing():
 				continue
 			for i in range(4):
 				if rng.randf() < 0.12:

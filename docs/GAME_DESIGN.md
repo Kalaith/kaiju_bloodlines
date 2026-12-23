@@ -53,7 +53,11 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Three essence of one element feed it to a kaiju. Searching finds its own
   element most often.
 - Two rested adults lay an egg that hatches in three days. Parent and child
-  cannot breed. A wild youngster joins every 14 days until there are ten kaiju.
+  cannot breed.
+- The paddock is the home view: everyone is there at once, acting out its job,
+  and clicking one chooses it. A rested kaiju with no job is flagged as idle.
+- Wild kaiju never join by themselves. A searcher sometimes meets one, which
+  waits three days for the player to welcome it or send it away.
 
 ## Open questions
 

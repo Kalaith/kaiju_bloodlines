@@ -16,6 +16,10 @@ var next_id: int = 1
 var essence: Dictionary = {}
 ## {genome (a snapshot), parents, days (until it hatches)}
 var eggs: Array[Dictionary] = []
+## A wild youngster that followed a searcher home and waits to be asked in,
+## or null; and how many more days it will wait.
+var visitor: RefCounted = null
+var visitor_days: int = 0
 ## What happened last night: {text (a label key), args}
 var news: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
@@ -107,6 +111,18 @@ func breed(a: RefCounted, b: RefCounted) -> bool:
 	return true
 
 
+## Asks the waiting wild kaiju in, or sends it on its way.
+func answer_visitor(welcome: bool) -> void:
+	if visitor != null and welcome:
+		_join(visitor)
+		selected = visitor.id
+	visitor = null
+
+
+func idle() -> Array[RefCounted]:
+	return roster.filter(func(kaiju: RefCounted) -> bool: return kaiju.is_idle())
+
+
 # --- the night ---
 
 func next_day() -> void:
@@ -125,10 +141,11 @@ func next_day() -> void:
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()})
 	eggs = waiting
-	if day % Balance.integer("visitor_every") == 0 and roster.size() < Balance.integer("visitor_until"):
-		var visitor: RefCounted = Kaiju.make(Genome.wild(rng), 0.3)
-		_join(visitor)
-		_tell("news_visitor", {"name": visitor.genome.name, "species": visitor.species()})
+	if visitor != null:
+		visitor_days -= 1
+		if visitor_days <= 0:
+			_tell("news_left", {"name": visitor.genome.name})
+			visitor = null
 	_sort_news()
 
 
@@ -173,6 +190,11 @@ func _search(kaiju: RefCounted) -> void:
 	var amount: int = 2 if rng.randf() < Balance.number("search.extra_chance") else 1
 	essence[found] = essence.get(found, 0) + amount
 	_tell("news_found", {"name": kaiju.genome.name, "amount": amount, "element": Genes.element(found).name})
+	if visitor == null and rng.randf() < Balance.number("search.meet_chance"):
+		visitor = Kaiju.make(Genome.wild(rng), 0.3)
+		# One more, as tonight counts too.
+		visitor_days = Balance.integer("visitor_days") + 1
+		_tell("news_met", {"name": kaiju.genome.name, "species": visitor.species()})
 
 
 # --- the save ---
@@ -180,7 +202,8 @@ func _search(kaiju: RefCounted) -> void:
 func snapshot() -> Dictionary:
 	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(),
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
-		"eggs": eggs.duplicate(true), "rng": Det.save_state(rng)}
+		"eggs": eggs.duplicate(true),
+		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rng": Det.save_state(rng)}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -195,6 +218,9 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	for egg: Dictionary in data.eggs:
 		run.eggs.append({"genome": egg.genome.duplicate(true), "days": int(egg.days),
 			"parents": egg.parents.map(func(id: Variant) -> int: return int(id))})
+	if not data.get("visitor", {}).is_empty():
+		run.visitor = Kaiju.from_snapshot(data.visitor)
+		run.visitor_days = int(data.visitor_days)
 	Det.load_state(run.rng, data.rng)
 	return run
 
@@ -224,6 +250,11 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append("save: an egg is damaged")
 		else:
 			errors.append_array(Genome.problems(egg.get("genome")))
+	var wild: Variant = data.get("visitor", {})
+	if not wild is Dictionary or (not wild.is_empty() and not Genome._number(data.get("visitor_days"))):
+		errors.append("save: the visitor is damaged")
+	elif not wild.is_empty():
+		errors.append_array(Kaiju.problems(wild))
 	for element: Variant in data.essence:
 		if not Genes.data().elements.has(element) or not Genome._number(data.essence[element]):
 			errors.append("save: the essence is damaged")
