@@ -75,6 +75,21 @@ func imagined(id: String) -> RefCounted:
 	return it
 
 
+## The genome it passes on: its fed element and its forms' parts come first,
+## ahead of the two genes it was born with. For breeding only, never saved.
+func heritage() -> RefCounted:
+	var it: RefCounted = Genome.from_snapshot(genome.snapshot())
+	if fed != "" and fed != genome.element[0]:
+		it.element.push_front(fed)
+	var parts: Dictionary = {}
+	for id in forms:
+		parts.merge(Genes.form(id).parts, true)
+	for slot: String in parts:
+		if parts[slot] != genome.part(slot):
+			it.slots[slot].push_front(parts[slot])
+	return it
+
+
 func raised_fully() -> float:
 	var best: float = 0.0
 	for stat in Genes.STATS:

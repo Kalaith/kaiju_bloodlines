@@ -23,6 +23,31 @@ func check_children_inherit():
 	return verdict()
 
 
+## A parent fed nature and evolved can found a nature line with a plain mate,
+## and its birth genes still come through sometimes.
+func check_children_inherit_what_parents_became():
+	var run: RefCounted = Run.new_game(8)
+	for parent: RefCounted in [run.parent_a, run.parent_b]:
+		parent.genome.element = ["fire", "water"]
+		parent.genome.slots.back = ["wings", "sail"]
+	run.parent_a = run.parent_a.imagined("fortress")
+	run.parent_a.fed = "nature"
+	var born: Dictionary = {}
+	var crystals: int = 0
+	for i in range(400):
+		var child: RefCounted = run.breed()
+		born[child.element()] = born.get(child.element(), 0) + 1
+		crystals += int(child.genome.part("back") == "crystals")
+		if not Kaiju.problems(child.snapshot()).is_empty() or not child.forms.is_empty() or child.fed != "":
+			_check("a child is a sound, unevolved newborn", false)
+	print("    400 children of a nature Fortress and a fire kaiju: %s, %d with its crystals" % [born, crystals])
+	_check("about a third are born nature", born.get("nature", 0) > 100 and born.nature < 180, str(born))
+	_check("fire and water still appear", born.get("fire", 0) > 0 and born.get("water", 0) > 0)
+	_check("its form's parts pass on too", crystals > 100 and crystals < 180, str(crystals))
+	_check("the parent's own genes are untouched", run.parent_a.genome.element == ["fire", "water"])
+	return verdict()
+
+
 func check_bloodlines_grow():
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9

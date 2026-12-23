@@ -288,6 +288,8 @@ func _fill_genes(kaiju: RefCounted) -> void:
 		var origin: String = genome.origins.get(slot, "")
 		if origin == "mutation" or origin.ends_with("hidden"):
 			row.add_child(Style.ui.label(Text.label("lab_mutation" if origin == "mutation" else "lab_throwback"), SMALL, Style.palette.good))
+		elif origin.ends_with("acquired"):
+			row.add_child(Style.ui.label(Text.label("lab_acquired"), SMALL, Style.palette.accent))
 		_genes.add_child(row)
 		if names[0] != names[1]:
 			var hidden: Label = Style.ui.label(Text.format("lab_hidden", {"part": names[1]}), 18, Style.palette.muted)

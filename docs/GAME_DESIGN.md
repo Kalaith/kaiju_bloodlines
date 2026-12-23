@@ -15,6 +15,9 @@ fighting, economy or roster yet, and the sliders stand in for raising.
 
 - Evolving gives a kaiju a new body, not decoration. Forms branch, and which
   ones open depends on how it was raised.
+- Children inherit what their parents became. A fed element and a form's parts
+  are passed on ahead of birth genes, so a line can be founded by raising.
+  Children are still born unevolved, on their parents' birth proportions.
 - An element fed to a kaiju changes what it is made of: hide, horns and growths.
 - Kaiju are never discarded. One that has peaked may break through later.
 - Offspring should be born weak, with higher growth potential than their parents.

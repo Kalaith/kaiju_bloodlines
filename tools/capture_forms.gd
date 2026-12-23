@@ -24,3 +24,14 @@ func tour() -> void:
 		kaiju.fed = one[1]
 		play.show_one(kaiju)
 		await sculpted(one[0], 0.2)
+	# The nature Fortress and a plain mate, until a child is born nature.
+	main.run.parent_a = main.run.current
+	for i in range(20):
+		main.run.breed()
+		if main.run.current.genome.origins.element == "A acquired":
+			break
+	play.show_family()
+	await sculpted("nature_family", 0.2)
+	main.run.current.growth = 1.0
+	play.show_one(main.run.current)
+	await sculpted("nature_child", 0.2)

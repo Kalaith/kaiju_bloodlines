@@ -29,7 +29,7 @@ func discover() -> RefCounted:
 
 ## A newborn of the two chosen parents, which becomes the current kaiju.
 func breed() -> RefCounted:
-	var child: RefCounted = Genome.breed(parent_a.genome, parent_b.genome,
+	var child: RefCounted = Genome.breed(parent_a.heritage(), parent_b.heritage(),
 		parent_a.raised_fully(), parent_b.raised_fully(), rng)
 	current = Kaiju.make(child, 0.0)
 	return current

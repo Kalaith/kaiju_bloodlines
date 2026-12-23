@@ -70,6 +70,7 @@
 		"lab_needs": "{form}: needs {needs}",
 		"lab_young": "Evolves once fully grown.",
 		"lab_final": "This is its final form for now.",
-		"lab_devolve": "Undo evolution"
+		"lab_devolve": "Undo evolution",
+		"lab_acquired": "passed on"
 	}
 }

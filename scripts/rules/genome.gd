@@ -26,7 +26,8 @@ var shape: Dictionary = {}
 ## stat -> growth potential, 0 to 100
 var potential: Dictionary = {}
 var seed_value: int = 0
-## slot -> "A", "B", "A hidden", "B hidden" or "mutation", for a bred kaiju.
+## slot -> "A" or "B", alone or with "hidden" or "acquired", or "mutation",
+## for a bred kaiju.
 var origins: Dictionary = {}
 
 
@@ -52,7 +53,7 @@ static func wild(rng: RandomNumberGenerator) -> RefCounted:
 	return it
 
 
-## A child of `a` and `b`. `raised_a` and `raised_b` (0 to 1) say how fully
+## A child of `a` and `b`, as `Kaiju.heritage` gives them. `raised_a` and `raised_b` (0 to 1) say how fully
 ## each parent was raised, which lifts the child's potential.
 static func breed(a: RefCounted, b: RefCounted, raised_a: float, raised_b: float, rng: RandomNumberGenerator) -> RefCounted:
 	var it: RefCounted = _blank()
@@ -85,14 +86,15 @@ static func breed(a: RefCounted, b: RefCounted, raised_a: float, raised_b: float
 	return it
 
 
-## One gene from each parent; either may be the parent's hidden one. Which of
-## the two shows is a coin toss.
+## One gene from each parent, usually the first it carries. A parent changed by
+## its life carries three: what it became, then its two birth genes. Which of
+## the parents' two shows is a coin toss.
 static func _inherit(it: RefCounted, slot: String, from_a: Array, from_b: Array, pool: Array, mutation: float, rng: RandomNumberGenerator) -> Array:
 	var hidden: float = Genes.breeding("hidden_gene_chance")
-	var pick_a: int = 1 if rng.randf() < hidden else 0
-	var pick_b: int = 1 if rng.randf() < hidden else 0
+	var pick_a: int = rng.randi_range(1, from_a.size() - 1) if rng.randf() < hidden else 0
+	var pick_b: int = rng.randi_range(1, from_b.size() - 1) if rng.randf() < hidden else 0
 	var pair: Array = [from_a[pick_a], from_b[pick_b]]
-	var notes: Array = [["A", "A hidden"][pick_a], ["B", "B hidden"][pick_b]]
+	var notes: Array = ["A" + _origin(from_a, pick_a), "B" + _origin(from_b, pick_b)]
 	if rng.randf() < 0.5:
 		pair.reverse()
 		notes.reverse()
@@ -101,6 +103,12 @@ static func _inherit(it: RefCounted, slot: String, from_a: Array, from_b: Array,
 		notes[0] = "mutation"
 	it.origins[slot] = notes[0]
 	return pair
+
+
+static func _origin(genes: Array, picked: int) -> String:
+	if genes.size() > 2:
+		return [" acquired", "", " hidden"][picked]
+	return ["", " hidden"][picked]
 
 
 static func _pick(from: Array, rng: RandomNumberGenerator) -> Variant:
