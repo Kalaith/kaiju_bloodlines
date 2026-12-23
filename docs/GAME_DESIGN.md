@@ -30,8 +30,8 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 - When a child evolves, its parents' potential rises, so one that has peaked
   can grow again.
 - Offspring should be born weak, with higher growth potential than their parents.
-- Parents and their children may not breed, and neither may siblings (siblings: not
-  built yet). Half-siblings and cousins may, at no price. They are giant monsters; they will be fine.
+- Parents and their children may not breed, and neither may siblings, who share both
+  parents. Half-siblings and cousins may, at no price. They are giant monsters; they will be fine.
 - A new game tells the player little. More is learned by raising kaiju, or by buying
   machines for the lab, but dangers are always shown. (Not built yet.)
 - The player runs a funded lab. The people who rebuild the city pay for the
@@ -79,7 +79,8 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   (`evolve_chance`) to take it, or one of them at random if several are open.
 - Rampages, won fights and beaten raids bring essence home (see Essence).
 - Two rested adults lay an egg that hatches in three days. Parent and child
-  cannot breed. Eggs lie in a nest at the front of the paddock in the colours
+  cannot breed, nor can siblings. When no two in the paddock are far enough apart,
+  the next rampage is sure to bring a wild kaiju home. Eggs lie in a nest at the front of the paddock in the colours
   of the kaiju inside, rocking on their last day, and hatchlings walk out of it.
   Breeding starts from the bar (choose both parents) or a kaiju's own card.
 - The paddock is the home view and the interface: dragging a kaiju to a place

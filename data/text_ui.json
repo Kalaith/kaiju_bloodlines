@@ -110,6 +110,7 @@
 		"breed_same": "the same kaiju",
 		"breed_young": "not grown yet",
 		"breed_parent": "parent and child",
+		"breed_siblings": "they are siblings",
 		"breed_tired": "one is too tired",
 		"news_start": "Two young kaiju have come to live with you. Drag each one to a training ground, and to the bed when it is tired. Click one to see what it is like.",
 		"news_trained": "{name} trained {stat}: +{gain}",

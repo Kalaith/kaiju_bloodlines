@@ -4,7 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** H4 (tiny), F1 and F2 (small, and they give each day a
+**Suggested order:** F1 and F2 (small, and they give each day a
 purpose), F4, P1 to P4 (one kaiju earns fire breath, passes it on, and it
 is seen in a fight), then G1 to G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
 bodies and memory first, as legends are made of both. The rest as it appeals. P1 to P3 only
@@ -310,20 +310,6 @@ The base for B3, legends and the book, so it comes before them.
 - *Also touches:* code that looks up a parent in the paddock only, such as its
   potential rising when a child evolves; eggs still need a place there.
 
-### H4. Who may breed
-- Parent and child may not, as now. **Siblings may not either**, which is new.
-  Cousins and anyone further apart may, at no price. A small change to
-  `breeding_block` that needs nothing else here, so it can be done any time.
-- Siblings share *both* parents. Half-siblings may breed: with ten places and few
-  wild kaiju, barring them too would leave many paddocks stuck.
-- Wild kaiju have no known parents; that must not make them all siblings.
-- **A new game would get stuck:** all children of the first two are siblings, and
-  their parents are barred, so the second generation has nobody until a wild one
-  joins. So when no two in the paddock are far enough apart, the next rampage is
-  sure to bring a wild one home. A full paddock or sending it away is the
-  player's own choice.
-- The breeding page says why a pair is barred: "They are siblings."
-
 ## Legends and new species
 
 Called *legends*, since "breakthrough" already means entering a realm.
@@ -365,7 +351,7 @@ Called *legends*, since "breakthrough" already means entering a realm.
   10. Two carriers, or a legend and a carrier, give the new species 1 time in 4
   and 1 in 3. So a species takes at least two more generations and some planning,
   and as
-  siblings may not breed (H4), the two carriers must be half-siblings, cousins or
+  siblings may not breed, the two carriers must be half-siblings, cousins or
   further apart: the legend needs children with more than one partner.
 - One born to it has its own body from birth, a fifth frame beside Tyrant, Brute,
   Crawler and Stalker, and keeps one feature through every form. It has part of

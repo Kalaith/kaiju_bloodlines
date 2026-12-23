@@ -104,6 +104,39 @@ func check_family_life():
 	return verdict()
 
 
+func check_siblings_and_fresh_blood():
+	var run: RefCounted = Run.new_game(8)
+	run._join(run.roster[0].from_snapshot(run.roster[0].snapshot()))
+	var made: Array[RefCounted] = []
+	for parents: Array in [[1, 2], [2, 1], [1, 3], []]:
+		var one: RefCounted = run.roster[0].from_snapshot(run.roster[0].snapshot())
+		one.parents.assign(parents)
+		run._join(one)
+		made.append(one)
+	for kaiju: RefCounted in run.roster:
+		kaiju.growth = 1.0
+	_check("siblings cannot breed", run.breeding_block(made[0], made[1]) == "breed_siblings" and not run.breed(made[0], made[1]))
+	_check("half-siblings can", run.breeding_block(made[0], made[2]) == "")
+	_check("the wild are nobody's siblings", run.breeding_block(run.roster[0], run.roster[1]) == "" and run.breeding_block(made[3], run.roster[0]) == "")
+	_check("this paddock is not stuck", not run.is_all_kin())
+	# Only one parent and its children left: nobody can breed.
+	for seed_value in range(20):
+		var stuck: RefCounted = Run.new_game(seed_value + 50)
+		stuck.roster.remove_at(1)
+		for i in range(2):
+			var child: RefCounted = stuck.roster[0].from_snapshot(stuck.roster[0].snapshot())
+			child.parents.assign([1, 2])
+			stuck._join(child)
+		stuck.roster[0].growth = 1.0
+		_check("a parent and siblings are stuck", stuck.is_all_kin())
+		stuck.join_party(stuck.roster[0])
+		stuck.next_day()
+		_check("so a rampage always brings a wild one", stuck.visitor != null, "seed %d" % (seed_value + 50))
+		stuck.answer_visitor(true)
+		_check("which ends it", not stuck.is_all_kin())
+	return verdict()
+
+
 func check_rampages():
 	var run: RefCounted = Run.new_game(9)
 	var a: RefCounted = run.roster[0]

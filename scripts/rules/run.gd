@@ -212,12 +212,34 @@ func name_of(id: int) -> String:
 	return "?"
 
 
+## "" when these two are far enough apart to breed, or the label key that says
+## how they are related. Sharing one parent is no bar, only sharing both.
+func kinship(a: RefCounted, b: RefCounted) -> String:
+	if a.id in b.parents or b.id in a.parents:
+		return "breed_parent"
+	# The wild have no known parents, which makes them nobody's siblings.
+	if a.parents.size() == 2 and b.parents.size() == 2 and a.parents.all(func(id: int) -> bool: return id in b.parents):
+		return "breed_siblings"
+	return ""
+
+
+## Whether no two here could ever breed, however grown and rested. Then the
+## next rampage is sure to meet a wild kaiju.
+func is_all_kin() -> bool:
+	for i in range(roster.size()):
+		for k in range(i):
+			if kinship(roster[i], roster[k]) == "":
+				return false
+	return true
+
+
 ## "" when these two can breed, or the label key that says why not.
 func breeding_block(a: RefCounted, b: RefCounted) -> String:
 	if a == b:
 		return "breed_same"
-	if a.id in b.parents or b.id in a.parents:
-		return "breed_parent"
+	var kin: String = kinship(a, b)
+	if kin != "":
+		return kin
 	if not a.is_adult() or not b.is_adult():
 		return "breed_young"
 	if maxi(a.fatigue, b.fatigue) + Balance.integer("fatigue.breed") > 100:
@@ -469,7 +491,7 @@ func _rampage() -> void:
 		_expose(kaiju, where.element, Balance.number("essence.from.rampage"))
 		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) else 1
 		kaiju.fatigue = mini(kaiju.fatigue + int(Rampage.district(where.id).fatigue), 100)
-		if visitor == null and rng.randf() < float(Rampage.data().meet_chance):
+		if visitor == null and (rng.randf() < float(Rampage.data().meet_chance) or is_all_kin()):
 			visitor = Kaiju.make(Genome.wild(rng), 0.3)
 			# One more, as tonight counts too.
 			visitor_days = Balance.integer("visitor_days") + 1
