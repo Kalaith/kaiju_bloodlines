@@ -19,6 +19,7 @@ var _seen_span: float = 4.0
 var _seen_height: float = 3.0
 var _snap: bool = true
 var _row: bool = false
+var _gap: float = 3.5
 
 
 func _init() -> void:
@@ -58,7 +59,7 @@ func _light() -> void:
 	key.light_color = Color("ffe2bd")
 	key.light_energy = 1.45
 	key.shadow_enabled = true
-	key.directional_shadow_max_distance = 40.0
+	key.directional_shadow_max_distance = 80.0
 	key.rotation = Vector3(-0.8, 0.75, 0.0)
 	add_child(key)
 	var rim := DirectionalLight3D.new()
@@ -118,14 +119,16 @@ func present(kaiju: Array, per_row: int = 1, cell: float = KaijuView.FINE) -> vo
 	var alone: bool = kaiju.size() == 1
 	_row = not alone
 	_city.visible = alone
-	var gap: float = 3.5
+	# Evolved bodies are bigger and need more room.
+	var gap: float = 3.5 * _room(kaiju) * (1.12 if kaiju.size() > 4 and _room(kaiju) > 1.0 else 1.0)
+	_gap = gap
 	for i in range(kaiju.size()):
 		var view := KaijuView.new()
 		add_child(view)
 		var in_row: int = mini(per_row, kaiju.size())
 		var column: int = i % per_row
 		var line: int = i / per_row
-		view.position = Vector3((column - (in_row - 1) * 0.5) * gap, 0, -line * 6.0)
+		view.position = Vector3((column - (in_row - 1) * 0.5) * gap, 0, -line * gap * 1.72)
 		if not alone:
 			view.rotation.y = 0.6
 			# A newborn stands in front of its parents, not between them.
@@ -139,15 +142,26 @@ func present(kaiju: Array, per_row: int = 1, cell: float = KaijuView.FINE) -> vo
 	_snap = true
 
 
+static func _room(kaiju: Array) -> float:
+	var most: float = 1.0
+	for one: RefCounted in kaiju:
+		if one.form() != "":
+			most = maxf(most, float(one.Genes.form(one.form()).size) * 1.02)
+	return most
+
+
 func _process(delta: float) -> void:
 	_measure()
 	var ease: float = 1.0 if _snap else minf(delta * 4.0, 1.0)
 	_seen_span = lerpf(_seen_span, _span, ease)
 	_seen_height = lerpf(_seen_height, _height, ease)
 	var distance: float = maxf(_seen_span * 1.35, _seen_height * 2.35) * zoom + 0.6
-	var target := Vector3(0, _seen_height * 0.48, 0)
+	if not _row:
+		distance += _seen_span * 0.3
+	var target := Vector3(0, _seen_height * 0.42, 0)
 	if _row and views.size() > 4:
-		target.z = -3.0
+		target.z = -_gap * 0.62
+		target.y = _seen_height * 0.2
 	_camera.position = target + Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt)) * distance
 	_camera.position.y = maxf(_camera.position.y, 0.12)
 	_camera.look_at(target)
@@ -168,7 +182,7 @@ func _measure() -> void:
 	if not ready:
 		return
 	if _row:
-		_span = mini(views.size(), 4) * 3.5 * (1.05 if views.size() > 4 else 0.92)
+		_span = mini(views.size(), 4) * _gap * (1.16 if views.size() > 4 else 0.92)
 	else:
 		_span = longest
 	_height = maxf(tall, 0.8)
@@ -199,9 +213,9 @@ func pick(at: Vector2) -> int:
 		if views[i].plan == null:
 			continue
 		var middle: Vector3 = views[i].global_position + Vector3(0, views[i].plan.head_at.y * views[i].plan.scale * 0.5, 0)
-		var gap: float = _camera.unproject_position(middle).distance_to(at)
-		if gap < nearest:
-			nearest = gap
+		var away: float = _camera.unproject_position(middle).distance_to(at)
+		if away < nearest:
+			nearest = away
 			best = i
 	return best if nearest < 260.0 else -1
 

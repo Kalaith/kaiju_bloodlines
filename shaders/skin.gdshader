@@ -8,7 +8,7 @@ uniform vec3 shell : source_color;
 uniform vec3 glow : source_color;
 uniform int pattern = 0; // 0 stripes, 1 spots, 2 plated, 3 bands
 uniform float seed = 0.0;
-uniform float vein = 0.0;
+uniform int fed = 0; // 1 fire, 2 water, 3 electric, 4 nature, 5 ice, 6 void, 7 poison
 varying vec3 rest;
 
 float hash(vec3 p) {
@@ -66,6 +66,36 @@ void fragment() {
 	// Belly folds.
 	colour *= 1.0 - 0.22 * soft * smoothstep(0.75, 1.0, sin(p.y * 34.0 + p.z * 12.0));
 	colour = mix(colour, mark, COLOR.g * 0.4);
+	// What a fed element does to the hide itself. Up is where dust settles.
+	float up = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, -1.0, 1.0);
+	float patchy = noise(p * 3.4 + 9.0) * 0.65 + noise(p * 8.0) * 0.35;
+	vec3 lit = vec3(0.0);
+	float gloss = 0.0;
+	if (fed == 1) {
+		// Scorched black at the hands and feet, hotter toward the chest.
+		float soot = clamp(COLOR.g * 1.2 + smoothstep(0.55, 0.75, patchy) * 0.55 * (1.0 - soft), 0.0, 1.0);
+		colour = mix(colour, vec3(0.018, 0.012, 0.012), soot * 0.85);
+		lit = vec3(1.0, 0.25, 0.03) * soft * 0.22;
+	} else if (fed == 2) {
+		colour = mix(colour, vec3(0.02, 0.32, 0.42), smoothstep(0.4, 0.7, patchy) * 0.5 * (1.0 - soft));
+		gloss = 0.6;
+	} else if (fed == 3) {
+		colour = mix(colour, mark, smoothstep(0.35, 0.8, up) * 0.75);
+	} else if (fed == 4) {
+		float moss = smoothstep(0.15, 0.6, up + patchy - 0.45);
+		colour = mix(mix(colour, vec3(0.13, 0.08, 0.035), 0.45), vec3(0.09, 0.22, 0.03) * mix(0.6, 1.4, noise(p * 22.0)), moss);
+	} else if (fed == 5) {
+		colour = mix(colour, vec3(0.92, 0.97, 1.0), smoothstep(0.2, 0.55, up + patchy - 0.5));
+		gloss = 0.45;
+	} else if (fed == 6) {
+		float star = smoothstep(0.1, 0.03, cells(p * 7.0 + 2.0).x);
+		lit = mix(vec3(0.8, 0.85, 1.0), glow, hash(floor(p * 7.0))) * star * (0.6 + 0.4 * sin(TIME * 2.0 + p.y * 9.0));
+		lit += glow * smoothstep(0.5, 0.85, noise(p * 1.6 + 5.0)) * 0.1;
+	} else if (fed == 7) {
+		float wart = smoothstep(0.34, 0.2, cells(p * 4.4 + 6.0).x);
+		colour = mix(colour, vec3(0.38, 0.62, 0.04), wart * (1.0 - soft) * 0.85);
+		gloss = 0.4;
+	}
 	vec2 plates = cells(p * 5.0);
 	vec3 horny = shell * mix(0.5, 1.12, smoothstep(0.02, 0.2, plates.y)) * mix(0.85, 1.1, blotch);
 	colour = mix(colour, horny, COLOR.r);
@@ -75,9 +105,8 @@ void fragment() {
 	colour *= mix(0.84, 1.05, mix(relief, 1.0, soft * 0.6));
 	float crease = mix(0.42, 1.0, smoothstep(0.1, 0.95, COLOR.b));
 	ALBEDO = colour * crease;
-	ROUGHNESS = mix(0.8, 0.5, relief * 0.7);
+	ROUGHNESS = mix(mix(0.8, 0.5, relief * 0.7), 0.18, gloss);
 	SPECULAR = 0.35;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
-	float crack = smoothstep(0.055, 0.01, cells(p * 2.4 + 3.1).y) * smoothstep(0.3, 0.6, noise(p * 1.9 + seed)) * (0.5 + 0.5 * noise(p * 3.0 + TIME * 0.7));
-	EMISSION = glow * crack * vein * (1.0 - soft * 0.5) * 2.2 + mix(hide, glow, 0.4) * rim * 0.28 * crease;
+	EMISSION = lit + mix(hide, glow, 0.4) * rim * 0.28 * crease;
 }

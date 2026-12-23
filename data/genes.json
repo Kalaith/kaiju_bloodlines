@@ -1,36 +1,566 @@
 {
 	"schema_version": 1,
 	"frames": {
-		"tyrant": {"name": "Tyrant", "pitch": 62, "torso": 1.15, "chest": 0.50, "hips": 0.52, "neck": 0.42, "head": 1.0, "arm": 0.85, "arm_girth": 0.17, "leg": 1.15, "leg_girth": 0.34, "tail": 2.3, "tail_girth": 0.36, "plant": 0.0},
-		"brute": {"name": "Brute", "pitch": 48, "torso": 1.15, "chest": 0.68, "hips": 0.42, "neck": 0.22, "head": 0.95, "arm": 1.75, "arm_girth": 0.29, "leg": 0.80, "leg_girth": 0.28, "tail": 0.9, "tail_girth": 0.20, "plant": 1.0},
-		"crawler": {"name": "Crawler", "pitch": 8, "torso": 1.55, "chest": 0.54, "hips": 0.50, "neck": 0.50, "head": 1.05, "arm": 0.95, "arm_girth": 0.24, "leg": 0.90, "leg_girth": 0.27, "tail": 1.9, "tail_girth": 0.30, "plant": 1.0},
-		"stalker": {"name": "Stalker", "pitch": 24, "torso": 1.15, "chest": 0.42, "hips": 0.42, "neck": 0.85, "head": 0.88, "arm": 0.80, "arm_girth": 0.13, "leg": 1.45, "leg_girth": 0.26, "tail": 2.5, "tail_girth": 0.24, "plant": 0.0}
+		"tyrant": {
+			"name": "Tyrant",
+			"pitch": 62,
+			"torso": 1.15,
+			"chest": 0.5,
+			"hips": 0.52,
+			"neck": 0.42,
+			"head": 1.0,
+			"arm": 0.85,
+			"arm_girth": 0.17,
+			"leg": 1.15,
+			"leg_girth": 0.34,
+			"tail": 2.3,
+			"tail_girth": 0.36,
+			"plant": 0.0
+		},
+		"brute": {
+			"name": "Brute",
+			"pitch": 48,
+			"torso": 1.15,
+			"chest": 0.68,
+			"hips": 0.42,
+			"neck": 0.22,
+			"head": 0.95,
+			"arm": 1.75,
+			"arm_girth": 0.29,
+			"leg": 0.8,
+			"leg_girth": 0.28,
+			"tail": 0.9,
+			"tail_girth": 0.2,
+			"plant": 1.0
+		},
+		"crawler": {
+			"name": "Crawler",
+			"pitch": 8,
+			"torso": 1.55,
+			"chest": 0.54,
+			"hips": 0.5,
+			"neck": 0.5,
+			"head": 1.05,
+			"arm": 0.95,
+			"arm_girth": 0.24,
+			"leg": 0.9,
+			"leg_girth": 0.27,
+			"tail": 1.9,
+			"tail_girth": 0.3,
+			"plant": 1.0
+		},
+		"stalker": {
+			"name": "Stalker",
+			"pitch": 24,
+			"torso": 1.15,
+			"chest": 0.42,
+			"hips": 0.42,
+			"neck": 0.85,
+			"head": 0.88,
+			"arm": 0.8,
+			"arm_girth": 0.13,
+			"leg": 1.45,
+			"leg_girth": 0.26,
+			"tail": 2.5,
+			"tail_girth": 0.24,
+			"plant": 0.0
+		}
 	},
 	"slots": {
-		"head": {"name": "Head", "parts": {"saurian": "Saurian jaws", "beak": "Raptor beak", "maw": "Great maw", "mandible": "Mandibles", "hammer": "Hammer skull"}},
-		"horns": {"name": "Horns", "parts": {"none": "None", "brow": "Brow horns", "ram": "Ram curls", "nose": "Nose horn", "crown": "Crown", "antlers": "Antlers"}},
-		"arms": {"name": "Arms", "parts": {"claws": "Claws", "fists": "Crusher fists", "scythes": "Scythes", "pincers": "Pincers"}},
-		"back": {"name": "Back", "parts": {"plates": "Dorsal plates", "spikes": "Spike rows", "shell": "Shell", "wings": "Wings", "crystals": "Crystals", "sail": "Sail"}},
-		"tail": {"name": "Tail", "parts": {"whip": "Whip", "club": "Club", "thagomizer": "Spiked", "blade": "Blade"}},
-		"pattern": {"name": "Hide", "parts": {"stripes": "Striped", "spots": "Spotted", "scales": "Plated", "bands": "Banded"}}
+		"head": {
+			"name": "Head",
+			"parts": {
+				"saurian": "Saurian jaws",
+				"beak": "Raptor beak",
+				"maw": "Great maw",
+				"mandible": "Mandibles",
+				"hammer": "Hammer skull"
+			}
+		},
+		"horns": {
+			"name": "Horns",
+			"parts": {
+				"none": "None",
+				"brow": "Brow horns",
+				"ram": "Ram curls",
+				"nose": "Nose horn",
+				"crown": "Crown",
+				"antlers": "Antlers"
+			}
+		},
+		"arms": {
+			"name": "Arms",
+			"parts": {
+				"claws": "Claws",
+				"fists": "Crusher fists",
+				"scythes": "Scythes",
+				"pincers": "Pincers"
+			}
+		},
+		"back": {
+			"name": "Back",
+			"parts": {
+				"plates": "Dorsal plates",
+				"spikes": "Spike rows",
+				"shell": "Shell",
+				"wings": "Wings",
+				"crystals": "Crystals",
+				"sail": "Sail"
+			}
+		},
+		"tail": {
+			"name": "Tail",
+			"parts": {
+				"whip": "Whip",
+				"club": "Club",
+				"thagomizer": "Spiked",
+				"blade": "Blade"
+			}
+		},
+		"pattern": {
+			"name": "Hide",
+			"parts": {
+				"stripes": "Striped",
+				"spots": "Spotted",
+				"scales": "Plated",
+				"bands": "Banded"
+			}
+		}
 	},
 	"elements": {
-		"fire": {"name": "Fire", "hide": ["8c2f22", "5a2228", "b5532a"], "belly": "e3a765", "mark": "2b1618", "glow": "ff7a1f", "horn": "e8d3b0"},
-		"water": {"name": "Water", "hide": ["23607a", "2f8c8c", "2c4486"], "belly": "c3dcc4", "mark": "10283f", "glow": "4fe3ff", "horn": "dbe8e2"},
-		"electric": {"name": "Electric", "hide": ["b98a22", "3d3a63", "7a7f35"], "belly": "efe2a6", "mark": "231f30", "glow": "ffe94a", "horn": "f1ead2"},
-		"nature": {"name": "Nature", "hide": ["4d7a34", "6b6a35", "2f6148"], "belly": "d8cf93", "mark": "21331f", "glow": "a8ff4f", "horn": "cbb489"},
-		"ice": {"name": "Ice", "hide": ["8fb4cc", "6d84b8", "c2cfd8"], "belly": "eef5f7", "mark": "3d5a80", "glow": "9fe8ff", "horn": "e6f4ff"},
-		"void": {"name": "Void", "hide": ["3f2d5c", "2b2a3d", "5c2a55"], "belly": "9c86b0", "mark": "130f1f", "glow": "d15cff", "horn": "b9a9c9"}
+		"fire": {
+			"name": "Fire",
+			"hide": [
+				"8c2f22",
+				"5a2228",
+				"b5532a"
+			],
+			"belly": "e3a765",
+			"mark": "2b1618",
+			"glow": "ff7a1f",
+			"horn": "e8d3b0",
+			"fed": {
+				"hide": "c4200f",
+				"belly": "e8a13c",
+				"mark": "1d0f0e",
+				"horn": "2e2220"
+			}
+		},
+		"water": {
+			"name": "Water",
+			"hide": [
+				"23607a",
+				"2f8c8c",
+				"2c4486"
+			],
+			"belly": "c3dcc4",
+			"mark": "10283f",
+			"glow": "4fe3ff",
+			"horn": "dbe8e2",
+			"fed": {
+				"hide": "1467a8",
+				"belly": "bfe6dc",
+				"mark": "0b2747",
+				"horn": "cfeae6"
+			}
+		},
+		"electric": {
+			"name": "Electric",
+			"hide": [
+				"b98a22",
+				"3d3a63",
+				"7a7f35"
+			],
+			"belly": "efe2a6",
+			"mark": "231f30",
+			"glow": "ffe94a",
+			"horn": "f1ead2",
+			"fed": {
+				"hide": "e3b416",
+				"belly": "fff2b0",
+				"mark": "2a2438",
+				"horn": "3a3346"
+			}
+		},
+		"nature": {
+			"name": "Nature",
+			"hide": [
+				"4d7a34",
+				"6b6a35",
+				"2f6148"
+			],
+			"belly": "d8cf93",
+			"mark": "21331f",
+			"glow": "a8ff4f",
+			"horn": "cbb489",
+			"fed": {
+				"hide": "3f7d2a",
+				"belly": "cdbb7a",
+				"mark": "2b2414",
+				"horn": "7a5a36"
+			}
+		},
+		"ice": {
+			"name": "Ice",
+			"hide": [
+				"8fb4cc",
+				"6d84b8",
+				"c2cfd8"
+			],
+			"belly": "eef5f7",
+			"mark": "3d5a80",
+			"glow": "9fe8ff",
+			"horn": "e6f4ff",
+			"fed": {
+				"hide": "9ccbe6",
+				"belly": "f4fbff",
+				"mark": "4f86b5",
+				"horn": "d8f3ff"
+			}
+		},
+		"void": {
+			"name": "Void",
+			"hide": [
+				"3f2d5c",
+				"2b2a3d",
+				"5c2a55"
+			],
+			"belly": "9c86b0",
+			"mark": "130f1f",
+			"glow": "d15cff",
+			"horn": "b9a9c9",
+			"fed": {
+				"hide": "1d1233",
+				"belly": "4a2f6b",
+				"mark": "07050d",
+				"horn": "6d5a86"
+			}
+		},
+		"poison": {
+			"name": "Poison",
+			"hide": [
+				"5f3a78",
+				"4d5a2c",
+				"7a3f6b"
+			],
+			"belly": "c4d08a",
+			"mark": "24152e",
+			"glow": "b4ff3a",
+			"horn": "cfd6a0",
+			"fed": {
+				"hide": "6a2390",
+				"belly": "b6d94c",
+				"mark": "241030",
+				"horn": "c7dc6a"
+			}
+		}
 	},
-	"stats": {"power": "Power", "guard": "Guard", "reflex": "Reflex", "endurance": "Endurance"},
-	"forms": {"power": "Rampage", "guard": "Bulwark", "reflex": "Tempest", "endurance": "Titan"},
+	"stats": {
+		"power": "Power",
+		"guard": "Guard",
+		"reflex": "Reflex",
+		"endurance": "Endurance"
+	},
+	"forms": {
+		"ravager": {
+			"name": "Ravager",
+			"after": "",
+			"needs": {
+				"power": 0.6
+			},
+			"shape": {
+				"pitch": 48,
+				"plant": 1,
+				"chest": 0.72,
+				"hips": 0.42,
+				"arm": 1.75,
+				"arm_girth": 0.33,
+				"leg": 0.85,
+				"tail": 0.8,
+				"neck": 0.2
+			},
+			"parts": {
+				"arms": "fists",
+				"back": "spikes"
+			},
+			"size": 1.15
+		},
+		"bastion": {
+			"name": "Bastion",
+			"after": "",
+			"needs": {
+				"guard": 0.6
+			},
+			"shape": {
+				"pitch": 6,
+				"plant": 1,
+				"torso": 1.6,
+				"chest": 0.68,
+				"hips": 0.62,
+				"arm": 0.9,
+				"arm_girth": 0.32,
+				"leg": 0.8,
+				"leg_girth": 0.36,
+				"neck": 0.35
+			},
+			"parts": {
+				"back": "shell",
+				"tail": "club"
+			},
+			"size": 1.15
+		},
+		"strider": {
+			"name": "Strider",
+			"after": "",
+			"needs": {
+				"reflex": 0.6
+			},
+			"shape": {
+				"pitch": 18,
+				"plant": 0,
+				"torso": 1.05,
+				"chest": 0.36,
+				"hips": 0.36,
+				"arm": 1.05,
+				"arm_girth": 0.11,
+				"leg": 1.75,
+				"leg_girth": 0.22,
+				"neck": 0.8,
+				"tail": 2.6,
+				"tail_girth": 0.2
+			},
+			"parts": {
+				"arms": "scythes",
+				"back": "sail"
+			},
+			"size": 1.15
+		},
+		"colossus": {
+			"name": "Colossus",
+			"after": "",
+			"needs": {
+				"endurance": 0.6
+			},
+			"shape": {
+				"pitch": 72,
+				"plant": 0,
+				"torso": 1.45,
+				"chest": 0.62,
+				"hips": 0.74,
+				"arm": 0.85,
+				"arm_girth": 0.2,
+				"leg": 1.15,
+				"leg_girth": 0.46,
+				"tail": 2.5,
+				"tail_girth": 0.5
+			},
+			"parts": {
+				"arms": "claws",
+				"back": "plates"
+			},
+			"size": 1.3
+		},
+		"asura": {
+			"name": "Asura",
+			"after": "ravager",
+			"needs": {
+				"power": 0.6,
+				"reflex": 0.6
+			},
+			"shape": {
+				"pitch": 70,
+				"plant": 0,
+				"leg": 1.3,
+				"arm": 1.25,
+				"arm_girth": 0.24,
+				"chest": 0.66
+			},
+			"parts": {
+				"arms": "claws",
+				"horns": "crown"
+			},
+			"size": 1.35,
+			"arms2": true
+		},
+		"juggernaut": {
+			"name": "Juggernaut",
+			"after": "ravager",
+			"needs": {
+				"power": 0.6,
+				"guard": 0.6
+			},
+			"shape": {
+				"pitch": 40,
+				"plant": 1,
+				"chest": 0.9,
+				"arm": 1.7,
+				"arm_girth": 0.42,
+				"head": 0.85
+			},
+			"parts": {
+				"back": "shell",
+				"horns": "ram"
+			},
+			"size": 1.4
+		},
+		"fortress": {
+			"name": "Fortress",
+			"after": "bastion",
+			"needs": {
+				"guard": 0.6,
+				"endurance": 0.6
+			},
+			"shape": {
+				"torso": 2.0,
+				"chest": 0.78,
+				"hips": 0.74,
+				"leg": 0.75,
+				"leg_girth": 0.34,
+				"plant": 1
+			},
+			"parts": {
+				"back": "crystals",
+				"tail": "club"
+			},
+			"size": 1.45,
+			"arms2": true
+		},
+		"behemoth": {
+			"name": "Behemoth",
+			"after": "bastion",
+			"needs": {
+				"guard": 0.6,
+				"power": 0.6
+			},
+			"shape": {
+				"pitch": 12,
+				"plant": 1,
+				"chest": 0.85,
+				"hips": 0.55,
+				"arm": 1.2,
+				"arm_girth": 0.36,
+				"leg": 1.0,
+				"head": 1.3
+			},
+			"parts": {
+				"back": "plates",
+				"horns": "nose",
+				"tail": "thagomizer",
+				"head": "maw"
+			},
+			"size": 1.4
+		},
+		"wyvern": {
+			"name": "Wyvern",
+			"after": "strider",
+			"needs": {
+				"reflex": 0.6,
+				"power": 0.6
+			},
+			"shape": {
+				"pitch": 22,
+				"plant": 0,
+				"chest": 0.52,
+				"arm": 0.6,
+				"arm_girth": 0.12,
+				"leg": 1.4,
+				"leg_girth": 0.27,
+				"neck": 1.0
+			},
+			"parts": {
+				"arms": "claws",
+				"back": "wings",
+				"tail": "blade"
+			},
+			"size": 1.35,
+			"wings": 1.45
+		},
+		"reaper": {
+			"name": "Reaper",
+			"after": "strider",
+			"needs": {
+				"reflex": 0.6,
+				"guard": 0.6
+			},
+			"shape": {
+				"pitch": 40,
+				"plant": 0,
+				"torso": 1.35,
+				"chest": 0.42,
+				"arm": 1.3,
+				"arm_girth": 0.13,
+				"leg": 1.7
+			},
+			"parts": {
+				"arms": "scythes",
+				"back": "spikes"
+			},
+			"size": 1.35,
+			"arms2": true
+		},
+		"hydra": {
+			"name": "Hydra",
+			"after": "colossus",
+			"needs": {
+				"endurance": 0.6,
+				"reflex": 0.6
+			},
+			"shape": {
+				"pitch": 30,
+				"plant": 0,
+				"chest": 0.8,
+				"hips": 0.66,
+				"neck": 1.15,
+				"head": 0.85,
+				"arm": 0.7,
+				"leg": 1.0,
+				"tail": 2.6
+			},
+			"parts": {
+				"back": "sail"
+			},
+			"size": 1.45,
+			"heads": true
+		},
+		"overlord": {
+			"name": "Overlord",
+			"after": "colossus",
+			"needs": {
+				"endurance": 0.6,
+				"power": 0.6
+			},
+			"shape": {
+				"pitch": 66,
+				"plant": 0,
+				"chest": 0.85,
+				"arm": 1.2,
+				"arm_girth": 0.34,
+				"leg": 1.25,
+				"leg_girth": 0.5,
+				"head": 1.15
+			},
+			"parts": {
+				"back": "wings",
+				"horns": "crown",
+				"arms": "claws"
+			},
+			"size": 1.6,
+			"wings": 1.2
+		}
+	},
 	"breeding": {
 		"hidden_gene_chance": 0.3,
 		"mutation_chance": 0.06,
 		"shape_mutation": 0.07,
-		"potential_start": [35, 60],
+		"potential_start": [
+			35,
+			60
+		],
 		"potential_better_parent": 0.75,
-		"potential_gain": [2, 9],
+		"potential_gain": [
+			2,
+			9
+		],
 		"raised_bonus": 6
 	}
 }

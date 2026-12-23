@@ -12,6 +12,8 @@ const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
 const OUTLINE = preload("res://shaders/outline.gdshader")
 const PATTERNS: Array[String] = ["stripes", "spots", "scales", "bands"]
+## The order the skin shader numbers fed elements in, from 1.
+const FED: Array[String] = ["fire", "water", "electric", "nature", "ice", "void", "poison"]
 const FINE: float = 0.036
 const QUICK: float = 0.07
 
@@ -118,19 +120,23 @@ func _add_mesh(arrays: Array, material: Material) -> void:
 
 func _skin_material() -> ShaderMaterial:
 	var genome: RefCounted = plan.genome
-	var element: Dictionary = Genes.element(genome.element[0])
+	var element: Dictionary = Genes.element(plan.element)
 	var hide := Color(element.hide[genome.hide])
 	hide.h = fposmod(hide.h + genome.tint, 1.0)
+	var paint: Dictionary = element
+	if plan.fed != "":
+		paint = element.fed
+		hide = Color(paint.hide)
 	var material := ShaderMaterial.new()
 	material.shader = SKIN
 	material.set_shader_parameter("hide", hide)
-	material.set_shader_parameter("belly", Color(element.belly))
-	material.set_shader_parameter("mark", Color(element.mark))
-	material.set_shader_parameter("shell", Color(element.horn).lerp(Color(element.mark), 0.5))
+	material.set_shader_parameter("belly", Color(paint.belly))
+	material.set_shader_parameter("mark", Color(paint.mark))
+	material.set_shader_parameter("shell", Color(paint.horn).lerp(Color(paint.mark), 0.5))
 	material.set_shader_parameter("glow", Color(element.glow))
-	material.set_shader_parameter("pattern", PATTERNS.find(genome.part("pattern")))
+	material.set_shader_parameter("pattern", PATTERNS.find(plan.part("pattern")))
 	material.set_shader_parameter("seed", float(genome.seed_value % 97))
-	material.set_shader_parameter("vein", {"": 0.0, "power": 1.0, "endurance": 0.45}.get(plan.form, 0.2))
+	material.set_shader_parameter("fed", FED.find(plan.fed) + 1)
 	var outline := ShaderMaterial.new()
 	outline.shader = OUTLINE
 	material.next_pass = outline
@@ -199,10 +205,24 @@ func _pose(delta: float) -> void:
 			_turn("arm" + side, gait * 0.3 * walk - 1.05 * windup * float(side == "R") - 0.75 * lunge * float(side == "R") - 0.05 * roaring, 0.0, 0.0)
 			_turn("fore" + side, -0.4 * lift - 0.35 * windup * float(side == "R"))
 			_turn("hand" + side, 0.25 * lift)
+			if plan.bone_index.has("arm2L"):
+				# The middle legs step against the front ones.
+				var other: float = maxf(cos(step + (PI if side == "L" else 0.0)), 0.0) * walk
+				_turn("arm2" + side, -gait * 0.3 * walk)
+				_turn("fore2" + side, -0.4 * other)
 		else:
 			_turn("arm" + side, 0.04 * breath + 0.12 * gait * walk - 0.5 * roaring - 1.0 * windup * strikes + 0.1 * lunge * strikes, -0.5 * lunge * strikes * hand, (0.42 * roaring + 0.35 * windup * strikes + 0.03 * breath) * hand)
 			_turn("fore" + side, -0.05 * breath + 0.3 * roaring - 0.2 * windup * strikes + 0.45 * lunge * strikes)
 			_turn("hand" + side, 0.08 * sin(_clock * 0.9 + hand) - 0.3 * roaring + 0.4 * lunge * strikes)
+			if plan.bone_index.has("arm2L"):
+				var late: float = sin(_clock * 1.5 * heavy - 0.9)
+				_turn("arm2" + side, 0.05 * late - 0.35 * roaring - 0.7 * windup + 0.1 * lunge, -0.4 * lunge * hand, (0.3 * roaring + 0.04 * late) * hand)
+				_turn("fore2" + side, 0.2 * roaring + 0.4 * lunge)
+		if plan.bone_index.has("neck2L"):
+			var beat: float = sin(_clock * 0.9 + hand * 1.4)
+			_turn("neck2" + side, 0.05 * beat - 0.18 * roaring + 0.1 * lunge, 0.1 * sin(_clock * 0.6 + hand))
+			_turn("head2" + side, 0.07 * beat - 0.3 * roaring, 0.22 * sin(_clock * 0.5 + hand * 2.0) + shake * 2.0)
+			_turn("jaw2" + side, 0.05 + 0.05 * beat + 0.5 * roaring + 0.35 * lunge)
 		var swing: float = -gait if planted else gait * -1.0
 		var raise: float = maxf(cos(step + (0.0 if side == "L" else PI)), 0.0) * walk
 		_turn("thigh" + side, swing * 0.36 * walk - 0.2 * raise)

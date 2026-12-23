@@ -1,6 +1,7 @@
 # Kaiju Bloodlines
 
 - **Read first:** `README.md`, `docs/GAME_DESIGN.md`.
+- **Saves:** early prototype, so no backwards compatibility. When the save changes shape, raise `VERSION` in `save_game.gd` and let old saves be dropped; write no migrations. An old save must never crash the game.
 - **Screen resolution:** 1920x1080, the only size to design, capture and check at. Compatibility renderer.
 
 ## Shared WebHatchery Godot standards

@@ -1,9 +1,10 @@
 extends RefCounted
 ## Everything on a kaiju that is not skin: eyes, teeth, horns, claws, back
-## and tail gear, and what its upbringing and evolved form add. Every piece
+## and tail gear, and what its upbringing and fed element add. Every piece
 ## is seated on the real skin through the plan.
 const HardMesh = preload("res://scripts/presentation/kaiju/hard_mesh.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const ElementParts = preload("res://scripts/presentation/kaiju/element_parts.gd")
 
 ## Outlines for `HardMesh.plate`: [along, out].
 const MAPLE: Array = [[-0.42, -0.1], [-0.5, 0.3], [-0.3, 0.36], [-0.34, 0.68], [-0.12, 0.66], [0.04, 1.0], [0.16, 0.62], [0.36, 0.6], [0.3, 0.32], [0.5, 0.2], [0.4, -0.1]]
@@ -31,21 +32,29 @@ static func build(body_plan: RefCounted) -> Array:
 	it._eyes()
 	it._mouth()
 	it._horns()
+	if not body_plan.side_head.is_empty():
+		var side: Dictionary = body_plan.side_head
+		it.mesh.repeat({body_plan.bone("head"): [body_plan.bone("head2L"), body_plan.bone("head2R")],
+			body_plan.bone("jaw"): [body_plan.bone("jaw2L"), body_plan.bone("jaw2R")]}, body_plan.head_at, side.at, side.size)
 	it._arms()
+	if body_plan.bone_index.has("hand2L"):
+		# Only the left hand is copied: `repeat` makes the other side.
+		it.mesh.repeat({body_plan.bone("handL"): [body_plan.bone("hand2L"), body_plan.bone("hand2R")]}, body_plan.hand_at, body_plan.second_hand_at, 0.88)
 	it._feet()
 	it._back()
 	it._tail()
 	it._upbringing()
+	ElementParts.grow(it)
 	return it.mesh.arrays()
 
 
 func _paint() -> void:
-	var element: Dictionary = Genes.element(genome.element[0])
-	var bone := Color(element.horn)
+	var element: Dictionary = Genes.element(plan.element)
+	var bone := Color(element.fed.horn if plan.fed != "" else element.horn)
 	horn_tip = Color(bone, 0.0)
 	horn_root = Color(bone.lerp(Color(element.mark), 0.55), 0.0)
 	glow = Color(Color(element.glow), 1.0)
-	hide = Color(Color(element.hide[genome.hide]), 0.0)
+	hide = Color(Color(element.fed.hide if plan.fed != "" else element.hide[genome.hide]), 0.0)
 	mark = Color(Color(element.mark), 0.0)
 
 
@@ -53,7 +62,7 @@ func _eyes() -> void:
 	var h: float = plan.head_size
 	var bone: int = plan.bone("head")
 	var spots: Array = [[Vector3(0.0, 0.05, 0.14), Vector3(0.85, 0.3, 0.42), 0.062]]
-	match genome.part("head"):
+	match plan.part("head"):
 		"hammer":
 			spots = [[Vector3(0.46, 0.09, 0.1), Vector3(0.45, 0.25, 0.85), 0.07]]
 		"mandible":
@@ -75,7 +84,7 @@ func _mouth() -> void:
 	var jaw: int = plan.bone("jaw")
 	var grown: float = lerpf(0.35, 1.0, size)
 	var big: float = 1.0 + 0.35 * plan.raised.power
-	var kind: String = genome.part("head")
+	var kind: String = plan.part("head")
 	var upper: int = 0
 	var lower: int = 0
 	var reach: float = 0.5
@@ -144,7 +153,7 @@ func _horns() -> void:
 	var h: float = plan.head_size
 	var bone: int = plan.bone("head")
 	var grown: float = h * size * (1.0 + 0.45 * plan.raised.power)
-	match genome.part("horns"):
+	match plan.part("horns"):
 		"brow":
 			var at: Vector3 = plan.skin(plan.head_point(0, 0.02, 0.02), Vector3(0.62, 0.8, 0.05))
 			mesh.horn(at, Vector3(0.5, 0.62, -0.25).normalized(), 0.62 * grown, 0.085 * grown, Vector3(-0.12, 0.25, 0.42), horn_root, horn_tip, bone, true)
@@ -160,7 +169,7 @@ func _horns() -> void:
 				radii.append(grown * maxf(0.105 * (1.0 - t * 0.9), 0.01))
 			mesh.tube(path, radii, horn_root, horn_tip, bone, true, 9)
 		"nose":
-			var forward: float = 0.42 if genome.part("head") == "saurian" else 0.24
+			var forward: float = 0.42 if plan.part("head") == "saurian" else 0.24
 			var at: Vector3 = plan.skin(plan.head_point(0, 0, forward), Vector3(0, 1, 0.15))
 			mesh.horn(at, Vector3(0, 0.75, 0.55).normalized(), 0.62 * grown, 0.1 * grown, Vector3(0, 0.3, -0.25), horn_root, horn_tip, bone, false)
 			var second: Vector3 = plan.skin(plan.head_point(0, 0, forward - 0.2), Vector3(0, 1, 0.05))
@@ -188,9 +197,9 @@ func _arms() -> void:
 	var hand: Vector3 = plan.hand_at
 	var way: Vector3 = plan.hand_forward
 	var low: float = -0.35 if plan.planted() else -0.15
-	match genome.part("arms"):
+	match plan.part("arms"):
 		"claws", "fists":
-			var heavy: bool = genome.part("arms") == "fists"
+			var heavy: bool = plan.part("arms") == "fists"
 			var palm: float = girth * (1.4 if heavy else 0.9)
 			for i in range(4 if not heavy else 3):
 				var side: float = -0.85 + (0.56 if not heavy else 0.85) * i
@@ -243,7 +252,7 @@ func _back() -> void:
 	var grown: float = size * (1.0 + 0.4 * plan.raised.guard) * lerpf(0.8, 1.1, clampf(plan.m.chest / 0.6, 0.0, 1.0))
 	var tip: Color = horn_tip.lerp(glow, 0.65)
 	tip.a = 0.55
-	match genome.part("back"):
+	match plan.part("back"):
 		"plates":
 			for i in range(13):
 				var t: float = lerpf(0.13, 0.93, i / 12.0)
@@ -311,7 +320,7 @@ func _sail(grown: float) -> void:
 func _wings(grown: float) -> void:
 	var bone: int = plan.bone("wingL")
 	var root: Vector3 = plan.bones[bone].at
-	var span: float = (1.5 + 0.5 * plan.raised.reflex) * grown
+	var span: float = float(plan.form.get("wings", 1.0)) * (1.5 + 0.5 * plan.raised.reflex) * grown
 	var wrist: Vector3 = root + Vector3(0.62, 0.72, -0.28) * span
 	var arm: PackedVector3Array = [root, root.lerp(wrist, 0.5) + Vector3(0, 0.05, -0.05) * span, wrist]
 	mesh.tube(arm, PackedFloat32Array([0.1 * grown, 0.075 * grown, 0.06 * grown]), hide, hide, bone, true, 9)
@@ -341,7 +350,7 @@ func _wings(grown: float) -> void:
 
 func _tail() -> void:
 	var grown: float = size * (1.0 + 0.35 * plan.raised.power + 0.15 * plan.raised.guard)
-	match genome.part("tail"):
+	match plan.part("tail"):
 		"club":
 			var tip: Vector3 = plan.muscles.filter(func(it: Dictionary) -> bool: return it.shell > 0.5)[0].a
 			var bone: int = plan.bone("tail%d" % (plan.TAIL_BONES - 1))
@@ -359,51 +368,27 @@ func _tail() -> void:
 			mesh.plate(place.at - place.up * 0.2 * grown, place.along, place.up, outline, 0.72 * grown, 0.05 * grown, horn_root, Color(horn_tip.lerp(glow, 0.5), 0.35), place.bone, false)
 
 
-## What training and evolving add on top of the inherited parts.
+## What training adds on top of the inherited parts.
 func _upbringing() -> void:
 	var guard: float = plan.raised.guard
 	var reflex: float = plan.raised.reflex
 	var power: float = plan.raised.power
-	var evolved: float = 1.45 if plan.form != "" else 1.0
 	if guard > 0.2:
-		var big: float = guard * size * (evolved if plan.form == "guard" else 1.0)
+		var big: float = guard * size
 		for i in range(3):
 			var way := Vector3(1.0 - 0.32 * i, 0.55 + 0.35 * i, -0.15).normalized()
 			mesh.plate(plan.skin(plan.shoulder_at, way) - way * 0.02, Vector3(0, 0.1, 1).normalized(), (way + Vector3(0.45, 0.5, 0)).normalized(), SCUTE, (0.42 - 0.05 * i) * big, 0.05, horn_root, horn_tip, plan.bone("armL"), true)
 		var shin: Vector3 = plan.skin(plan.knee_at, Vector3(0.2, 0.1, 1))
 		mesh.plate(shin, Vector3.RIGHT, Vector3(0, 1, 0.35).normalized(), SCUTE, 0.32 * big, 0.06, horn_root, horn_tip, plan.bone("shinL"), true)
 	if reflex > 0.2:
-		var big: float = reflex * size * (evolved if plan.form == "reflex" else 1.0)
+		var big: float = reflex * size
 		var tip := Color(glow, 0.5)
 		mesh.plate(plan.elbow_at, Vector3(0, 0.3, -1).normalized(), Vector3(0.25, 0.9, -0.2).normalized(), FIN, 0.5 * big, 0.02, hide, tip, plan.bone("foreL"), true)
 		var calf: Vector3 = plan.skin(plan.knee_at.lerp(plan.foot_at, 0.35), Vector3(0.1, 0, -1))
 		mesh.plate(calf, Vector3(0, 0.25, -1).normalized(), Vector3(0.1, 1, -0.1).normalized(), FIN, 0.42 * big, 0.02, hide, tip, plan.bone("shinL"), true)
 	if power > 0.3:
-		var big: float = power * size * (evolved if plan.form == "power" else 1.0)
+		var big: float = power * size
 		for i in range(3):
 			var at: Vector3 = plan.elbow_at.lerp(plan.hand_at, 0.12 + 0.24 * i)
 			var way := Vector3(0.8, 0.55, -0.35).normalized()
 			mesh.horn(plan.skin(at, way), way, (0.26 - 0.05 * i) * big, 0.05 * big, Vector3(0, 0.1, -0.35), horn_root, horn_tip, plan.bone("foreL"), true, 7)
-	match plan.form:
-		"power":
-			for i in range(3):
-				var way := Vector3(0.75, 0.5 + 0.25 * i, -0.2 - 0.25 * i).normalized()
-				mesh.horn(plan.skin(plan.shoulder_at, way), way, (0.62 - 0.12 * i) * size, 0.1 * size, Vector3(0.05, 0.35, 0), horn_root, Color(glow, 0.6), plan.bone("armL"), true)
-		"guard":
-			for i in range(4):
-				var place: Dictionary = plan.dorsal(0.2 + 0.1 * i)
-				var way: Vector3 = (Vector3(1, 0, 0) + place.up * 0.35).normalized()
-				mesh.plate(plan.skin(place.at, way) - way * 0.02, place.along, (way + place.up * 0.7).normalized(), SCUTE, 0.5 * size, 0.06, horn_root, Color(horn_tip.lerp(glow, 0.3), 0.25), place.bone, true)
-		"reflex":
-			for i in range(3):
-				var way := Vector3(0.7, 0.15 + 0.28 * i, -0.65).normalized()
-				mesh.plate(plan.skin(plan.head_point(0, 0, -0.02), way), way, Vector3(0, 1, -0.2).normalized(), FIN, 0.42 * size * plan.head_size, 0.015, hide, Color(glow, 0.7), plan.bone("head"), true)
-		"endurance":
-			# A molten heart, and vents along the flanks.
-			var chest: Vector3 = plan.bones[plan.bone("chest")].at
-			var front := Vector3(0, -cos(deg_to_rad(plan.m.pitch)), sin(deg_to_rad(plan.m.pitch)))
-			mesh.ball(plan.skin(chest, front) - front * 0.07, Vector3(0.2, 0.2, 0.12) * plan.m.chest * 1.6, Color(glow, 1.0), plan.bone("chest"), false)
-			for i in range(4):
-				var place: Dictionary = plan.dorsal(0.22 + 0.09 * i)
-				var way: Vector3 = (Vector3(1, 0, 0) + place.up * 0.8).normalized()
-				mesh.crystal(plan.skin(place.at, way), way, 0.2 * size, 0.1 * size, horn_root, Color(glow, 1.0), place.bone, true)

@@ -1,5 +1,5 @@
 extends "res://addons/hatchery/testing/capture_runner.gd"
-## The lab tour, played by clicking its buttons: the title, one kaiju, eight
+## The first half of the lab tour (capture_forms.gd is the other), played by clicking its buttons: the title, one kaiju, eight
 ## wild ones, a family, a newborn raised to an evolved adult, and a roar.
 ## Saving is off under a script, so the player's save is never touched.
 ## Run: .\tools\Capture.ps1
@@ -31,15 +31,14 @@ func tour() -> void:
 	await sculpted("family")
 	play.show_one(main.run.current)
 	await sculpted("newborn")
-	await tap_control(play.buttons.futures)
-	await sculpted("futures")
-	play.show_one(main.run.current)
-	await sculpted("", 0.0)
 	play._sliders.growth.value = 100
 	play._sliders.power.value = 90
 	await seconds(0.6)
 	await sculpted("raised")
-	await tap_control(play._evolve)
+	await tap_control(play._evolve.get_node("ravager"))
+	if main.run.current.form() != "ravager":
+		push_error("The evolve button did nothing")
+		failed = true
 	await sculpted("", 0.0)
 	await seconds(0.9)
 	await shot("evolved_roar")

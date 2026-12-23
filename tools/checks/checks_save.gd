@@ -41,8 +41,34 @@ func check_damaged_save_refused():
 	var data: Dictionary = Run.new_game(3).snapshot()
 	data[SaveGame.KEY] = SaveGame.VERSION
 	_check("a sound save is accepted", SaveGame.valid(data))
+	var old: Dictionary = data.duplicate(true)
+	old.current.erase("forms")
+	old.current["evolved"] = true
+	_check("a save from before forms is refused", not SaveGame.valid(old))
 	data.current.genome.slots.head = ["teapot", "beak"]
 	_check("an unknown part is refused", not SaveGame.valid(data))
 	data.erase("current")
 	_check("a missing kaiju is refused", not SaveGame.valid(data))
+	return verdict()
+
+
+## An old save is dropped, not fatal: it does not load, and a new game can
+## still take its place.
+func check_old_save_is_dropped():
+	var path: String = Expect.scratch_path("save_old.json")
+	AtomicFile.remove_all(path)
+	SaveGame.use_path(path)
+	var old: Dictionary = Run.new_game(3).snapshot()
+	old.current.erase("forms")
+	old.current["evolved"] = true
+	old[SaveGame.KEY] = 1
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	_check("it does not load", SaveGame.load_run() == null)
+	_check("a new game can start over it", not SaveGame.exists() or SaveGame.start_over(), SaveGame.last_error())
+	_check("and saves", SaveGame.save_run(Run.new_game(5)), SaveGame.last_error())
+	_check("and loads", SaveGame.load_run() != null, SaveGame.last_error())
+	SaveGame.use_path()
+	AtomicFile.remove_all(path)
 	return verdict()

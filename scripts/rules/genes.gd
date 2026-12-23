@@ -34,6 +34,19 @@ static func element(id: String) -> Dictionary:
 	return data().elements[id]
 
 
+static func form(id: String) -> Dictionary:
+	return data().forms[id]
+
+
+## The forms that follow `id`; "" for a kaiju that has not evolved.
+static func forms_after(id: String) -> Array[String]:
+	var found: Array[String] = []
+	for next: String in data().forms:
+		if data().forms[next].after == id:
+			found.append(next)
+	return found
+
+
 static func breeding(key: String) -> Variant:
 	return data().breeding[key]
 
@@ -56,8 +69,19 @@ static func problems() -> Array[String]:
 	for slot: String in SLOTS:
 		if not parsed.slots.has(slot) or parsed.slots[slot].parts.is_empty():
 			errors.append("genes.json: slot %s has no parts" % slot)
+	for id: String in parsed.forms:
+		var form_data: Dictionary = parsed.forms[id]
+		for key: String in ["name", "after", "needs", "shape", "parts", "size"]:
+			if not form_data.has(key):
+				errors.append("genes.json: form %s has no %s" % [id, key])
+				return errors
+		if form_data.after != "" and not parsed.forms.has(form_data.after):
+			errors.append("genes.json: form %s follows an unknown form" % id)
+		for slot: String in form_data.parts:
+			if not parsed.slots.has(slot) or not parsed.slots[slot].parts.has(form_data.parts[slot]):
+				errors.append("genes.json: form %s has an unknown %s" % [id, slot])
 	for id: String in parsed.elements:
-		for key: String in ["name", "hide", "belly", "mark", "glow", "horn"]:
+		for key: String in ["name", "hide", "belly", "mark", "glow", "horn", "fed"]:
 			if not parsed.elements[id].has(key):
 				errors.append("genes.json: element %s has no %s" % [id, key])
 	return errors

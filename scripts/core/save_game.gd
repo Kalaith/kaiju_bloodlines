@@ -13,7 +13,7 @@ const Migrations = preload("res://addons/hatchery/storage/migrations.gd")
 const Run = preload("res://scripts/rules/run.gd")
 
 const PATH: String = "user://save.json"
-const VERSION: int = 1
+const VERSION: int = 2
 const KEY: String = "schema_version"
 ## schema -> Callable(data: Dictionary) -> Variant, upgrading it to schema + 1.
 const STEPS: Dictionary = {}

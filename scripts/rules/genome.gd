@@ -8,6 +8,7 @@ const SYLLABLES: Dictionary = {
 	"fire": ["Ig", "Pyr", "Cin", "Vul", "Ash"], "water": ["Mar", "Ner", "Tid", "Aby", "Lev"],
 	"electric": ["Vol", "Zar", "Rai", "Teg", "Ark"], "nature": ["Thor", "Mos", "Bri", "Oro", "Syl"],
 	"ice": ["Gla", "Kry", "Fro", "Bor", "Hie"], "void": ["Nyx", "Umb", "Xal", "Mor", "Vex"],
+	"poison": ["Tox", "Vir", "Mia", "Ven", "Bel"],
 }
 const MIDDLES: Array[String] = ["a", "o", "ra", "do", "mi", "tha", "ku", "ro"]
 const ENDINGS: Array[String] = ["zor", "gon", "dra", "rax", "thos", "nak", "mora", "zilla", "don", "gur"]

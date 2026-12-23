@@ -8,7 +8,10 @@ var genome: RefCounted
 var growth: float = 1.0
 ## stat -> 0 to 1, how hard it was trained in each. Shapes the adult body.
 var raised: Dictionary = {"power": 0.0, "guard": 0.0, "reflex": 0.0, "endurance": 0.0}
-var evolved: bool = false
+## The forms it has evolved through, in order.
+var forms: Array[String] = []
+## The element it was fed, or "" while it is only what it was born.
+var fed: String = ""
 
 
 static func make(from: RefCounted, grown: float = 1.0) -> RefCounted:
@@ -18,27 +21,58 @@ static func make(from: RefCounted, grown: float = 1.0) -> RefCounted:
 	return it
 
 
-## The stat it was raised in most, or "" when it was not trained.
-func calling() -> String:
-	var best: String = ""
-	for stat in Genes.STATS:
-		if raised[stat] > (raised[best] if best else 0.05):
-			best = stat
-	return best
-
-
-func can_evolve() -> bool:
-	return growth >= 1.0 and calling() != ""
-
-
-## The evolved form's stat, or "" while it is not evolved.
+## Its present form, or "" before it evolves.
 func form() -> String:
-	return calling() if evolved and can_evolve() else ""
+	return "" if forms.is_empty() else forms[-1]
 
 
-func title() -> String:
-	var stat: String = form()
-	return genome.name if stat == "" else "%s %s" % [Genes.data().forms[stat], genome.name]
+func element() -> String:
+	return genome.element[0] if fed == "" else fed
+
+
+func next_forms() -> Array[String]:
+	return Genes.forms_after(form())
+
+
+## Stats still too low for `id`; empty when its training is enough.
+func missing(id: String) -> Array[String]:
+	var short: Array[String] = []
+	for stat: String in Genes.form(id).needs:
+		if raised[stat] < float(Genes.form(id).needs[stat]) - 0.001:
+			short.append(stat)
+	return short
+
+
+func can_evolve(id: String) -> bool:
+	return growth >= 1.0 and id in next_forms() and missing(id).is_empty()
+
+
+func evolve(id: String) -> bool:
+	if not can_evolve(id):
+		return false
+	forms.append(id)
+	return true
+
+
+## What it is now: "Poison Hydra", or "Ice Stalker" before it evolves.
+func species() -> String:
+	var body: String = genome.frame_name() if form() == "" else String(Genes.form(form()).name)
+	return "%s %s" % [Genes.element(element()).name, body]
+
+
+## This kaiju as it would be in form `id`, trained just as that asks and
+## having passed through every form before it.
+func imagined(id: String) -> RefCounted:
+	var it: RefCounted = from_snapshot(snapshot())
+	it.growth = 1.0
+	it.forms.clear()
+	var step: String = id
+	while step != "":
+		it.forms.push_front(step)
+		for stat: String in Genes.form(step).needs:
+			it.raised[stat] = maxf(it.raised[stat], float(Genes.form(step).needs[stat]))
+		step = Genes.form(step).after
+	return it
 
 
 func raised_fully() -> float:
@@ -49,22 +83,30 @@ func raised_fully() -> float:
 
 
 func snapshot() -> Dictionary:
-	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "evolved": evolved}
+	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "fed": fed}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
 	var it: RefCounted = make(Genome.from_snapshot(data.genome), float(data.growth))
 	for stat in Genes.STATS:
 		it.raised[stat] = float(data.raised[stat])
-	it.evolved = data.evolved
+	it.forms.assign(data.forms)
+	it.fed = data.fed
 	return it
 
 
 static func problems(data: Variant) -> Array[String]:
-	if not data is Dictionary or not data.get("raised") is Dictionary or not data.get("evolved") is bool \
+	if not data is Dictionary or not data.get("raised") is Dictionary or not data.get("forms") is Array \
 			or not Genome._number(data.get("growth")):
 		return ["a kaiju's upbringing is damaged"]
 	for stat in Genes.STATS:
 		if not Genome._number(data.raised.get(stat)):
 			return ["a kaiju's training is damaged"]
+	var before: String = ""
+	for id: Variant in data.forms:
+		if not id is String or not Genes.data().forms.has(id) or Genes.form(id).after != before:
+			return ["a kaiju's forms are damaged"]
+		before = id
+	if not data.get("fed") is String or (data.fed != "" and not Genes.data().elements.has(data.fed)):
+		return ["a kaiju's fed element is unknown"]
 	return Genome.problems(data.get("genome"))

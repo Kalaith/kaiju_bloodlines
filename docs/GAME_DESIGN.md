@@ -13,7 +13,9 @@ fighting, economy or roster yet, and the sliders stand in for raising.
 
 ## Decided
 
-- Evolved forms are shaped by how a kaiju was raised, not fixed by species.
+- Evolving gives a kaiju a new body, not decoration. Forms branch, and which
+  ones open depends on how it was raised.
+- An element fed to a kaiju changes what it is made of: hide, horns and growths.
 - Kaiju are never discarded. One that has peaked may break through later.
 - Offspring should be born weak, with higher growth potential than their parents.
 
@@ -28,8 +30,11 @@ fighting, economy or roster yet, and the sliders stand in for raising.
   over them and weights it to the bones, and `hard_parts.gd` seats horns,
   plates, claws and wings on that skin. No model files are used.
 - **Upbringing**: Power thickens arms and lengthens claws, Guard adds armour,
-  Reflex gives longer legs and fins, Endurance adds bulk. The strongest one
-  decides the evolved form: Rampage, Bulwark, Tempest or Titan.
+  Reflex gives longer legs and fins, Endurance adds bulk.
+- **Forms** (`forms` in `data/genes.json`): one trained stat opens a first form
+  (Ravager, Bastion, Strider, Colossus), and a second stat opens one of two
+  final forms after it. A form sets proportions and some parts, and can add
+  arms, legs or heads. Head, hide and other inherited parts carry through.
 
 ## Open questions
 

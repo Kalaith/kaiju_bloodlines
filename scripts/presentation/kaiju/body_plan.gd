@@ -18,7 +18,17 @@ var muscles: Array[Dictionary] = []
 var spine: Array[Dictionary] = []
 
 var genome: RefCounted
-var form: String = ""
+## The form's data from genes.json, or empty before it evolves.
+var form: Dictionary = {}
+var fed: String = ""
+var element: String = ""
+## Extra heads: {at, size} beside the main one, mirrored to the other side.
+var side_head: Dictionary = {}
+var second_hand_at := Vector3.ZERO
+var second_elbow_at := Vector3.ZERO
+var second_shoulder_at := Vector3.ZERO
+var _parts: Dictionary = {}
+var _forms: Array = []
 var growth: float = 1.0
 var raised: Dictionary = {}
 var scale: float = 1.0
@@ -42,7 +52,12 @@ static func of(kaiju: RefCounted) -> RefCounted:
 	var it: RefCounted = load("res://scripts/presentation/kaiju/body_plan.gd").new()
 	it.genome = kaiju.genome
 	it.growth = clampf(kaiju.growth, 0.0, 1.0)
-	it.form = kaiju.form()
+	it.fed = kaiju.fed
+	it.element = kaiju.element()
+	for id: String in kaiju.forms:
+		it._forms.append(Genes.form(id))
+		it.form = Genes.form(id)
+		it._parts.merge(it.form.parts, true)
 	for stat in Genes.STATS:
 		# Training shows as the body matures.
 		it.raised[stat] = clampf(kaiju.raised[stat], 0.0, 1.0) * lerpf(0.35, 1.0, it.growth)
@@ -51,12 +66,21 @@ static func of(kaiju: RefCounted) -> RefCounted:
 	return it
 
 
+## The part in a slot: a form can replace what the kaiju was born with.
+func part(slot: String) -> String:
+	return _parts.get(slot, genome.part(slot))
+
+
 func planted() -> bool:
 	return m.plant > 0.5
 
 
 func _measure() -> void:
 	m = genome.shape.duplicate()
+	# A form is a new body: it pulls the inherited shape most of the way over.
+	for step: Dictionary in _forms:
+		for key: String in step.shape:
+			m[key] = float(step.shape[key]) if key == "plant" else lerpf(m[key], step.shape[key], 0.85)
 	var g: float = growth
 	var power: float = raised.power
 	var guard: float = raised.guard
@@ -85,7 +109,7 @@ func _measure() -> void:
 	m.neck *= 1.0 + 0.12 * reflex
 	m.pitch *= 1.0 - 0.15 * reflex + 0.08 * power
 	var size: float = lerpf(0.3, 1.0, pow(g, 1.15)) * (1.0 + 0.12 * endurance)
-	scale = size * (1.18 if form != "" else 1.0) * (1.12 if form == "endurance" else 1.0)
+	scale = size * float(form.get("size", 1.0))
 
 
 func bone(bone_name: String) -> int:
@@ -134,6 +158,8 @@ func _build() -> void:
 	_add_bone("jaw", "head", head_at + Vector3(0, -0.09, 0.02) * head_size)
 	_build_tail(pelvis, pitch)
 	_build_arms(chest)
+	if form.get("arms2", false):
+		_build_second_arms(chest, middle)
 	_build_legs(pelvis, pitch)
 	_add_pair("wing", "chest", chest + Vector3(m.chest * 0.45, m.chest * 0.5, -m.chest * 0.45), false)
 
@@ -147,12 +173,14 @@ func _build() -> void:
 	var throat := Vector3(0, -neck_way.z, neck_way.y)
 	_muscle(chest + neck_way * m.chest * 0.4, head_at - head_forward * 0.08 * head_size,
 		m.chest * 0.56, 0.23 * head_size, "neck", 0.18, 1.0, throat)
-	if genome.part("back") == "shell":
+	if part("back") == "shell":
 		var back: Vector3 = -front
 		var bulge: float = lerpf(0.6, 1.0, ornament) * (1.0 + 0.22 * raised.guard)
 		_muscle(pelvis + back * m.hips * 0.36 + along * 0.05, chest + back * m.chest * 0.36,
 			m.hips * 0.85 * bulge, m.chest * 0.88 * bulge, "spine", 0.03, 1.28, Vector3.ZERO, 1.0)
 	_build_head()
+	if form.get("heads", false):
+		_build_side_heads(chest)
 
 	spine.append({"at": head_at, "bone": bone("head")})
 	spine.append({"at": chest + neck_way * m.chest * 0.4, "bone": bone("neck")})
@@ -181,7 +209,7 @@ func _build_tail(pelvis: Vector3, pitch: float) -> void:
 		_add_bone("tail%d" % i, "pelvis" if i == 0 else "tail%d" % (i - 1), _tail[i])
 	for i in range(TAIL_BONES):
 		_muscle(_tail[i], _tail[i + 1], _tail_radius(i), _tail_radius(i + 1), "tail%d" % i, 0.1, 1.0, Vector3.DOWN)
-	if genome.part("tail") == "club":
+	if part("tail") == "club":
 		var tip: Vector3 = _tail[TAIL_BONES]
 		var size: float = 0.27 * lerpf(0.6, 1.0, growth) * (1.0 + 0.4 * raised.power)
 		tip.y = maxf(tip.y, size * 0.95)
@@ -209,6 +237,11 @@ func _build_arms(chest: Vector3) -> void:
 		elbow_at = shoulder_at + Vector3(0.38, -0.82, 0.12).normalized() * upper
 		hand_at = elbow_at + Vector3(-0.12, -0.18, 1).normalized() * lower
 		hand_forward = Vector3(-0.12, -0.45, 1).normalized()
+		if form.get("arms2", false):
+			# Held high and wide, clear of the pair below.
+			elbow_at = shoulder_at + Vector3(0.95, 0.12, -0.1).normalized() * upper
+			hand_at = elbow_at + Vector3(0.12, 0.62, 0.7).normalized() * lower
+			hand_forward = Vector3(-0.1, 0.35, 1).normalized()
 	_add_pair("arm", "chest", shoulder_at, false)
 	_add_pair("fore", "arm", elbow_at, true)
 	_add_pair("hand", "fore", hand_at, true)
@@ -216,8 +249,58 @@ func _build_arms(chest: Vector3) -> void:
 	_muscle(shoulder_at, elbow_at, girth * 1.32, girth * 0.95, "armL", 0.07)
 	_muscle(elbow_at, elbow_at.lerp(hand_at, 0.4), girth * 0.92, girth * 1.12, "foreL", 0.06)
 	_muscle(elbow_at.lerp(hand_at, 0.4), hand_at, girth * 1.12, girth * 0.74, "foreL", 0.06)
-	var palm: float = girth * (1.4 if genome.part("arms") == "fists" else 0.9)
+	var palm: float = girth * ((1.12 if planted() else 1.4) if part("arms") == "fists" else 0.9)
 	_muscle(hand_at, hand_at + hand_forward * palm * 0.7, palm * 0.95, palm * 0.8, "handL", 0.05, 1.0)
+
+
+## A lower pair of arms, or a middle pair of legs on a planted body.
+func _build_second_arms(chest: Vector3, middle: Vector3) -> void:
+	var girth: float = m.arm_girth * 0.9
+	var from: Vector3 = chest.lerp(middle, 0.85)
+	second_shoulder_at = from + Vector3(m.chest * 0.92, -m.chest * 0.05, 0.02)
+	if planted():
+		second_hand_at = Vector3(hand_at.x * 1.04, hand_at.y, second_shoulder_at.z + 0.08)
+		var half: float = second_shoulder_at.distance_to(second_hand_at) * 0.54
+		second_elbow_at = _bend(second_shoulder_at, second_hand_at, half, half, Vector3(0.7, 0, 0.6))
+	else:
+		second_elbow_at = second_shoulder_at + Vector3(0.5, -0.8, 0.1).normalized() * m.arm * 0.42
+		second_hand_at = second_elbow_at + Vector3(-0.1, -0.12, 1).normalized() * m.arm * 0.46
+	_add_pair("arm2", "spine", second_shoulder_at, false)
+	_add_pair("fore2", "arm2", second_elbow_at, true)
+	_add_pair("hand2", "fore2", second_hand_at, true)
+	_muscle(from + Vector3(m.chest * 0.4, 0, 0), second_shoulder_at, m.chest * 0.42, girth * 1.3, "spine", 0.12)
+	_muscle(second_shoulder_at, second_elbow_at, girth * 1.25, girth * 0.95, "arm2L", 0.07)
+	_muscle(second_elbow_at, second_hand_at, girth * 1.02, girth * 0.74, "fore2L", 0.06)
+	_muscle(second_hand_at, second_hand_at + hand_forward * girth * 0.6, girth * 0.85, girth * 0.72, "hand2L", 0.05)
+
+
+## The main head's muscles again on a neck of their own. Only this side is
+## described, so each muscle is added both ways round the new head's middle.
+func _build_side_heads(chest: Vector3) -> void:
+	var size: float = 0.86
+	var out: float = m.chest * 0.55 + head_size * (0.72 if part("head") == "hammer" else 0.52)
+	var at: Vector3 = head_at + Vector3(out, -0.34 * head_size - 0.1, 0.1)
+	side_head = {"at": at, "size": size}
+	var root: Vector3 = chest + Vector3(m.chest * 0.62, m.chest * 0.3, m.chest * 0.2)
+	_add_pair("neck2", "chest", root, false)
+	_add_pair("head2", "neck2", at, true)
+	_add_pair("jaw2", "head2", at + (bones[bone("jaw")].at - head_at) * size, true)
+	for i in range(muscles.size()):
+		var from: Dictionary = muscles[i]
+		if from.bone != bone("head") and from.bone != bone("jaw"):
+			continue
+		for way: float in [1.0, -1.0]:
+			var copy: Dictionary = from.duplicate()
+			var flip := Vector3(way, 1, 1)
+			# Width is measured from the middle of the body, so none here.
+			copy.wide = 1.0
+			copy.a = at + (from.a - head_at) * flip * size
+			copy.b = at + (from.b - head_at) * flip * size
+			copy.ra *= size
+			copy.rb *= size
+			copy.bone = bone("head2L" if from.bone == bone("head") else "jaw2L")
+			muscles.append(copy)
+	_muscle(root, at - head_forward * 0.08 * head_size, m.chest * 0.42, 0.21 * head_size, "neck2L", 0.14, 1.0, Vector3(0, -0.5, 0.86))
 
 
 func _build_legs(pelvis: Vector3, pitch: float) -> void:
@@ -260,7 +343,7 @@ func head_point(x: float, y: float, z: float) -> Vector3:
 func _build_head() -> void:
 	var h: float = head_size
 	_muscle(head_point(0, 0.02, -0.05), head_point(0, 0.03, 0.1), 0.27 * h, 0.25 * h, "head", 0.08, 1.05)
-	match genome.part("head"):
+	match part("head"):
 		"saurian":
 			_muscle(head_point(0, 0.01, 0.12), head_point(0, -0.03, 0.56), 0.2 * h, 0.115 * h, "head", 0.06, 1.15)
 			_muscle(head_point(0.07, 0.04, 0.54), head_point(0.07, 0.03, 0.58), 0.05 * h, 0.05 * h, "head", 0.03)
@@ -278,7 +361,7 @@ func _build_head() -> void:
 			_muscle(head_point(0, 0.05, 0.12), head_point(0.5, 0.09, 0.1), 0.17 * h, 0.115 * h, "head", 0.07)
 			_muscle(head_point(0, 0.0, 0.1), head_point(0, -0.01, 0.36), 0.2 * h, 0.13 * h, "head", 0.06, 1.2)
 			_jaw(0.0, 0.34, 0.11, 0.08, 1.2)
-	if genome.part("head") != "hammer":
+	if part("head") != "hammer":
 		_muscle(head_point(0.1, 0.2, 0.06), head_point(0.17, 0.15, 0.24), 0.07 * h, 0.055 * h, "head", 0.05)
 
 

@@ -21,6 +21,7 @@ var _field: PackedFloat32Array = []
 var _blocks: Array[Dictionary] = []
 var _hand: int
 var _foot: int
+var _hand2: int = -1
 
 
 func _init(body_plan: RefCounted, cell_size: float) -> void:
@@ -28,6 +29,7 @@ func _init(body_plan: RefCounted, cell_size: float) -> void:
 	cell = cell_size
 	_hand = plan.bone("handL")
 	_foot = plan.bone("footL")
+	_hand2 = plan.bone_index.get("hand2L", -1)
 
 
 ## The arrays of one ArrayMesh surface.
@@ -234,7 +236,7 @@ func _dress(point: Vector3, normal: Vector3, block: Dictionary, belly: PackedVec
 		shell += weight * muscle.shell
 		if muscle.belly != Vector3.ZERO:
 			soft += weight * smoothstep(0.25, 0.6, normal.dot(muscle.belly))
-		if muscle.bone == _hand or muscle.bone == _foot:
+		if muscle.bone == _hand or muscle.bone == _foot or muscle.bone == _hand2:
 			tip += weight
 	var order: Array = by_bone.keys()
 	order.sort_custom(func(a: int, b: int) -> bool: return by_bone[a] > by_bone[b])

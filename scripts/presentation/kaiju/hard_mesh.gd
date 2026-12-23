@@ -122,6 +122,22 @@ func ball(at: Vector3, radius: Vector3, colour: Color, bone: int, pair: bool) ->
 				indices.append_array([a, b, a + 12, b, b + 12, a + 12])
 
 
+## Adds everything on the bones in `onto` (bone -> [left bone, right bone])
+## again, moved from around `from` to around `to`, on both sides.
+func repeat(onto: Dictionary, from: Vector3, to: Vector3, size: float, first: int = 0, last: int = -1) -> void:
+	var end: int = points.size() if last < 0 else last
+	var faces: int = indices.size()
+	for side in range(2):
+		var flip := Vector3(-1 if side == 1 else 1, 1, 1)
+		var moved: Dictionary = {}
+		for i in range(first, end):
+			if onto.has(bones[i * 4]):
+				moved[i] = _vertex((to + (points[i] - from) * size) * flip, normals[i] * flip, colours[i], onto[bones[i * 4]][side])
+		for i in range(0, faces, 3):
+			if moved.has(indices[i]) and moved.has(indices[i + 1]) and moved.has(indices[i + 2]):
+				indices.append_array([moved[indices[i]], moved[indices[i + 1]], moved[indices[i + 2]]])
+
+
 func arrays() -> Array:
 	var out: Array = []
 	out.resize(Mesh.ARRAY_MAX)

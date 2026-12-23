@@ -14,11 +14,11 @@ const SMALL: int = 20
 
 var main: Node
 var stage: LabStage
-## "one", "crowd", "futures" or "family"
+## "one", "crowd", "forms", "finals", "elements" or "family"
 var mode: String = "one"
 var crowd: Array = []
-## The current kaiju as four adults, each raised in one stat.
-var futures: Array = []
+## The current kaiju as it could be: other forms, or fed other elements.
+var visions: Array = []
 var buttons: Dictionary = {}
 var _genes: VBoxContainer
 var _raise: VBoxContainer
@@ -29,8 +29,8 @@ var _notice: Label
 var _pair: Label
 var _title: Label
 var _subtitle: Label
-var _calling: Label
-var _evolve: CheckButton
+var _evolve: VBoxContainer
+var _feed: OptionButton
 var _sliders: Dictionary = {}
 var _dragging: bool = false
 var _moved: float = 0.0
@@ -79,7 +79,7 @@ func _build_genes() -> void:
 func _build_raise() -> void:
 	_right = Style.ui.panel(0.84, 22)
 	_right.custom_minimum_size.x = 380
-	_right.position = Vector2(1920 - 40 - 380, 150)
+	_right.position = Vector2(1920 - 40 - 380, 40)
 	add_child(_right)
 	_raise = Style.ui.vbox(4)
 	_right.add_child(_raise)
@@ -87,11 +87,14 @@ func _build_raise() -> void:
 	_add_slider("growth", Text.label("lab_growth"))
 	for stat in Genes.STATS:
 		_add_slider(stat, Text.format("lab_train", {"stat": Genes.data().stats[stat]}))
-	_evolve = Style.ui.toggle(Text.label("lab_evolve"), _on_evolve)
+	_raise.add_child(Style.ui.label(Text.label("lab_feed"), SMALL))
+	_feed = OptionButton.new()
+	_feed.custom_minimum_size.y = 46
+	_feed.item_selected.connect(_on_feed)
+	_raise.add_child(_feed)
+	_raise.add_child(Style.ui.label(Text.label("lab_evolve_title"), 28, Style.palette.accent))
+	_evolve = Style.ui.vbox(6)
 	_raise.add_child(_evolve)
-	_calling = Style.ui.wrapped("", SMALL, Style.palette.muted)
-	_calling.custom_minimum_size = Vector2(330, 84)
-	_raise.add_child(_calling)
 	var acts: HBoxContainer = Style.ui.hbox(8)
 	_raise.add_child(acts)
 	for act: Array in [["roar", func() -> void: stage.views[0].roar()], ["attack", func() -> void: stage.views[0].attack()],
@@ -122,7 +125,9 @@ func _build_bar() -> void:
 	bar.add_child(row)
 	_add_button(row, "new", _new_kaiju)
 	_add_button(row, "crowd", _new_crowd)
-	_add_button(row, "futures", show_futures)
+	_add_button(row, "forms", show_forms)
+	_add_button(row, "finals", show_finals)
+	_add_button(row, "elements", show_elements)
 	row.add_child(Style.ui.spacer())
 	_pair = Style.ui.label("", SMALL, Style.palette.muted)
 	_pair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -171,17 +176,27 @@ func _new_crowd() -> void:
 	_save()
 
 
-func show_futures() -> void:
-	futures.clear()
-	for stat in Genes.STATS:
+func show_forms() -> void:
+	var kaiju: RefCounted = main.run.current
+	_envision("forms", kaiju.next_forms().map(func(id: String) -> RefCounted: return kaiju.imagined(id)))
+
+
+func show_finals() -> void:
+	var ends: Array = Genes.data().forms.keys().filter(func(id: String) -> bool: return Genes.forms_after(id).is_empty())
+	_envision("finals", ends.map(func(id: String) -> RefCounted: return main.run.current.imagined(id)))
+
+
+func show_elements() -> void:
+	_envision("elements", Genes.data().elements.keys().map(func(id: String) -> RefCounted:
 		var one: RefCounted = main.run.current.from_snapshot(main.run.current.snapshot())
-		one.growth = 1.0
-		for other in Genes.STATS:
-			one.raised[other] = 1.0 if other == stat else 0.0
-		one.evolved = true
-		futures.append(one)
-	mode = "futures"
-	stage.present(futures, 4, 0.05)
+		one.fed = id
+		return one))
+
+
+func _envision(view: String, kaiju: Array) -> void:
+	visions = kaiju
+	mode = view
+	stage.present(visions, 4, 0.05 if kaiju.size() <= 4 else 0.06)
 	_refresh()
 
 
@@ -212,8 +227,8 @@ func _shown() -> Array:
 	match mode:
 		"crowd":
 			return crowd
-		"futures":
-			return futures
+		"forms", "finals", "elements":
+			return visions
 		"family":
 			var run: RefCounted = main.run
 			return [run.parent_a, run.current, run.parent_b] if _has_child() else [run.parent_a, run.parent_b]
@@ -228,12 +243,13 @@ func _refresh() -> void:
 	var alone: bool = mode == "one"
 	_left.visible = alone
 	_right.visible = alone
-	_title.text = kaiju.title() if alone else Text.label("lab_%s_title" % mode)
+	_title.text = kaiju.genome.name if alone else Text.label("lab_%s_title" % mode)
 	_subtitle.text = Text.format("lab_subtitle", {"generation": kaiju.genome.generation,
-		"element": Genes.element(kaiju.genome.element[0]).name, "frame": kaiju.genome.frame_name()}) if alone else Text.label("lab_%s_hint" % mode)
+		"species": kaiju.species()}) if alone else Text.label("lab_%s_hint" % mode)
 	_pair.text = Text.format("lab_pair", {"a": run.parent_a.genome.name, "b": run.parent_b.genome.name})
 	buttons.parent_a.disabled = not alone or run.current == run.parent_a or run.current == run.parent_b
 	buttons.parent_b.disabled = buttons.parent_a.disabled
+	buttons.forms.disabled = kaiju.next_forms().is_empty()
 	buttons.breed.disabled = run.parent_a == run.parent_b
 	for label in _names:
 		label.queue_free()
@@ -243,7 +259,7 @@ func _refresh() -> void:
 		_fill_raise(kaiju)
 	else:
 		for one: RefCounted in _shown():
-			var label: Label = Style.ui.label(one.title(), 24)
+			var label: Label = Style.ui.label(one.species() if mode in ["forms", "finals", "elements"] else one.genome.name, 24)
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			label.size = Vector2(300, 34)
 			label.add_theme_constant_override("outline_size", 10)
@@ -300,19 +316,39 @@ func _fill_raise(kaiju: RefCounted) -> void:
 	_sliders.growth.set_value_no_signal(kaiju.growth * 100.0)
 	for stat in Genes.STATS:
 		_sliders[stat].set_value_no_signal(kaiju.raised[stat] * 100.0)
-	_refresh_calling(kaiju)
+	_feed.clear()
+	_feed.add_item(Text.format("lab_feed_none", {"element": Genes.element(kaiju.genome.element[0]).name}))
+	for id: String in Genes.data().elements:
+		_feed.add_item(Genes.element(id).name)
+	_feed.select(Genes.data().elements.keys().find(kaiju.fed) + 1)
+	_refresh_evolve(kaiju)
 
 
-func _refresh_calling(kaiju: RefCounted) -> void:
-	_title.text = kaiju.title()
-	_evolve.disabled = not kaiju.can_evolve()
-	_evolve.set_pressed_no_signal(kaiju.form() != "")
-	if kaiju.growth < 1.0:
-		_calling.text = Text.label("lab_calling_young")
-	elif kaiju.calling() == "":
-		_calling.text = Text.label("lab_calling_none")
-	else:
-		_calling.text = Text.format("lab_calling", {"form": Genes.data().forms[kaiju.calling()], "stat": Genes.data().stats[kaiju.calling()]})
+## One button per form it could take next, saying what is still missing.
+func _refresh_evolve(kaiju: RefCounted) -> void:
+	for child in _evolve.get_children():
+		_evolve.remove_child(child)
+		child.queue_free()
+	var next: Array[String] = kaiju.next_forms()
+	for id in next:
+		var missing: Array[String] = kaiju.missing(id)
+		var needs: String = ", ".join(missing.map(func(stat: String) -> String: return Genes.data().stats[stat]))
+		var label: String = Text.format("lab_evolve_into", {"form": Genes.form(id).name}) if missing.is_empty() \
+			else Text.format("lab_needs", {"form": Genes.form(id).name, "needs": needs})
+		var button: Button = Style.ui.button(label, _on_evolve.bind(id), missing.is_empty(), SMALL)
+		button.custom_minimum_size.y = 42
+		button.disabled = not kaiju.can_evolve(id)
+		button.name = id
+		_evolve.add_child(button)
+	if next.is_empty():
+		_evolve.add_child(Style.ui.label(Text.label("lab_final"), SMALL, Style.palette.muted))
+	elif kaiju.growth < 1.0:
+		_evolve.add_child(Style.ui.label(Text.label("lab_young"), SMALL, Style.palette.muted))
+	if kaiju.form() != "":
+		var undo: Button = Style.ui.button(Text.label("lab_devolve"), _on_devolve, false, SMALL)
+		undo.custom_minimum_size.y = 42
+		_evolve.add_child(undo)
+	_right.reset_size()
 
 
 func _on_slider(value: float, key: String) -> void:
@@ -321,20 +357,31 @@ func _on_slider(value: float, key: String) -> void:
 		kaiju.growth = value
 	else:
 		kaiju.raised[key] = value
-	if not kaiju.can_evolve():
-		kaiju.evolved = false
-	_refresh_calling(kaiju)
+	_refresh_evolve(kaiju)
 	stage.views[0].show_kaiju(kaiju, KaijuView.QUICK)
 	_settle = 0.35
 
 
-func _on_evolve(on: bool) -> void:
-	var kaiju: RefCounted = main.run.current
-	kaiju.evolved = on
-	_refresh_calling(kaiju)
-	stage.views[0].show_kaiju(kaiju)
-	if on:
+func _on_evolve(id: String) -> void:
+	if main.run.current.evolve(id):
+		_reshape()
 		stage.views[0].sculpted.connect(stage.views[0].roar, CONNECT_ONE_SHOT)
+
+
+func _on_devolve() -> void:
+	main.run.current.forms.pop_back()
+	_reshape()
+
+
+func _on_feed(index: int) -> void:
+	main.run.current.fed = "" if index == 0 else Genes.data().elements.keys()[index - 1]
+	_reshape()
+
+
+func _reshape() -> void:
+	# Rebuilt after the pressed button has finished its own signal.
+	_refresh.call_deferred()
+	stage.views[0].show_kaiju(main.run.current)
 	_save()
 
 

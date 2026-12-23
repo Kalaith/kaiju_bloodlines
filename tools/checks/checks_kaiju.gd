@@ -48,11 +48,48 @@ func check_bodies_sculpt():
 			genome.slots[slot][0] = pool[i % pool.size()]
 		var kaiju: RefCounted = Kaiju.make(genome, 0.0 if i % 2 == 0 else 1.0)
 		kaiju.raised[Genes.STATS[i % 4]] = 1.0
-		kaiju.evolved = true
 		var body: Dictionary = KaijuView.sculpt(kaiju, 0.11)
 		_check("body %d sculpts" % i, body.has("skin") and body.has("hard"))
 		if body.has("skin"):
 			_check_skin(body, "body %d" % i)
+	return verdict()
+
+
+## Every form of the tree, and every element, on real bodies.
+func check_forms_sculpt():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 33
+	var heads: Array = Genes.parts("head")
+	var elements: Array = Genes.data().elements.keys()
+	var i: int = 0
+	for id: String in Genes.data().forms:
+		var genome: RefCounted = Genome.wild(rng)
+		genome.slots.head[0] = heads[i % heads.size()]
+		var kaiju: RefCounted = Kaiju.make(genome).imagined(id)
+		kaiju.fed = elements[i % elements.size()]
+		_check(id + " survives a save", Kaiju.problems(kaiju.snapshot()).is_empty())
+		var body: Dictionary = KaijuView.sculpt(kaiju, 0.11)
+		_check(id + " sculpts", body.has("skin") and body.has("hard"))
+		if body.has("skin"):
+			_check_skin(body, id)
+		i += 1
+	return verdict()
+
+
+func check_evolving_needs_training():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var kaiju: RefCounted = Kaiju.make(Genome.wild(rng))
+	_check("untrained cannot evolve", not kaiju.evolve("ravager"))
+	kaiju.raised.power = 1.0
+	_check("cannot skip a form", not kaiju.evolve("asura"))
+	_check("trained can evolve", kaiju.evolve("ravager"))
+	_check("the next form needs more", kaiju.missing("asura") == ["reflex"])
+	kaiju.raised.reflex = 1.0
+	kaiju.growth = 0.5
+	_check("the young cannot evolve", not kaiju.evolve("asura"))
+	kaiju.growth = 1.0
+	_check("then it can", kaiju.evolve("asura") and kaiju.next_forms().is_empty())
 	return verdict()
 
 
