@@ -1,6 +1,6 @@
 extends PanelContainer
-## The small card beside the chosen kaiju: what it is like, and evolving,
-## feeding and breeding it. Where it goes is decided by dragging it. It asks the play screen to act and registers its buttons there.
+## The small card beside the chosen kaiju: what it is like, and feeding
+## and breeding it. Where it goes is decided by dragging it. It asks the play screen to act and registers its buttons there.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -37,7 +37,6 @@ func fill(kaiju: RefCounted) -> void:
 		_fill_heading(kaiju)
 		_fill_about(kaiju)
 		_fill_today(kaiju)
-		_fill_evolve(kaiju)
 		_fill_feed(kaiju)
 		_fill_actions(kaiju)
 	reset_size()
@@ -108,22 +107,6 @@ func _fill_today(kaiju: RefCounted) -> void:
 		var together: Dictionary = screen.main.run.company(kaiju, kaiju.job)
 		if together.kind != "":
 			_note(Text.format("company_" + together.kind, {"name": together.partner.genome.name}), Style.palette.good)
-
-
-## A button for each form it can take now, and a line on what the rest need.
-func _fill_evolve(kaiju: RefCounted) -> void:
-	var needs: Array[String] = []
-	for id in kaiju.next_forms():
-		if kaiju.can_evolve(id):
-			_add("evolve_" + id, Text.format("play_evolve", {"form": Genes.form(id).name}), screen._on_evolve.bind(id), true)
-			continue
-		var short: Array = kaiju.missing(id).map(func(stat: String) -> String:
-			return "%s %d" % [Genes.data().stats[stat], ceili(float(Genes.form(id).needs[stat]) * kaiju.ceiling(stat))])
-		if short.is_empty():
-			short.append(Text.label("play_grown_up"))
-		needs.append(Text.format("play_form_needs", {"form": Genes.form(id).name, "needs": ", ".join(short)}))
-	if not needs.is_empty():
-		_note(Text.format("play_evolves", {"forms": "; ".join(needs)}))
 
 
 func _fill_feed(kaiju: RefCounted) -> void:

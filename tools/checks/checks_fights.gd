@@ -135,8 +135,6 @@ func check_the_ladder_can_be_climbed():
 
 func _train(run: RefCounted, kaiju: RefCounted, wanted: String) -> void:
 	var first: String = Genes.form(wanted).after
-	run.evolve(kaiju, first)
-	run.evolve(kaiju, wanted)
 	var goal: String = first if kaiju.form() == "" else wanted
 	var missing: Array[String] = kaiju.missing(goal)
 	var job: String = missing[0] if not missing.is_empty() else Genes.STATS[run.day % 4]

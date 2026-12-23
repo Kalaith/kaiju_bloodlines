@@ -274,6 +274,7 @@ func next_day() -> void:
 	_rampage()
 	for kaiju in roster:
 		_grow_up(kaiju)
+		_perhaps_evolve(kaiju)
 	party.clear()
 	district = 0
 	day += 1
@@ -320,6 +321,16 @@ func _grow_up(kaiju: RefCounted) -> void:
 		kaiju.growth = minf(snappedf(kaiju.growth + Balance.number("growth_per_day"), 0.001), 1.0)
 		if kaiju.is_adult():
 			_tell("news_grown", {"name": kaiju.genome.name})
+
+
+## Nobody decides when a kaiju evolves: any night that its training is enough,
+## it may, into one of the forms open to it.
+func _perhaps_evolve(kaiju: RefCounted) -> void:
+	var open: Array[String] = kaiju.next_forms().filter(kaiju.can_evolve)
+	if open.is_empty() or rng.randf() >= Balance.number("evolve_chance"):
+		return
+	evolve(kaiju, open[rng.randi_range(0, open.size() - 1)])
+	news.push_front({"text": "news_evolved", "args": {"name": kaiju.genome.name, "species": kaiju.species()}, "id": kaiju.id})
 
 
 ## The party's day in the city: growth, essence and perhaps a follower.

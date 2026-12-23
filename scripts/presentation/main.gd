@@ -74,7 +74,7 @@ static func validate_data() -> Array[String]:
 	errors.append_array(Genes.problems())
 	errors.append_array(Battle.problems())
 	errors.append_array(Rampage.problems())
-	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "feed_cost", "form_bonus.needed", "pride"]:
+	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "feed_cost", "evolve_chance", "form_bonus.needed", "pride"]:
 		if not Balance.has(key):
 			errors.append("balance.json: %s is missing" % key)
 	return errors

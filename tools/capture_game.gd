@@ -18,11 +18,18 @@ func tour() -> void:
 		failed = true
 	await choose(1)
 	for i in range(40):
-		if play.buttons.has("evolve_ravager"):
+		if main.run.current().can_evolve("ravager"):
 			break
 		await press("next")
 	await sculpted("game_grown")
-	await press("evolve_ravager")
+	# A night with luck on its side.
+	var luck: int = 1
+	main.run.rng.seed = luck
+	while main.run.rng.randf() >= 0.05:
+		luck += 1
+		main.run.rng.seed = luck
+	main.run.rng.seed = luck
+	await press("next")
 	if main.run.current().form() != "ravager":
 		push_error("It did not evolve")
 		failed = true

@@ -180,6 +180,8 @@ func _float_gains() -> void:
 			_floats.add(stage.head_point(one.id), "+%d" % one.args.gain, Style.palette.good)
 		elif one.text == "news_exhausted":
 			_floats.add(stage.head_point(one.id), Text.label("float_rested"), Style.palette.warn)
+		elif one.text == "news_evolved":
+			_roar_when_ready(one.id)
 
 
 func _show_paddock() -> void:
@@ -209,8 +211,6 @@ func _show_paddock() -> void:
 func _state(kaiju: RefCounted) -> String:
 	if kaiju.id == 0:
 		return Text.label("play_wild")
-	if kaiju.next_forms().any(kaiju.can_evolve):
-		return Text.label("play_can_evolve")
 	if kaiju.id in main.run.party:
 		return ""
 	if kaiju.is_idle():
@@ -421,20 +421,14 @@ func _after(focus: String) -> void:
 
 func _on_feed(element: String) -> void:
 	if main.run.feed(main.run.current(), element):
-		_roar_when_ready()
+		_roar_when_ready(main.run.selected)
 	_done("feed_" + element)
 
 
-func _roar_when_ready() -> void:
-	var view: Node3D = stage.view_of(main.run.selected)
+func _roar_when_ready(id: int) -> void:
+	var view: Node3D = stage.view_of(id)
 	if not view.sculpted.is_connected(view.roar):
 		view.sculpted.connect(view.roar, CONNECT_ONE_SHOT)
-
-
-func _on_evolve(form: String) -> void:
-	if main.run.evolve(main.run.current(), form):
-		_roar_when_ready()
-	_done("next")
 
 
 func _on_select(id: int) -> void:

@@ -83,7 +83,6 @@
 		"play_hide_genes": "Back",
 		"play_today": "Day {day}",
 		"play_will_rest": "Too tired for that, so it will rest today.",
-		"play_can_evolve": "Can evolve!",
 		"play_eggs": "Eggs: {count}, next in {days}d",
 		"play_next_day": "Next day",
 		"play_idle": "{count} idle",
@@ -151,10 +150,6 @@
 		"play_card": "Kaiju",
 		"play_hide_card": "Close",
 		"play_stores": "Essence: {list}",
-		"play_evolve": "Evolve into {form}",
-		"play_evolves": "Can become {forms}.",
-		"play_form_needs": "{form} ({needs})",
-		"play_grown_up": "once grown",
 		"play_feed_element": "Feed {cost} {element}",
 		"ground_full": "full",
 		"ground_tired": "too tired today",
@@ -181,6 +176,7 @@
 		"rampage_loot": "Brought home {amount} {element} essence.",
 		"rampage_done": "Good",
 		"place_rest": "Bed",
-		"promise_rest": "Rest, -{tired}% tired"
+		"promise_rest": "Rest, -{tired}% tired",
+		"news_evolved": "{name} has evolved! It is now a {species}."
 	}
 }

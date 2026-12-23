@@ -57,6 +57,9 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   stat and dislikes another.
 - A form holds only so much training. At that peak, new training replaces old,
   so a plan can always change. Evolving makes room for more.
+- Evolving is not the player's to press, and the game never says what it takes.
+  Each night a grown kaiju trained enough for a form has a 5% chance
+  (`evolve_chance`) to take it, or one of them at random if several are open.
 - Three essence of one element feed it to a kaiju. Rampages and
   won fights bring essence home.
 - Two rested adults lay an egg that hatches in three days. Parent and child

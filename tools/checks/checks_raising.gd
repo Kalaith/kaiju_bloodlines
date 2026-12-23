@@ -6,19 +6,19 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 
 
-## Trains what the wanted form still needs, resting when worn out. Returns
-## the day it got there, or -1.
-func _raise(run: RefCounted, kaiju: RefCounted, wanted: String, limit: int = 120) -> int:
+## Trains what the wanted form still needs, resting when worn out, and waits
+## for it to evolve by itself. Returns the day it got there, or -1.
+func _raise(run: RefCounted, kaiju: RefCounted, wanted: String, limit: int = 400) -> int:
 	var path: Array[String] = []
 	var step: String = wanted
 	while step != "":
 		path.push_front(step)
 		step = Genes.form(step).after
 	for i in range(limit):
-		for id in path:
-			run.evolve(kaiju, id)
 		if kaiju.form() == wanted:
 			return run.day
+		if kaiju.forms.size() >= path.size() or kaiju.forms != path.slice(0, kaiju.forms.size()):
+			return -1
 		var goal: String = path[kaiju.forms.size()]
 		var missing: Array[String] = kaiju.missing(goal)
 		run.set_job(kaiju, missing[0] if not missing.is_empty() else "rest")
@@ -30,15 +30,39 @@ func _raise(run: RefCounted, kaiju: RefCounted, wanted: String, limit: int = 120
 
 func check_every_final_form_can_be_raised():
 	var days: Array[String] = []
+	var total: int = 0
 	for id: String in Genes.data().forms:
 		if not Genes.forms_after(id).is_empty():
 			continue
-		for seed_value in range(3):
-			var run: RefCounted = Run.new_game(seed_value + 40)
+		for i in range(6):
+			# Its own seed every time: luck decides the days.
+			var seed_value: int = 40 + days.size()
+			var run: RefCounted = Run.new_game(seed_value)
 			var day: int = _raise(run, run.roster[0], id)
-			_check("%s from seed %d" % [id, seed_value + 40], day > 8 and day < 60, "day %d" % day)
+			_check("%s from seed %d" % [id, seed_value], day > 8, "day %d" % day)
+			total += day
 			days.append("%s %d" % [id, day])
-	print("    days to a final form: " + ", ".join(days))
+	print("    days to a final form: %s; %.0f on average" % [", ".join(days), float(total) / days.size()])
+	return verdict()
+
+
+func check_evolving_is_up_to_chance():
+	var run: RefCounted = Run.new_game(21)
+	var first: RefCounted = run.roster[0]
+	first.growth = 1.0
+	first.raised.power = float(Genes.form("ravager").needs.power) - 0.05
+	for i in range(999):
+		run._join(first.from_snapshot(first.snapshot()))
+	run.next_day()
+	var evolved: Callable = func(kaiju: RefCounted) -> bool: return kaiju.form() == "ravager"
+	_check("nobody evolves short of training", not run.roster.any(evolved))
+	for kaiju: RefCounted in run.roster:
+		if kaiju.is_adult():
+			kaiju.raised.power += 0.06
+	run.next_day()
+	var count: int = run.roster.filter(evolved).size()
+	_check("about one in twenty does each night", count > 25 and count < 80, "%d of 1000" % count)
+	_check("and it is news", run.news.filter(func(one: Dictionary) -> bool: return one.text == "news_evolved").size() == count)
 	return verdict()
 
 
@@ -117,6 +141,8 @@ func check_rampages_only_fill_free_room():
 	var run: RefCounted = Run.new_game(12)
 	var kaiju: RefCounted = run.roster[0]
 	kaiju.growth = 1.0
+	# A final form, so that evolving never makes new room.
+	kaiju.forms.assign(["bastion", "fortress"])
 	kaiju.raised.guard = 0.7
 	var lowered: bool = false
 	for i in range(40):
@@ -127,7 +153,6 @@ func check_rampages_only_fill_free_room():
 		lowered = lowered or Genes.STATS.any(func(stat: String) -> bool: return kaiju.raised[stat] < before[stat])
 	_check("nothing is ever lost", not lowered)
 	_check("it fills up and no further", kaiju.has_peaked() and kaiju.training() <= kaiju.capacity() + 0.001, str(kaiju.raised))
-	_check("it can still be trained for a form", _raise(run, kaiju, "strider") > 0)
 	return verdict()
 
 
