@@ -51,6 +51,24 @@ static func try_out(kaiju: RefCounted, stat: String) -> String:
 	return "dislikes" if stat == kaiju.dislikes() else ""
 
 
+## What it may pass on, as far as is known: slot -> {shown (ids: what it has now,
+## then what it was born with), hidden (ids), unknown (whether there may be more)}.
+static func passes_on(run: RefCounted, kaiju: RefCounted) -> Dictionary:
+	var found: Dictionary = {}
+	var heritage: RefCounted = kaiju.heritage()
+	for slot: String in Genes.SLOTS + Genes.RARE + ["element"]:
+		var genes: Array = heritage.element if slot == "element" else heritage.slots[slot]
+		var known: bool = hidden_gene(run, kaiju, slot)
+		var row: Dictionary = {"shown": [], "hidden": [], "unknown": not known}
+		for i in range(genes.size()):
+			var last: bool = i == genes.size() - 1
+			if genes[i] in row.shown or (last and not known):
+				continue
+			row["hidden" if last else "shown"].append(genes[i])
+		found[slot] = row
+	return found
+
+
 ## A child shows what its parents carried unseen. Returns [{parent, slot, gene}]
 ## for what nobody knew. What is inside a child shows only once it is grown.
 static func read_child(run: RefCounted, child: RefCounted) -> Array[Dictionary]:

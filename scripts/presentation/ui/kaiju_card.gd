@@ -13,6 +13,7 @@ const Book = preload("res://scripts/rules/book.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
+const PairPlan = preload("res://scripts/presentation/ui/pair_plan.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
@@ -21,8 +22,10 @@ const SMALL: int = 20
 const WIDE: float = 372.0
 
 var screen: Control
-## "about", "genes", "essence", "mates", "leave", or "parents": choosing who breeds, from the bar
+## "about", "genes", "essence", "mates", "plan" (what two would pass on), "leave", or "parents": choosing who breeds, from the bar
 var page: String = "about"
+## Whom the chosen one would have a child with, on the page "plan".
+var mate: int = 0
 var _box: VBoxContainer
 
 
@@ -51,6 +54,10 @@ func fill(kaiju: RefCounted) -> void:
 		_add("essence", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "mates":
 		_fill_mates(kaiju)
+	elif page == "plan":
+		PairPlan.fill(_box, screen.main.run, kaiju, screen.main.run.anyone(mate))
+		_add("lay", Text.label("plan_lay"), screen._on_lay, true)
+		_add("cancel", Text.label("breed_cancel"), screen.cancel_breeding)
 	elif page == "leave":
 		_fill_leave(kaiju)
 	elif page == "parents":

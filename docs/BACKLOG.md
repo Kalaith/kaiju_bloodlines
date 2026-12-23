@@ -8,8 +8,6 @@ to tune in `data/`.
 
 ## Beyond that
 
-- **Planning a pair.** The breeding page shows what each parent may pass on,
-  including hidden genes already seen in the family, without giving odds.
 - **Named rivals.** Now and then a rival with its own look, a power the player
   has not seen, and a line about it. Shows what is possible without explaining.
 - **Kaiju with character.** Playing, sulking, sleeping against a parent. Makes

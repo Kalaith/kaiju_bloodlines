@@ -176,7 +176,7 @@ func show_paddock() -> void:
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, main.run.works.keys())
 	var colours: Dictionary = {}
 	for kaiju: RefCounted in here:
-		if card.visible and card.page in ["parents", "mates"] and kaiju.id != stage.selected:
+		if card.visible and card.page in ["parents", "mates", "plan"] and kaiju.id != stage.selected:
 			colours[kaiju.id] = Style.palette.good if _may_breed(kaiju) else Style.palette.muted
 		elif kaiju.id == stage.selected:
 			colours[kaiju.id] = Style.palette.accent
@@ -503,7 +503,10 @@ func _on_parent(kaiju: RefCounted) -> void:
 
 ## Back one step: to the first parent, to the card it was asked from, or out.
 func cancel_breeding() -> void:
-	if not _pairing:
+	if card.page == "plan":
+		card.page = "mates"
+		_done("cancel")
+	elif not _pairing:
 		show_page("about")
 	elif card.page == "mates":
 		card.page = "parents"
@@ -581,7 +584,7 @@ func _on_visitor(welcome: bool) -> void:
 ## closes whatever is open.
 func _click(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.anyone(stage.pick(at))
-	if card.visible and card.page in ["parents", "mates"]:
+	if card.visible and card.page in ["parents", "mates", "plan"]:
 		if kaiju != null and _may_breed(kaiju):
 			if card.page == "parents":
 				_on_parent(kaiju)
@@ -599,8 +602,15 @@ func _click(at: Vector2) -> void:
 		close_machines()
 
 
+## Shows what these two would pass on; the egg is laid from there.
 func _on_mate(other: RefCounted) -> void:
-	main.run.breed(main.run.current(), other)
+	card.mate = other.id
+	card.page = "plan"
+	_done("lay")
+
+
+func _on_lay() -> void:
+	main.run.breed(main.run.current(), main.run.anyone(card.mate))
 	card.page = "about"
 	if _pairing:
 		_pairing = false

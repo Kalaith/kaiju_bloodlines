@@ -29,9 +29,12 @@ func tour() -> void:
 	await press("breed")
 	await shot("meadow_mates")
 	await press("mate_3")
+	await press("lay")
 	if run.eggs.size() != 1:
 		push_error("No egg from the meadow")
 		failed = true
+	# The card may lie over the meadow.
+	await press("card")
 	await click(body_point(4), 1, 2)
 	await seconds(0.4)
 	if main.screens.current.name != "BookScreen":

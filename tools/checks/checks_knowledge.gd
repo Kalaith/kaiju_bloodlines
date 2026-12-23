@@ -69,3 +69,23 @@ func check_abilities_are_seen_in_fights():
 	_check("each once", run.seen.all(func(one: String) -> bool: return run.seen.count(one) == 1))
 	_check("it is remembered", Run.from_snapshot(run.snapshot()).seen == run.seen)
 	return verdict()
+
+
+## Planning a pair says everything that is known and nothing that is not.
+func check_planning_tells_only_what_is_known():
+	var secrets: int = 0
+	for seed_value in range(20):
+		var run: RefCounted = Run.new_game(seed_value + 700)
+		var kaiju: RefCounted = run.roster[0]
+		var before: Dictionary = Knowledge.passes_on(run, kaiju)
+		for slot: String in Genes.SLOTS + ["element"]:
+			var genes: Array = kaiju.genome.element if slot == "element" else kaiju.genome.slots[slot]
+			_check("%s keeps its secret" % slot, before[slot].hidden.is_empty() and before[slot].unknown and before[slot].shown == [genes[0]], str(before[slot]))
+			if genes[1] == genes[0]:
+				continue
+			secrets += 1
+			kaiju.known.append(Knowledge.GENE + slot)
+			var after: Dictionary = Knowledge.passes_on(run, kaiju)[slot]
+			_check("a child gave %s away" % slot, after.hidden == [genes[1]] and not after.unknown, str(after))
+	_check("there were secrets", secrets > 10, str(secrets))
+	return verdict()

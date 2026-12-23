@@ -55,6 +55,8 @@ func tour() -> void:
 	await sculpted("game_breed_pair")
 	await press("parent_2")
 	await press("mate_1")
+	await sculpted("game_breed_plan")
+	await press("lay")
 	if main.run.eggs.size() != 1 or play.card.visible:
 		push_error("Breeding from the bar laid no egg")
 		failed = true

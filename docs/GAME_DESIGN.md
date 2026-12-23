@@ -305,6 +305,9 @@ Rules in `knowledge.gd`.
   room for training in numbers rather than a word, the **essence meter** the exact
   blend, strength and hardening, and the **gene scanner** hidden genes. The
   **deep scanner** after it shows organs, even asleep.
+- **Planning a pair:** choosing a mate opens a page with what each parent may pass on:
+  what it has now, what it was born with, and what it carries where that is known. It
+  says where something is unknown, and never gives odds. The egg is laid from there.
 - What it takes to evolve is never for sale. The lab on the title screen shows
   everything.
 
