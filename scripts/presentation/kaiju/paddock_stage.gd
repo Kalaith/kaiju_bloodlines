@@ -212,7 +212,7 @@ func _aim(delta: float) -> void:
 		var tall: float = maxf(close.top * plan.scale, 0.8)
 		var span: float = (plan.head_at.z - plan.spine[-1].at.z) * plan.scale
 		target = close.position + Vector3(0, tall * 0.42, 0)
-		distance = maxf(span * 1.65, tall * 2.35) + 0.6
+		distance = maxf(span * 2.3, tall * 2.6) + 0.7
 	else:
 		var tall: float = 1.5
 		for view in views:
