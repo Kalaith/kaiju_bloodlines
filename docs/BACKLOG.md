@@ -4,9 +4,59 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** P1 to P4 (one kaiju earns fire breath, passes it on, and it
+**Suggested order:** F1 and F2 (small, and they give each day a purpose), P1 to P4 (one kaiju earns fire breath, passes it on, and it
 is seen in a fight), then G1 to G4, then the rest as it appeals. P1 to P3 only
 make sense together: a breath nobody can see is just a number.
+
+## Funding and lab upgrades
+
+**The idea.** The lab is funded by the people who rebuild the city, and they need
+something to rebuild. So rampages earn money, and money buys equipment that
+helps with raising.
+
+### F1. Rampages earn funding
+- Each kaiju sent on a rampage earns funding, paid with the next morning's report
+  and shown beside the essence. Only the city pays; fights and raids do not.
+- **Districts trade off.** Rampages already give growth and essence, so money on
+  top could make them better than training. Each district in `rampages.json` gets
+  its own pay: Glass Towers pays well and gives less growth, the Foundry pays
+  little and gives more. The offer shows the pay before anyone is sent.
+- An evolved kaiju earns somewhat more, by how many forms and realms it has. Never
+  by its strength, which has no limit and would make every price meaningless.
+- The report carries the joke: a thank-you from the rebuilders, with what was
+  flattened.
+- Changes the save, so raise `VERSION`.
+
+### F2. One upgrade for each training ground
+- Training on an upgraded ground tires a kaiju **half as much** (26 to 13), so it
+  can train about seven days in a row rather than three, or keep enough energy
+  for a rampage or a fight. Nothing about a kaiju's limits changes, so breeding
+  matters as much as before.
+- One each, the same effect for all four:
+
+| Ground | Upgrade |
+|---|---|
+| Power | Hydraulic press |
+| Guard | Impact cannon |
+| Reflex | Laser grid |
+| Endurance | Pressure tank |
+
+- By the present rules that means about 40% fewer rest days, and a first form's
+  training in about 7 days rather than 9. Over a long time it is only about 8%
+  more training, because more of it is done tired. So its real worth is the
+  energy left over, for rampages and fights. A smaller cut would barely be felt.
+- The extra tiredness of sparring stays as it is, so sparring keeps its price.
+- Bought by clicking the ground, which says what it does and costs. The machine
+  then stands there, homely rather than clinical: a bit battered, hand-painted.
+- Aim for the first after three or four outings and all four by about day 20 to
+  25, so which comes first is a choice that leans the paddock to certain forms.
+- *Done when* a check shows the longer training runs, and a simulated player
+  reaches those days.
+
+### F3. More to buy, later
+- Second tiers that each do something different, such as room for a third kaiju
+  or better teaching. Then a softer bed, a warmer nest, paddock places and
+  defences for the watch. Nothing has a last level, so tiers live in `data/`.
 
 ## Powers and elemental evolutions
 
@@ -123,6 +173,8 @@ in the game; the world around them lets them down.
 - *Compare:* `realms_side_by_side.png` before and after.
 
 ### G2. Paddock ground
+- It stays a homely paddock: wooden fence, dog bed and bone, with lab machines
+  standing among them (F2).
 - The training grounds are flat, single-colour shapes. Give them surfaces: grass
   with tufts, packed dirt and rubble, track, bubbling mud, trampled edges.
 - Footprints and dust where heavy kaiju walk.
