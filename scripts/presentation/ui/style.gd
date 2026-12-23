@@ -8,6 +8,7 @@ extends RefCounted
 ## window (`canvas_items`, aspect `keep`), with bars where the window is not
 ## 16:9, so every screen is laid out and captured at that one size.
 const Palette = preload("res://addons/hatchery/ui/palette.gd")
+const Realm = preload("res://scripts/rules/realm.gd")
 const UiKit = preload("res://addons/hatchery/ui/ui_kit.gd")
 
 static var palette: Palette = _palette()
@@ -35,4 +36,26 @@ static func apply(_node: Node) -> void:
 
 ## A share as words: 0.04 is "4%".
 static func percent(share: float) -> String:
-	return "%d%%" % roundi(share * 100.0)
+	return short(share * 100.0) + "%"
+
+
+## A number that may be of any size, in few characters: 950, 12.3K, 4.5M, then
+## 1.2e15 and on.
+static func short(number: float) -> String:
+	if absf(number) < 10000.0:
+		return str(roundi(number))
+	for step: Array in [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]]:
+		if number >= step[0] and number < 1e15:
+			return "%.1f%s" % [number / step[0], step[1]]
+	var power: int = floori(log(number) / log(10.0))
+	return "%.1fe%d" % [number / pow(10.0, power), power]
+
+
+## Its gifts by name, each once: "Fury x2, Dread".
+static func gifts(kaiju: RefCounted) -> String:
+	var names: Array[String] = []
+	for id: String in Realm.data().gifts:
+		var count: int = kaiju.gifts.count(id)
+		if count > 0:
+			names.append(Realm.data().gifts[id].name + ("" if count == 1 else " x%d" % count))
+	return ", ".join(names)

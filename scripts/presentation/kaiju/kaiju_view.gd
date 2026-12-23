@@ -67,7 +67,7 @@ func _start() -> void:
 	var kaiju: RefCounted = _waiting.kaiju
 	var cell: float = _waiting.cell
 	_waiting = {}
-	_key = str([kaiju.genome.snapshot(), kaiju.growth, kaiju.raised, kaiju.forms, kaiju.fed, cell])
+	_key = str([kaiju.genome.snapshot(), kaiju.growth, kaiju.raised, kaiju.forms, kaiju.fed, kaiju.realm, cell])
 	if _made.has(_key):
 		_result = _made[_key]
 		return
@@ -204,6 +204,11 @@ func _skin_material() -> ShaderMaterial:
 	material.set_shader_parameter("pattern", PATTERNS.find(plan.part("pattern")))
 	material.set_shader_parameter("seed", float(genome.seed_value % 97))
 	material.set_shader_parameter("fed", FED.find(plan.fed) + 1)
+	# Veins of light, brighter and of another colour in every realm.
+	var veins := Color(element.glow)
+	veins.h = fposmod(veins.h + 0.13 * (plan.realm - 1), 1.0)
+	material.set_shader_parameter("vein", veins)
+	material.set_shader_parameter("veins", 1.0 - pow(0.7, plan.realm))
 	var outline := ShaderMaterial.new()
 	outline.shader = OUTLINE
 	material.next_pass = outline

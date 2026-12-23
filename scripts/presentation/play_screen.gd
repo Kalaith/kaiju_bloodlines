@@ -192,7 +192,7 @@ func _fill_warning() -> void:
 		return
 	var team: Array[RefCounted] = main.run.raiders()
 	var who: Array = team.map(func(one: RefCounted) -> String:
-		return Text.format("fight_line", {"name": one.genome.name, "species": one.species(), "strength": one.strength()}))
+		return Text.format("fight_line", {"name": one.genome.name, "species": one.species(), "strength": Style.short(one.strength())}))
 	var days: int = main.run.raid_day - main.run.day
 	var text: String = Text.label("raid_tonight") if days == 0 else Text.format("raid_soon", {"days": days})
 	if main.run.raid_exile != 0:
@@ -225,7 +225,7 @@ func _float_gains() -> void:
 			_floats.add(stage.head_point(one.id), Text.label("float_rested"), Style.palette.warn)
 		elif one.text == "news_watched":
 			_floats.add(stage.head_point(one.id), Text.label("float_insight"), Style.palette.accent)
-		elif one.text == "news_evolved":
+		elif one.text in ["news_evolved", "news_realm"]:
 			_roar_when_ready(one.id)
 
 

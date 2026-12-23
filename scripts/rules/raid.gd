@@ -4,6 +4,7 @@ extends RefCounted
 ## seed and how many raids were beaten; an exile that is due leads them.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Realm = preload("res://scripts/rules/realm.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
 const PATH: String = "res://data/raids.json"
@@ -34,13 +35,17 @@ static func plan(run: RefCounted) -> void:
 			return
 
 
-## The wild makes it grown, evolved one step further and at least a match for
+## The wild makes it grown, evolved one step or realm further and at least a match for
 ## the raiders it leads.
 static func _hardened(kaiju: RefCounted, run: RefCounted) -> RefCounted:
 	var next: Array[String] = kaiju.next_forms()
 	var it: RefCounted = kaiju.from_snapshot(kaiju.snapshot())
 	if not next.is_empty():
 		it = it.imagined(next[run.rng.randi_range(0, next.size() - 1)])
+	else:
+		Rivals.reach(it, it.realm + 1, run.rng)
+	if it.next_forms().is_empty():
+		Rivals.reach(it, Realm.of_rank(level(run)), run.rng)
 	var how: Dictionary = Battle.data().rivals
 	var least: int = int(data().exile.potential) + roundi(float(how.potential_per_rank) * level(run))
 	for stat in Genes.STATS:

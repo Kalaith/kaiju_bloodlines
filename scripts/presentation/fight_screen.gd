@@ -160,7 +160,7 @@ func _choose(focus: String = "start") -> void:
 
 
 func _line(kaiju: RefCounted) -> String:
-	return Text.format("fight_line", {"name": kaiju.genome.name, "species": kaiju.species(), "strength": kaiju.strength()})
+	return Text.format("fight_line", {"name": kaiju.genome.name, "species": kaiju.species(), "strength": Style.short(kaiju.strength())})
 
 
 func _note(into: Container, text: String, colour: Variant = null) -> void:
@@ -220,6 +220,9 @@ func _fill_notes() -> void:
 			if form not in told:
 				told.append(form)
 				_note(_notes, Text.format("fight_ability", {"name": Genes.form(form).name, "text": Battle.data().traits[form].text}))
+	for kaiju: RefCounted in mine + theirs:
+		if not kaiju.gifts.is_empty():
+			_note(_notes, Text.format("fight_gifts", {"name": kaiju.genome.name, "gifts": Style.gifts(kaiju)}))
 	if told.is_empty():
 		_note(_notes, Text.label("fight_no_abilities"))
 	_right.reset_size()
@@ -234,7 +237,7 @@ func _fill_cards() -> void:
 	for kaiju: RefCounted in roster.slice(_page * PER_PAGE, (_page + 1) * PER_PAGE):
 		var chosen: bool = kaiju.id in team
 		var block: String = main.run.fight_block(kaiju)
-		var state: String = Text.label("fight_in") if chosen else (Text.label(block) if block != "" else Text.format("fight_strength", {"strength": kaiju.strength()}))
+		var state: String = Text.label("fight_in") if chosen else (Text.label(block) if block != "" else Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}))
 		var card: Button = Style.ui.button(Text.format("fight_card", {"name": kaiju.genome.name, "species": kaiju.species(), "state": state}), _on_card.bind(kaiju.id), chosen, 18)
 		card.custom_minimum_size = Vector2(196, 104)
 		card.clip_text = true
@@ -402,7 +405,7 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 		if not quiet:
 			stage.struck(one.by, one.to, one.get("edge", 0) > 0)
 			var colour: Color = [Style.palette.muted, Style.palette.text, Style.palette.accent][one.edge + 1]
-			_float(one.to, str(one.amount), colour)
+			_float(one.to, Style.short(one.amount), colour)
 	elif one.kind == "miss" and not quiet:
 		_float(one.to, Text.label("fight_miss"), Style.palette.muted)
 	elif one.kind == "down":

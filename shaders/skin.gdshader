@@ -9,6 +9,8 @@ uniform vec3 glow : source_color;
 uniform int pattern = 0; // 0 stripes, 1 spots, 2 plated, 3 bands
 uniform float seed = 0.0;
 uniform int fed = 0; // 1 fire, 2 water, 3 electric, 4 nature, 5 ice, 6 void, 7 poison
+uniform vec3 vein : source_color;
+uniform float veins = 0.0; // 0 none, 1 blazing
 varying vec3 rest;
 
 float hash(vec3 p) {
@@ -95,6 +97,14 @@ void fragment() {
 		float wart = smoothstep(0.34, 0.2, cells(p * 4.4 + 6.0).x);
 		colour = mix(colour, vec3(0.38, 0.62, 0.04), wart * (1.0 - soft) * 0.85);
 		gloss = 0.4;
+	}
+	if (veins > 0.0) {
+		vec3 bent = p * 1.9 + (noise(p * 3.0 + seed) - 0.5) * 0.9 + seed;
+		float crack = smoothstep(0.075, 0.0, cells(bent).y);
+		float halo = smoothstep(0.28, 0.0, cells(bent).y);
+		float beat = 0.75 + 0.25 * sin(TIME * 1.7 + p.z * 2.5);
+		colour = mix(colour, vein, crack * veins * 0.8);
+		lit += vein * (crack * 1.5 + halo * 0.3) * veins * beat;
 	}
 	vec2 plates = cells(p * 5.0);
 	vec3 horny = shell * mix(0.5, 1.12, smoothstep(0.02, 0.2, plates.y)) * mix(0.85, 1.1, blotch);

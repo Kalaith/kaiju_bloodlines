@@ -4,6 +4,7 @@ extends RefCounted
 ## described for x >= 0 only; the other side is its mirror. Measurements are
 ## those of an adult about 3 units tall; `scale` is how big it stands.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Realm = preload("res://scripts/rules/realm.gd")
 const SkinMesher = preload("res://scripts/presentation/kaiju/skin_mesher.gd")
 
 const TAIL_BONES: int = 5
@@ -22,6 +23,9 @@ var _flat: SkinMesher.Muscles
 var genome: RefCounted
 ## The form's data from genes.json, or empty before it evolves.
 var form: Dictionary = {}
+var realm: int = 0
+## What its realms changed (see `Realm.body`).
+var _beyond: Dictionary = {}
 var fed: String = ""
 var element: String = ""
 ## Extra heads: {at, size} beside the main one, mirrored to the other side.
@@ -60,6 +64,13 @@ static func of(kaiju: RefCounted) -> RefCounted:
 		it._forms.append(Genes.form(id))
 		it.form = Genes.form(id)
 		it._parts.merge(it.form.parts, true)
+	it.realm = kaiju.realm
+	it._beyond = Realm.body(kaiju.genome, kaiju.realm)
+	it._parts.merge(it._beyond.parts, true)
+	if it._beyond.arms2 or it._beyond.heads:
+		it.form = it.form.duplicate()
+		for limbs: String in ["arms2", "heads"]:
+			it.form[limbs] = it.form.get(limbs, false) or it._beyond[limbs]
 	for stat in Genes.STATS:
 		# Training shows as the body matures.
 		it.raised[stat] = clampf(kaiju.raised[stat], 0.0, 1.0) * lerpf(0.35, 1.0, it.growth)
@@ -83,6 +94,8 @@ func _measure() -> void:
 	for step: Dictionary in _forms:
 		for key: String in step.shape:
 			m[key] = float(step.shape[key]) if key == "plant" else lerpf(m[key], step.shape[key], 0.85)
+	for key: String in _beyond.stretch:
+		m[key] *= _beyond.stretch[key]
 	var g: float = growth
 	var power: float = raised.power
 	var guard: float = raised.guard
@@ -111,7 +124,7 @@ func _measure() -> void:
 	m.neck *= 1.0 + 0.12 * reflex
 	m.pitch *= 1.0 - 0.15 * reflex + 0.08 * power
 	var size: float = lerpf(0.3, 1.0, pow(g, 1.15)) * (1.0 + 0.12 * endurance)
-	scale = size * float(form.get("size", 1.0))
+	scale = size * float(form.get("size", 1.0)) * Realm.size(realm)
 
 
 func bone(bone_name: String) -> int:

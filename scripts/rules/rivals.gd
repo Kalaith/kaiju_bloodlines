@@ -5,6 +5,7 @@ extends RefCounted
 const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
+const Realm = preload("res://scripts/rules/realm.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 
 
@@ -30,7 +31,17 @@ static func _one(how: Dictionary, rank: int, rng: RandomNumberGenerator) -> RefC
 	for i in range(stage):
 		var next: Array[String] = Genes.forms_after(form)
 		form = next[rng.randi_range(0, next.size() - 1)]
-	return it if form == "" else it.imagined(form)
+	if form != "":
+		it = it.imagined(form)
+	reach(it, Realm.of_rank(rank), rng)
+	return it
+
+
+## Takes one up to a realm at least, with a gift for each on the way.
+static func reach(kaiju: RefCounted, realm: int, rng: RandomNumberGenerator) -> void:
+	while kaiju.realm < realm:
+		kaiju.realm += 1
+		kaiju.gifts.append(Realm.random_gift(rng))
 
 
 ## [at the first rank, more each rank, the most]

@@ -1,0 +1,25 @@
+{
+	"step": 1.25,
+	"insight": [12, 6],
+	"training_kept": 0.5,
+	"first_form": 0.02,
+	"first_realm": 0.05,
+	"size_most": 0.3,
+	"limb_chance": 0.2,
+	"stretch": [1.05, 1.16],
+	"stretch_most": 1.3,
+	"rivals": {"from": 9, "each": 3},
+	"gifts": {
+		"fury": {"name": "Fury", "text": "hits 12% harder below half health.", "rage": 1.12},
+		"hide": {"name": "Star hide", "text": "takes 5% less damage.", "taken": 0.95},
+		"quick": {"name": "Quick blood", "text": "strikes 5% more often.", "haste": 1.05},
+		"heart": {"name": "Second heart", "text": "has 9% more health.", "health": 1.09},
+		"echo": {"name": "Echo", "text": "has a 6% chance to strike twice.", "again": 0.06},
+		"piercing": {"name": "Piercing gaze", "text": "ignores 12% of an enemy's guard.", "pierce": 0.12},
+		"thorned": {"name": "Thorned soul", "text": "returns 7% of the damage it takes.", "thorns": 0.07},
+		"mist": {"name": "Mist step", "text": "dodges 4% more blows.", "dodge": 0.04},
+		"hunger": {"name": "Hunger", "text": "hits 13% harder once an enemy is below half health.", "finish": 1.13},
+		"weight": {"name": "Mountain weight", "text": "hits 6% harder.", "dealt": 1.06},
+		"dread": {"name": "Dread", "text": "makes every enemy in its fight hit 4% weaker.", "scare": 0.96}
+	}
+}

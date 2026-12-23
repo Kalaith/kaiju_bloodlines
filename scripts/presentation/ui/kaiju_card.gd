@@ -71,6 +71,7 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	row.add_child(title)
 	_add("following", ">", screen.step_choice.bind(1), false, row)
 	_note(Text.format("play_subtitle", {"species": kaiju.species(), "generation": kaiju.genome.generation, "age": kaiju.age}), Style.palette.text)
+	_note(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), Style.palette.accent)
 
 
 func _fill_about(kaiju: RefCounted) -> void:
@@ -83,8 +84,11 @@ func _fill_about(kaiju: RefCounted) -> void:
 	else:
 		_bar(Text.label("play_training"), kaiju.training(), kaiju.capacity(), "%d%%" % roundi(kaiju.training() / kaiju.capacity() * 100.0), Style.palette.accent)
 	_note(Text.format("play_likes", {"loves": Genes.data().stats[kaiju.loves()], "dislikes": Genes.data().stats[kaiju.dislikes()]}))
+	if not kaiju.gifts.is_empty():
+		_note(Text.format("play_gifts", {"gifts": Style.gifts(kaiju)}), Style.palette.good)
 	if kaiju.has_peaked():
-		_note(Text.label("play_peaked_final" if kaiju.next_forms().is_empty() else "play_peaked"), Style.palette.warn)
+		var final: bool = kaiju.is_at_the_edge()
+		_note(Text.label("play_edge" if kaiju.can_ascend() else ("play_held" if final else "play_peaked")), Style.palette.good if kaiju.can_ascend() else Style.palette.warn)
 	var names: Array = kaiju.parents.map(screen.main.run.name_of)
 	if names.size() == 2:
 		_note(Text.format("play_child_of", {"a": names[0], "b": names[1]}))

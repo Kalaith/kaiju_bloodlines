@@ -2,6 +2,7 @@ extends RefCounted
 ## One kaiju: its genome, how it has been raised so far, and its days.
 const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Realm = preload("res://scripts/rules/realm.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 
 ## What a kaiju can do every day: train a stat, stand watch or rest. A rampage is for one
@@ -28,6 +29,8 @@ var job: String = "rest"
 var insight: float = 0.0
 ## How far past its final form it has come. There is no last realm.
 var realm: int = 0
+## One from each realm; the same one again adds up.
+var gifts: Array[String] = []
 ## How many times as strong its bloodline made it.
 var blood: float = 1.0
 
@@ -73,9 +76,32 @@ func evolve(id: String) -> bool:
 	return true
 
 
-## The chance to evolve on a night when it could.
+## Whether anything but insight or luck stands between it and the next realm.
+func is_at_the_edge() -> bool:
+	return is_adult() and not forms.is_empty() and next_forms().is_empty() and has_peaked()
+
+
+func can_ascend() -> bool:
+	return is_at_the_edge() and insight >= Realm.needed(realm)
+
+
+## Into the next realm: stronger and changed, with much to train anew.
+func ascend(gift: String) -> bool:
+	if not can_ascend():
+		return false
+	realm += 1
+	gifts.append(gift)
+	insight = 0.0
+	for stat in Genes.STATS:
+		raised[stat] *= float(Realm.data().training_kept)
+	return true
+
+
+## The chance to evolve on a night when it could. Insight a breakthrough needs
+## anyway does not count towards it.
 func evolve_chance() -> float:
-	return minf(Balance.number("evolve_chance") + insight * Balance.number("insight_chance"), Balance.number("evolve_chance_most"))
+	var spare: float = insight - (Realm.needed(realm) if next_forms().is_empty() else 0.0)
+	return minf(Balance.number("evolve_chance") + maxf(spare, 0.0) * Balance.number("insight_chance"), Balance.number("evolve_chance_most"))
 
 
 ## A strong bloodline learns faster.
@@ -86,7 +112,7 @@ func learn(much: float) -> void:
 ## What it is now: "Poison Hydra", or "Ice Stalker" before it evolves.
 func species() -> String:
 	var body: String = genome.frame_name() if form() == "" else String(Genes.form(form()).name)
-	return "%s %s" % [Genes.element(element()).name, body]
+	return ("" if realm == 0 else "Realm %d " % realm) + "%s %s" % [Genes.element(element()).name, body]
 
 
 ## This kaiju as it would be in form `id`, trained just as that asks and
@@ -113,6 +139,7 @@ func heritage() -> RefCounted:
 	var parts: Dictionary = {}
 	for id in forms:
 		parts.merge(Genes.form(id).parts, true)
+	parts.merge(Realm.body(genome, realm).parts, true)
 	for slot: String in parts:
 		if parts[slot] != genome.part(slot):
 			it.slots[slot].push_front(parts[slot])
@@ -148,7 +175,7 @@ func stat_value(stat: String) -> int:
 
 ## What its health and damage are multiplied by, on top of its stats.
 func might() -> float:
-	return blood
+	return Realm.might(realm) * blood
 
 
 ## All its stats together, as a rough guide to how well it fights.
@@ -156,7 +183,7 @@ func strength() -> int:
 	var total: int = 0
 	for stat in Genes.STATS:
 		total += stat_value(stat)
-	return roundi(total * might())
+	return roundi(minf(total * might(), 9e18))
 
 
 ## How much training, over all stats, its present form can hold.
@@ -234,7 +261,7 @@ func raised_fully() -> float:
 func snapshot() -> Dictionary:
 	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "fed": fed,
 		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
-		"insight": insight, "realm": realm, "blood": blood}
+		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -251,6 +278,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	it.job = data.job
 	it.insight = float(data.insight)
 	it.realm = int(data.realm)
+	it.gifts.assign(data.gifts)
 	it.blood = float(data.blood)
 	return it
 
@@ -272,6 +300,8 @@ static func problems(data: Variant) -> Array[String]:
 	for key: String in ["id", "age", "fatigue", "insight", "realm", "blood"]:
 		if not Genome._number(data.get(key)) or data[key] < 0:
 			return ["a kaiju's %s is damaged" % key]
+	if not data.get("gifts") is Array or not data.gifts.all(func(gift: Variant) -> bool: return Realm.data().gifts.has(gift)):
+		return ["a kaiju's gifts are unknown"]
 	if not data.get("job") is String or data.job not in JOBS:
 		return ["a kaiju's job is unknown"]
 	if not data.get("parents") is Array or not data.parents.all(Genome._number):

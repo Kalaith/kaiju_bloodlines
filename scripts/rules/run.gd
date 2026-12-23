@@ -10,6 +10,7 @@ const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
+const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
@@ -38,6 +39,8 @@ var visitor: RefCounted = null
 var visitor_days: int = 0
 ## How many times as strong everyone born here now is (see `Kaiju.blood`).
 var bloodline: float = 1.0
+## Every form, realm and form in a realm that was ever reached here.
+var firsts: Array[String] = []
 ## Who has left: {id, name, how ("retired", "exiled", "fallen" or "beaten"), day}
 var gone: Array[Dictionary] = []
 ## Out in the wild: {kaiju, back (the first day it may lead a raid)}
@@ -163,7 +166,20 @@ func evolve(kaiju: RefCounted, form: String) -> bool:
 		if parent != null:
 			for stat in Genes.STATS:
 				parent.genome.potential[stat] = mini(parent.genome.potential[stat] + Balance.integer("pride"), 100)
+	_first([kaiju.element(), form], float(Realm.data().first_form), kaiju.species())
 	return true
+
+
+## Something new makes the bloodline stronger, for everyone here and to come.
+func _first(what: Array, share: float, title: String) -> void:
+	var key: String = ":".join(what)
+	if key in firsts:
+		return
+	firsts.append(key)
+	bloodline *= 1.0 + share
+	for kaiju in roster:
+		kaiju.blood *= 1.0 + share
+	_tell("news_first", {"what": title, "worth": "%d%%" % roundi(share * 100.0)})
 
 
 ## How many more kaiju or eggs the paddock can hold.
@@ -390,10 +406,23 @@ func _grow_up(kaiju: RefCounted) -> void:
 ## it may, into one of the forms open to it.
 func _perhaps_evolve(kaiju: RefCounted) -> void:
 	var open: Array[String] = kaiju.next_forms().filter(kaiju.can_evolve)
+	if kaiju.can_ascend():
+		_perhaps_ascend(kaiju)
+		return
 	if open.is_empty() or rng.randf() >= kaiju.evolve_chance():
 		return
 	evolve(kaiju, open[rng.randi_range(0, open.size() - 1)])
 	news.push_front({"text": "news_evolved", "args": {"name": kaiju.genome.name, "species": kaiju.species()}, "id": kaiju.id})
+
+
+func _perhaps_ascend(kaiju: RefCounted) -> void:
+	if rng.randf() >= kaiju.evolve_chance():
+		return
+	var gift: String = Realm.random_gift(rng)
+	kaiju.ascend(gift)
+	_first(["realm", str(kaiju.realm)], float(Realm.data().first_realm), "Realm %d" % kaiju.realm)
+	_first([kaiju.element(), kaiju.form(), str(kaiju.realm)], float(Realm.data().first_form), kaiju.species())
+	news.push_front({"text": "news_realm", "args": {"name": kaiju.genome.name, "species": kaiju.species(), "gift": Realm.data().gifts[gift].name}, "id": kaiju.id})
 
 
 ## The party's day in the city: growth, essence and perhaps a follower.
@@ -494,7 +523,7 @@ func snapshot() -> Dictionary:
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": eggs.duplicate(true), "party": party.duplicate(), "district": district,
 		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng),
-		"seed": seed_value, "bloodline": bloodline, "gone": gone.duplicate(true), "raid_day": raid_day, "raid_rank": raid_rank, "raid_exile": raid_exile,
+		"seed": seed_value, "bloodline": bloodline, "firsts": firsts.duplicate(), "gone": gone.duplicate(true), "raid_day": raid_day, "raid_rank": raid_rank, "raid_exile": raid_exile,
 		"exiles": exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
 
 
@@ -519,6 +548,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.district = int(data.district)
 	run.seed_value = int(data.seed)
 	run.bloodline = float(data.bloodline)
+	run.firsts.assign(data.firsts)
 	for one: Dictionary in data.gone:
 		run.gone.append({"id": int(one.id), "name": one.name, "how": one.how, "day": int(one.day)})
 	for one: Dictionary in data.exiles:
@@ -562,6 +592,8 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append("save: an egg is damaged")
 		else:
 			errors.append_array(Genome.problems(egg.get("genome")))
+	if not data.get("firsts") is Array or not data.firsts.all(func(one: Variant) -> bool: return one is String):
+		errors.append("save: the firsts are damaged")
 	if not data.get("gone") is Array or not data.gone.all(func(one: Variant) -> bool:
 			return one is Dictionary and Genome._number(one.get("id")) and Genome._number(one.get("day")) and one.get("name") is String and one.get("how") is String):
 		errors.append("save: those who left are damaged")

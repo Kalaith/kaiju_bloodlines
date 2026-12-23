@@ -133,6 +133,7 @@ Numbers are in `data/realms.json`; rules in `realm.gd`.
   never end neither do they.
 - A stronger bloodline also gains insight faster, so later generations climb
   further than earlier ones did.
+- One realm up beats an equal nearly always, but loses to two of them.
 - Rivals and raiders climb realms too, once the player is well into the ladder.
 - The game never says what a breakthrough needs. A kaiju that is held back or
   close to something gets a vague line on its card.
@@ -162,6 +163,6 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 ## Open questions
 
 - Is losing a guard for good fair, and does it make children feel precious?
-- How far apart should realms be, so that a gap can still be beaten by numbers?
+- Losing a guard at the wrong moment can set a small paddock back weeks. Too much?
 - Are the kaiju interesting and varied enough to collect?
 - Forms and elements change how a kaiju fights. Should single body parts too?

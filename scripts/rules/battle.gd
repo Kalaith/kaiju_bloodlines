@@ -5,6 +5,7 @@ extends RefCounted
 ## one where its side is doing worst. `log` tells it in order for the screen.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Realm = preload("res://scripts/rules/realm.gd")
 const PATH: String = "res://data/fights.json"
 const TICK: float = 0.05
 const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1.0, "again": 0.0, "pierce": 0.0,
@@ -75,13 +76,15 @@ func _enter(team: Array, side: int, other_size: int) -> void:
 
 static func traits_of(kaiju: RefCounted) -> Dictionary:
 	var total: Dictionary = TRAITS.duplicate()
-	for form: String in kaiju.forms:
-		var trait_data: Dictionary = data().traits[form]
+	for trait_data: Dictionary in kaiju.forms.map(func(form: String) -> Dictionary: return data().traits[form]) \
+			+ kaiju.gifts.map(func(gift: String) -> Dictionary: return Realm.data().gifts[gift]):
 		for key: String in trait_data:
 			if key in FACTORS:
 				total[key] *= float(trait_data[key])
-			elif key != "text":
+			elif key not in ["text", "name"]:
 				total[key] += float(trait_data[key])
+	# Gifts add up without end, but nobody has less than no guard.
+	total.pierce = minf(total.pierce, 1.0)
 	return total
 
 
@@ -166,7 +169,8 @@ func _strike(by: int, to: int) -> void:
 
 func _hurt(kind: String, by: int, to: int, amount: float, strong: int) -> void:
 	var foe: Dictionary = fighters[to]
-	var whole: int = maxi(roundi(amount), 1)
+	# Not an int: far realms outgrow one.
+	var whole: float = maxf(roundf(amount), 1.0)
 	foe.health = maxf(foe.health - whole, 0.0)
 	log.append({"t": time, "kind": kind, "by": by, "to": to, "amount": whole, "left": foe.health, "edge": strong})
 	if foe.health <= 0.0:
@@ -220,4 +224,8 @@ static func problems() -> Array[String]:
 		for key: String in parsed.traits[id]:
 			if key != "text" and not TRAITS.has(key):
 				errors.append("fights.json: form %s has an unknown trait %s" % [id, key])
+	for gift: String in Realm.data().gifts:
+		for key: String in Realm.data().gifts[gift]:
+			if key not in ["name", "text"] and not TRAITS.has(key):
+				errors.append("realms.json: gift %s has an unknown trait %s" % [gift, key])
 	return errors

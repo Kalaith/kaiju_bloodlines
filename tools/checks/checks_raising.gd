@@ -152,6 +152,8 @@ func check_rampages_only_fill_free_room():
 	for i in range(40):
 		var before: Dictionary = kaiju.raised.duplicate()
 		kaiju.fatigue = 0
+		# Without insight it never breaks through, which would cost training.
+		kaiju.insight = 0.0
 		run.join_party(kaiju)
 		run.next_day()
 		lowered = lowered or Genes.STATS.any(func(stat: String) -> bool: return kaiju.raised[stat] < before[stat])
