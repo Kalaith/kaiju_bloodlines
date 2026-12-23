@@ -127,6 +127,14 @@ func stat_value(stat: String) -> int:
 	return roundi(raised[stat] * ceiling(stat))
 
 
+## All its stats together, as a rough guide to how well it fights.
+func strength() -> int:
+	var total: int = 0
+	for stat in Genes.STATS:
+		total += stat_value(stat)
+	return total
+
+
 ## How much training, over all stats, its present form can hold.
 func capacity() -> float:
 	return Balance.list("train.capacity")[forms.size()]

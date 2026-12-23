@@ -8,8 +8,7 @@ What you raise a kaiju to be shows on its body.
 ## Status
 
 Raising works: days pass, kaiju train, search and rest, grow up, evolve, breed
-and hatch. There is no fighting yet, so nothing tests how well they were
-raised. The generator's lab stays on the title screen as an unsaved sandbox.
+and hatch, and teams of up to three fight a ladder of rivals. The generator's lab stays on the title screen as an unsaved sandbox.
 
 ## Decided
 
@@ -59,7 +58,29 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Wild kaiju never join by themselves. A searcher sometimes meets one, which
   waits three days for the player to welcome it or send it away.
 
+## Fighting
+
+Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
+(one battle), `rivals.gd` (the ladder) and `run.gd` (cost and reward).
+
+- A battle is several fights at once, as many as the smaller team has kaiju.
+  Extras double up: 3 against 1 is one 3-1, 3 against 2 is a 2-1 and a 1-1, and
+  3 against 3 is three duels. The player chooses who meets whom.
+- Whoever wins a fight joins the one where its side is doing worst, wounds and
+  all. This holds for both sides, so numbers help, and one strong kaiju can
+  make up for weak ones.
+- Power is damage, Guard cuts it, Reflex strikes sooner and dodges, Endurance
+  is health. Each element is strong against two others and weak to two.
+- Every form has one ability, and a final form keeps its first form's too.
+- Fighting tires a kaiju and does not use up the day. Losing costs only that.
+  Winning earns essence of the first rival's element, and one point of
+  potential in every stat for each fighter.
+- Rivals follow from the game's seed and the rank, so a lost challenge can be
+  prepared for. They grow without end.
+- A battle is settled and saved the moment it starts. The screen plays its log
+  back, so skipping or leaving cannot change it.
+
 ## Open questions
 
 - Are the kaiju interesting and varied enough to collect?
-- Do body parts change how a kaiju fights, or only how it looks?
+- Forms and elements change how a kaiju fights. Should single body parts too?

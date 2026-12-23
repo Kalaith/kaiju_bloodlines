@@ -15,11 +15,13 @@ const Text = preload("res://scripts/core/text.gd")
 const SaveGame = preload("res://scripts/core/save_game.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const GameSettings = preload("res://scripts/presentation/game_settings.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const TitleScreen = preload("res://scripts/presentation/ui/title_screen.gd")
 const PlayScreen = preload("res://scripts/presentation/play_screen.gd")
+const FightScreen = preload("res://scripts/presentation/fight_screen.gd")
 const LabScreen = preload("res://scripts/presentation/lab_screen.gd")
 const Lab = preload("res://scripts/rules/lab.gd")
 
@@ -69,6 +71,7 @@ static func validate_data() -> Array[String]:
 	var errors: Array[String] = []
 	errors.append_array(Text.problems())
 	errors.append_array(Genes.problems())
+	errors.append_array(Battle.problems())
 	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "feed_cost", "form_bonus.needed", "pride"]:
 		if not Balance.has(key):
 			errors.append("balance.json: %s is missing" % key)
@@ -104,6 +107,17 @@ func open_lab() -> void:
 func show_lab(next: RefCounted) -> void:
 	lab = next
 	screens.show(LabScreen.new(self), show_title)
+
+
+## Choosing a team and watching it fight; Back returns to the paddock.
+func open_fight() -> void:
+	var fight: Control = FightScreen.new(self)
+	fight.process_mode = Node.PROCESS_MODE_PAUSABLE
+	screens.show(fight, open_paddock)
+
+
+func open_paddock() -> void:
+	_play(run)
 
 
 func _play(next: RefCounted) -> void:

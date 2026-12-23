@@ -7,6 +7,8 @@ const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
+const Rivals = preload("res://scripts/rules/rivals.gd")
 
 var day: int = 1
 var roster: Array[RefCounted] = []
@@ -20,6 +22,12 @@ var eggs: Array[Dictionary] = []
 ## or null; and how many more days it will wait.
 var visitor: RefCounted = null
 var visitor_days: int = 0
+## How many rival teams have been beaten; the next one is `rivals()`.
+var rank: int = 0
+## Who was last sent to fight, in order. Not saved: only a suggestion.
+var team: Array[int] = []
+var _rivals: Array[RefCounted] = []
+var _rivals_rank: int = -1
 ## What happened last night: {text (a label key), args}
 var news: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
@@ -123,6 +131,62 @@ func idle() -> Array[RefCounted]:
 	return roster.filter(func(kaiju: RefCounted) -> bool: return kaiju.is_idle())
 
 
+# --- fighting ---
+
+func rivals() -> Array[RefCounted]:
+	if _rivals_rank != rank:
+		_rivals = Rivals.team(roster[0].genome.seed_value, rank)
+		_rivals_rank = rank
+	return _rivals
+
+
+## "" when it can fight, or the label key that says why not.
+func fight_block(kaiju: RefCounted) -> String:
+	if not kaiju.is_adult():
+		return "fight_young"
+	return "fight_tired" if kaiju.fatigue + int(Battle.data().fatigue) > 100 else ""
+
+
+## The last team as far as it can fight again, filled up with the strongest.
+func suggested_team() -> Array[int]:
+	var able: Array[RefCounted] = roster.filter(func(kaiju: RefCounted) -> bool: return fight_block(kaiju) == "")
+	able.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return a.strength() > b.strength())
+	var ids: Array[int] = team.filter(func(id: int) -> bool: return find(id) in able)
+	for kaiju in able:
+		if kaiju.id not in ids and ids.size() < int(Battle.data().team_size):
+			ids.append(kaiju.id)
+	return ids
+
+
+## Fights the next rivals. It is settled at once, and the battle returned to be
+## watched; null when this team cannot fight. Nobody is lost by losing.
+func fight(ids: Array[int]) -> RefCounted:
+	var mine: Array = ids.map(find)
+	if mine.is_empty() or mine.size() > int(Battle.data().team_size) \
+			or not mine.all(func(kaiju: RefCounted) -> bool: return kaiju != null and mine.count(kaiju) == 1 and fight_block(kaiju) == ""):
+		return null
+	team = ids.duplicate()
+	var battle: RefCounted = Battle.between(mine, rivals(), rng.randi())
+	for kaiju: RefCounted in mine:
+		kaiju.fatigue += int(Battle.data().fatigue)
+	if not battle.won:
+		news.push_front({"text": "news_lost", "args": {"rank": rank + 1}})
+		return battle
+	for kaiju: RefCounted in mine:
+		for stat in Genes.STATS:
+			kaiju.genome.potential[stat] = mini(kaiju.genome.potential[stat] + int(Battle.data().win_potential), 100)
+	var prize: String = prize_element()
+	essence[prize] = essence.get(prize, 0) + int(Battle.data().win_essence)
+	news.push_front({"text": "news_won", "args": {"rank": rank + 1, "amount": int(Battle.data().win_essence), "element": Genes.element(prize).name}})
+	rank += 1
+	return battle
+
+
+## The essence the next rivals give up when beaten.
+func prize_element() -> String:
+	return rivals()[0].element()
+
+
 # --- the night ---
 
 func next_day() -> void:
@@ -203,7 +267,7 @@ func snapshot() -> Dictionary:
 	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(),
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": eggs.duplicate(true),
-		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rng": Det.save_state(rng)}
+		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng)}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -221,6 +285,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	if not data.get("visitor", {}).is_empty():
 		run.visitor = Kaiju.from_snapshot(data.visitor)
 		run.visitor_days = int(data.visitor_days)
+	run.rank = int(data.get("rank", 0))
 	Det.load_state(run.rng, data.rng)
 	return run
 
@@ -230,6 +295,8 @@ static func problems(data: Dictionary) -> Array[String]:
 	for key: String in ["day", "selected", "next_id"]:
 		if not Genome._number(data.get(key)):
 			errors.append("save: %s is damaged" % key)
+	if not Genome._number(data.get("rank", 0)) or data.get("rank", 0) < 0:
+		errors.append("save: rank is damaged")
 	if not data.get("roster") is Array or data.roster.is_empty() or not data.get("eggs") is Array or not data.get("essence") is Dictionary:
 		errors.append("save: the roster, eggs or essence is damaged")
 	if not data.get("rng") is Dictionary or not Det.load_state(RandomNumberGenerator.new(), data.rng):

@@ -168,6 +168,9 @@ func _fill_offer() -> void:
 
 
 func _fill_news() -> void:
+	if not main.run.eggs.is_empty():
+		var soonest: int = main.run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
+		_note(_about, Text.format("play_eggs", {"count": main.run.eggs.size(), "days": soonest}), Style.palette.text)
 	var lines: Array = main.run.news
 	if lines.is_empty():
 		return
@@ -347,11 +350,6 @@ func _fill_roster() -> void:
 	if pages > 1:
 		_row.add_child(_turner(">", 1, _page < pages - 1))
 	_row.add_child(Style.ui.spacer())
-	if not main.run.eggs.is_empty():
-		var soonest: int = main.run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
-		var eggs: Label = Style.ui.label(Text.format("play_eggs", {"count": main.run.eggs.size(), "days": soonest}), SMALL)
-		eggs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_row.add_child(eggs)
 	var idle: int = main.run.idle().size()
 	if idle > 0:
 		var waiting: Button = Style.ui.button(Text.format("play_idle", {"count": idle}), _on_idle, false, 22)
@@ -367,6 +365,10 @@ func _fill_roster() -> void:
 	breed.disabled = not main.run.current().is_adult()
 	_row.add_child(breed)
 	buttons.breed = breed
+	var fight: Button = Style.ui.button(Text.label("play_fight"), main.open_fight, false, 22)
+	fight.custom_minimum_size.x = 110
+	_row.add_child(fight)
+	buttons.fight = fight
 	var next: Button = Style.ui.button(Text.label("play_next_day"), _on_next_day, true, 26)
 	next.custom_minimum_size.x = 170
 	_row.add_child(next)

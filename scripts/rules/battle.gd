@@ -1,0 +1,223 @@
+extends RefCounted
+## A whole battle, worked out at once from two teams and a seed. It is several
+## fights side by side: as many as the smaller team has kaiju, with the larger
+## team's extras doubling up. Whoever wins a fight walks over and joins the
+## one where its side is doing worst. `log` tells it in order for the screen.
+## Rules code: no scene tree, no Time and no global randomness.
+const Genes = preload("res://scripts/rules/genes.gd")
+const PATH: String = "res://data/fights.json"
+const TICK: float = 0.05
+const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1.0, "again": 0.0, "pierce": 0.0,
+	"shield": 0.0, "thorns": 0.0, "dodge": 0.0, "finish": 1.0, "all": 0.0, "dealt": 1.0, "scare": 1.0}
+## These multiply when a kaiju has passed through several forms; the rest add.
+const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare"]
+
+## Side 0 first, then side 1: {side, lane, health, most, power, guard, haste,
+## dodge, element, traits, next (when it strikes), here (when it arrives), foe}
+var fighters: Array[Dictionary] = []
+var lane_count: int = 1
+var won: bool = false
+## {t, kind} and: "hit" by, to, amount, left, edge (1 strong, -1 weak);
+## "miss" by, to; "thorns" by, to, amount, left; "down" who; "join" who, lane.
+var log: Array[Dictionary] = []
+var time: float = 0.0
+var _rng := RandomNumberGenerator.new()
+
+static var _data: Dictionary = {}
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	return _data
+
+
+## 1 when `element` is strong against `other`, -1 when weak, else 0.
+static func edge(element: String, other: String) -> int:
+	if other in data().beats[element]:
+		return 1
+	return -1 if element in data().beats[other] else 0
+
+
+## Which fight each of a team of `size` starts in.
+static func lanes(size: int, other_size: int) -> Array[int]:
+	var found: Array[int] = []
+	for i in range(size):
+		found.append(i % mini(size, other_size))
+	return found
+
+
+static func between(mine: Array, theirs: Array, seed_value: int) -> RefCounted:
+	var it: RefCounted = load("res://scripts/rules/battle.gd").new()
+	it._rng.seed = seed_value
+	it.lane_count = mini(mine.size(), theirs.size())
+	it._enter(mine, 0, theirs.size())
+	it._enter(theirs, 1, mine.size())
+	it._run()
+	return it
+
+
+func _enter(team: Array, side: int, other_size: int) -> void:
+	var where: Array[int] = lanes(team.size(), other_size)
+	var rules: Dictionary = data()
+	for i in range(team.size()):
+		var kaiju: RefCounted = team[i]
+		var traits: Dictionary = traits_of(kaiju)
+		var reflex: float = kaiju.stat_value("reflex")
+		var most: float = roundf((float(rules.health.base) + float(rules.health.per_endurance) * kaiju.stat_value("endurance")) * traits.health)
+		var wait: float = float(rules.wait.base) / ((1.0 + float(rules.wait.per_reflex) * reflex) * traits.haste)
+		fighters.append({"side": side, "lane": where[i], "health": most, "most": most, "wait": wait, "traits": traits,
+			"power": float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power"),
+			"guard": float(kaiju.stat_value("guard")), "element": kaiju.element(),
+			"dodge": minf(float(rules.dodge_per_reflex) * reflex + traits.dodge, float(rules.dodge_most)),
+			"next": 1.0 + wait * _rng.randf_range(0.5, 1.0), "here": 0.0, "foe": -1})
+
+
+static func traits_of(kaiju: RefCounted) -> Dictionary:
+	var total: Dictionary = TRAITS.duplicate()
+	for form: String in kaiju.forms:
+		var trait_data: Dictionary = data().traits[form]
+		for key: String in trait_data:
+			if key in FACTORS:
+				total[key] *= float(trait_data[key])
+			elif key != "text":
+				total[key] += float(trait_data[key])
+	return total
+
+
+func _run() -> void:
+	while time < float(data().longest):
+		time += TICK
+		for i in range(fighters.size()):
+			var one: Dictionary = fighters[i]
+			if one.health > 0.0 and time >= one.next and time >= one.here:
+				_act(i)
+		_move_winners()
+		for side in [0, 1]:
+			if standing(side).is_empty():
+				won = side == 1
+				return
+	# Too even to call: the side with more health left takes it.
+	won = _share(standing(0)) > _share(standing(1))
+
+
+## Everyone of `side` still up, in one fight or in all of them.
+func standing(side: int, lane: int = -1) -> Array[int]:
+	var found: Array[int] = []
+	for i in range(fighters.size()):
+		if fighters[i].side == side and fighters[i].health > 0.0 and (lane == -1 or fighters[i].lane == lane):
+			found.append(i)
+	return found
+
+
+func _share(who: Array[int]) -> float:
+	var total: float = 0.0
+	for i in who:
+		total += fighters[i].health
+	return total
+
+
+func _act(i: int) -> void:
+	var one: Dictionary = fighters[i]
+	var foes: Array[int] = standing(1 - one.side, one.lane).filter(func(foe: int) -> bool: return time >= fighters[foe].here)
+	if foes.is_empty():
+		return
+	one.next = time + one.wait
+	if one.traits["all"] > 0.0:
+		for foe in foes:
+			if one.health > 0.0:
+				_strike(i, foe)
+		return
+	# It keeps at the same enemy until that falls, unless another steps in.
+	if one.foe not in foes:
+		one.foe = foes[_rng.randi_range(0, foes.size() - 1)]
+	var target: int = one.foe
+	for foe in foes:
+		if fighters[foe].traits.shield > 0.0:
+			target = foe
+			break
+	_strike(i, target)
+	if _rng.randf() < one.traits.again and fighters[target].health > 0.0 and one.health > 0.0:
+		_strike(i, target)
+
+
+func _strike(by: int, to: int) -> void:
+	var one: Dictionary = fighters[by]
+	var foe: Dictionary = fighters[to]
+	if _rng.randf() < foe.dodge:
+		log.append({"t": time, "kind": "miss", "by": by, "to": to})
+		return
+	var rules: Dictionary = data()
+	var strong: int = edge(one.element, foe.element)
+	var amount: float = one.power * one.traits.dealt * foe.traits.taken
+	amount *= 1.0 + _rng.randf_range(-1.0, 1.0) * float(rules.damage.spread)
+	amount *= 100.0 / (100.0 + foe.guard * float(rules.guard_worth) * (1.0 - one.traits.pierce))
+	amount *= [float(rules.weak), 1.0, float(rules.strong)][strong + 1]
+	if one.health < one.most * 0.5:
+		amount *= one.traits.rage
+	if foe.health < foe.most * 0.5:
+		amount *= one.traits.finish
+	for scary in standing(foe.side, one.lane):
+		amount *= fighters[scary].traits.scare
+	_hurt("hit", by, to, amount, strong)
+	if foe.traits.thorns > 0.0:
+		_hurt("thorns", to, by, amount * foe.traits.thorns, 0)
+
+
+func _hurt(kind: String, by: int, to: int, amount: float, strong: int) -> void:
+	var foe: Dictionary = fighters[to]
+	var whole: int = maxi(roundi(amount), 1)
+	foe.health = maxf(foe.health - whole, 0.0)
+	log.append({"t": time, "kind": kind, "by": by, "to": to, "amount": whole, "left": foe.health, "edge": strong})
+	if foe.health <= 0.0:
+		log.append({"t": time, "kind": "down", "who": to})
+
+
+## Anyone with no enemy left in its fight goes to the one that needs it most.
+func _move_winners() -> void:
+	for i in range(fighters.size()):
+		var one: Dictionary = fighters[i]
+		if one.health <= 0.0 or not standing(1 - one.side, one.lane).is_empty():
+			continue
+		var worst: int = -1
+		var least: float = INF
+		for lane in range(lane_count):
+			var foes: Array[int] = standing(1 - one.side, lane)
+			if foes.is_empty():
+				continue
+			var odds: float = _share(standing(one.side, lane)) / _share(foes)
+			if odds < least:
+				least = odds
+				worst = lane
+		if worst == -1:
+			continue
+		one.lane = worst
+		one.foe = -1
+		one.here = time + float(data().walk_seconds)
+		one.next = one.here + 0.4
+		log.append({"t": time, "kind": "join", "who": i, "lane": worst})
+
+
+## Problems in fights.json; empty when every kaiju can fight by it.
+static func problems() -> Array[String]:
+	var errors: Array[String] = []
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not parsed is Dictionary:
+		return ["fights.json is not a JSON object"]
+	for key: String in ["team_size", "fatigue", "win_potential", "win_essence", "health", "damage", "guard_worth", "wait", "dodge_per_reflex",
+			"dodge_most", "strong", "weak", "walk_seconds", "longest", "beats", "traits", "rivals"]:
+		if not parsed.has(key):
+			errors.append("fights.json: %s is missing" % key)
+	if not errors.is_empty():
+		return errors
+	for id: String in Genes.data().elements:
+		if not parsed.beats.get(id) is Array or not parsed.beats[id].all(func(other: Variant) -> bool: return Genes.data().elements.has(other)):
+			errors.append("fights.json: what %s beats is damaged" % id)
+	for id: String in Genes.data().forms:
+		if not parsed.traits.get(id) is Dictionary or not parsed.traits[id].has("text"):
+			errors.append("fights.json: form %s has no trait" % id)
+			continue
+		for key: String in parsed.traits[id]:
+			if key != "text" and not TRAITS.has(key):
+				errors.append("fights.json: form %s has an unknown trait %s" % [id, key])
+	return errors
