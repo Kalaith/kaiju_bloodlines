@@ -11,7 +11,7 @@ const AtomicFile = preload("res://addons/hatchery/storage/atomic_file.gd")
 const Run = preload("res://scripts/rules/run.gd")
 
 const PATH: String = "user://save.json"
-const VERSION: int = 4
+const VERSION: int = 5
 const KEY: String = "schema_version"
 
 ## Checks and captures set this false: nothing is read or written.

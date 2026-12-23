@@ -6,6 +6,10 @@ const REST: String = "rest"
 const CITY: String = "city"
 ## Where a visitor waits, off to the side of the bed.
 const WILD: String = "wild"
+## Standing watch, outside the front fence.
+const WATCH: String = "watch"
+## How far the watch reaches out in front of the fence, in patches.
+const FRONT: float = 1.0
 ## Which corner each ground is in: x left to right, z back to front.
 const CORNERS: Dictionary = {"power": Vector2(-1, -1), "guard": Vector2(1, -1), "reflex": Vector2(-1, 1), "endurance": Vector2(1, 1)}
 const EARTH: Dictionary = {"power": Color("4a3a30"), "guard": Color("3d4150"), "reflex": Color("7a4a2e"), "endurance": Color("2a3524")}
@@ -49,6 +53,8 @@ func arrange(patch: float, resting: int) -> void:
 		call("_furnish_" + job, props)
 	_make_bed(Vector3(0, 0, 0.42 * patch), Vector2(1.16, 0.12 + rows * 0.49) * patch)
 	_add_spot(CITY, Vector3(0, 0, -(1.5 + extra) * patch), Vector2(1.14, 0.46) * patch, Color("4a3550"))
+	_add_spot(WATCH, Vector3(0, 0, half.y + 0.46 * patch), Vector2(1.5, 0.38) * patch, Color("5a4a38"))
+	_build_stakes()
 	_boxes(_built, Color("8d8798"), [[Vector3(-0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)], [Vector3(0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)]])
 	_boxes(_built, Color("c9a45c"), [[Vector3(0, 1.8, -half.y), Vector3(1.24 * patch + 0.7, 0.16, 0.2)]])
 
@@ -66,7 +72,7 @@ func stand(job: String, index: int, count: int) -> Vector3:
 	if job == WILD:
 		return Vector3(0.95 * _patch, 0, half.y - 0.74 * _patch)
 	if spots.has(job) and job != REST:
-		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else 0.98)
+		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else 0.96)
 		return spots[job].at + Vector3(across, 0, -0.04) * _patch
 	var columns: int = _columns(count)
 	var row: int = index / columns
@@ -142,6 +148,24 @@ static func _floor(size: Vector2, material: Material) -> ArrayMesh:
 	return mesh
 
 
+## A row of sharpened stakes leaning out at whoever comes, too low to hide
+## the ones behind it.
+func _build_stakes() -> void:
+	var stake := CylinderMesh.new()
+	stake.top_radius = 0.0
+	stake.bottom_radius = 0.05
+	stake.height = 0.42
+	stake.radial_segments = 6
+	stake.material = plain(Color("a07c4c"))
+	var places: Array[Transform3D] = []
+	for i in range(23):
+		var along: float = (i / 22.0 - 0.5) * 2.0
+		var bend: float = 1.0 - pow(absf(along), 3.0) * 0.35
+		var lean := Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.BACK, 0.16 * sin(i * 2.3))
+		places.append(Transform3D(lean.scaled(Vector3.ONE * _patch), Vector3(along * 1.62, 0.14, 0.0) * _patch + Vector3(0, 0, half.y + 0.95 * bend * _patch)))
+	_built.add_child(many(stake, places))
+
+
 # --- the fence ---
 
 func _build_fence() -> void:
@@ -165,6 +189,9 @@ func _build_fence() -> void:
 		# The gate stands open.
 		var middle: Vector3 = (from + to) * 0.5
 		if middle.z < 0.0 and absf(middle.x) < 0.62 * _patch:
+			continue
+		# So does the front, where the watch stands.
+		if middle.z > 0.0 and absf(middle.x) < 0.8 * _patch:
 			continue
 		posts.append(Transform3D(Basis(), from + Vector3(0, 0.4, 0)))
 		var along := Basis(Vector3.UP, atan2(-way.z, way.x)).scaled_local(Vector3(way.length(), 1, 1))

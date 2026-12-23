@@ -26,6 +26,8 @@ var team: Array[int] = []
 var mine: Array = []
 var theirs: Array = []
 var battle: RefCounted
+## A raid already fought (`run.raid_report`), played back; empty for a challenge.
+var replay: Dictionary = {}
 var _rank: int = 0
 var _prize: String = ""
 var _clock: float = 0.0
@@ -51,8 +53,9 @@ var _floats := FloatText.new()
 var _call: Label
 
 
-func _init(owner_main: Node) -> void:
+func _init(owner_main: Node, raid: Dictionary = {}) -> void:
 	main = owner_main
+	replay = raid
 	name = "FightScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -104,6 +107,14 @@ func _ready() -> void:
 	add_child(bar)
 	_row = Style.ui.hbox(10)
 	bar.add_child(_row)
+	if not replay.is_empty():
+		mine = replay.guards
+		theirs = replay.raiders
+		_prize = replay.element
+		_title.text = Text.label("raid_title")
+		stage.show_teams(mine, theirs, Battle.lanes(mine.size(), theirs.size()), Battle.lanes(theirs.size(), mine.size()))
+		_watch(replay.battle)
+		return
 	team = main.run.suggested_team()
 	theirs = main.run.rivals()
 	_rank = main.run.rank + 1
@@ -299,10 +310,15 @@ func _make_tags() -> void:
 func _on_start() -> void:
 	if phase != "choose":
 		return
-	battle = main.run.fight(team)
-	if battle == null:
+	var fought: RefCounted = main.run.fight(team)
+	if fought == null:
 		return
 	main.save()
+	_watch(fought)
+
+
+func _watch(fought: RefCounted) -> void:
+	battle = fought
 	phase = "watch"
 	stage.fighting = true
 	stage.roar_all()
@@ -321,8 +337,10 @@ func _fill_watch_bar() -> void:
 	buttons.clear()
 	_clear(_row)
 	if phase == "done":
-		var words: Label = Style.ui.wrapped(Text.format("fight_won_text" if battle.won else "fight_lost_text",
-			{"amount": int(Battle.data().win_essence), "element": Genes.element(_prize).name}), 26, Style.palette.text)
+		var told: String = "fight_won_text" if battle.won else "fight_lost_text"
+		if not replay.is_empty():
+			told = "raid_won_text" if battle.won else "raid_lost_text"
+		var words: Label = Style.ui.wrapped(Text.format(told, {"amount": int(Battle.data().win_essence), "element": Genes.element(_prize).name}), 26, Style.palette.text)
 		words.custom_minimum_size.x = 1300
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_row.add_child(words)
@@ -411,7 +429,10 @@ func _finish() -> void:
 		return
 	phase = "done"
 	Engine.time_scale = 1.0
-	_call.text = Text.format("fight_won" if battle.won else "fight_lost", {"rank": _rank})
+	if replay.is_empty():
+		_call.text = Text.format("fight_won" if battle.won else "fight_lost", {"rank": _rank})
+	else:
+		_call.text = Text.label("raid_won" if battle.won else "raid_lost")
 	_call.add_theme_font_size_override("font_size", 52)
 	_call.add_theme_color_override("font_color", Style.palette.good if battle.won else Style.palette.warn)
 	for actor: Dictionary in stage.actors:

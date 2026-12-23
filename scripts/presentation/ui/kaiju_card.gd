@@ -5,13 +5,14 @@ const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
+const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
 const SMALL: int = 20
 const WIDE: float = 372.0
 
 var screen: Control
-## "about", "genes", "mates", or "parents": choosing who breeds, from the bar
+## "about", "genes", "mates", "leave", or "parents": choosing who breeds, from the bar
 var page: String = "about"
 var _box: VBoxContainer
 
@@ -33,6 +34,8 @@ func fill(kaiju: RefCounted) -> void:
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "mates":
 		_fill_mates(kaiju)
+	elif page == "leave":
+		_fill_leave(kaiju)
 	elif page == "parents":
 		_fill_parents()
 	else:
@@ -82,7 +85,7 @@ func _fill_about(kaiju: RefCounted) -> void:
 	_note(Text.format("play_likes", {"loves": Genes.data().stats[kaiju.loves()], "dislikes": Genes.data().stats[kaiju.dislikes()]}))
 	if kaiju.has_peaked():
 		_note(Text.label("play_peaked_final" if kaiju.next_forms().is_empty() else "play_peaked"), Style.palette.warn)
-	var names: Array = kaiju.parents.map(func(id: int) -> String: return screen.main.run.find(id).genome.name if screen.main.run.find(id) != null else "?")
+	var names: Array = kaiju.parents.map(screen.main.run.name_of)
 	if names.size() == 2:
 		_note(Text.format("play_child_of", {"a": names[0], "b": names[1]}))
 
@@ -101,10 +104,14 @@ func _bar(title: String, value: float, most: float, text: String, colour: Color)
 
 ## What its place means for it today, where that is worth a word.
 func _fill_today(kaiju: RefCounted) -> void:
+	if kaiju.insight >= 1.0:
+		_note(Text.format("play_insight", {"insight": floori(kaiju.insight)}))
 	if kaiju.id in screen.main.run.party:
 		_note(Text.label("play_going_out"), Style.palette.good)
 	elif kaiju.too_tired_for(kaiju.job):
 		_note(Text.label("play_will_rest"), Style.palette.warn)
+	elif kaiju.job == "watch":
+		_note(Text.label("play_watching"), Style.palette.good)
 	else:
 		var together: Dictionary = screen.main.run.company(kaiju, kaiju.job)
 		if together.kind != "":
@@ -132,6 +139,24 @@ func _fill_actions(kaiju: RefCounted) -> void:
 	_add("look", Text.label("play_close" if screen.stage.focus == -1 else "play_paddock"), screen._toggle_close, false, row)
 	for button: Button in row.get_children():
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_add("leave", Text.label("play_leave"), screen.show_page.bind("leave"))
+
+
+## Sending it away for good. The page itself is the confirmation.
+func _fill_leave(kaiju: RefCounted) -> void:
+	var run: RefCounted = screen.main.run
+	_box.add_child(Style.ui.label(Text.format("leave_title", {"name": kaiju.genome.name}), 28, Style.palette.accent))
+	var block: String = Leaving.retire_block(run, kaiju)
+	_note(Text.format("leave_retire_text", {"worth": Style.percent(Leaving.worth(kaiju))}), Style.palette.text)
+	if block != "":
+		_note(Text.label(block), Style.palette.warn)
+	_add("retire", Text.label("leave_retire"), screen._on_leave.bind(kaiju, true)).disabled = block != ""
+	_note(Text.label("leave_exile_text"), Style.palette.text)
+	block = Leaving.block(run)
+	if block != "":
+		_note(Text.label(block), Style.palette.warn)
+	_add("exile", Text.label("leave_exile"), screen._on_leave.bind(kaiju, false)).disabled = block != ""
+	_add("cancel", Text.label("breed_cancel"), screen.show_page.bind("about"))
 
 
 func _fill_parents() -> void:

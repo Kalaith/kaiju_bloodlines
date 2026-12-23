@@ -1,0 +1,16 @@
+{
+	"places": 3,
+	"first_day": 18,
+	"every": [6, 9],
+	"warning": 3,
+	"pace": 0.6,
+	"death_won": 0.15,
+	"death_lost": 0.3,
+	"never_below": 2,
+	"loot": 0.5,
+	"win_essence": 3,
+	"insight": {"watch": 1, "raid": 6, "fight": 3, "rampage": 1},
+	"grief": {"share": 0.5, "per_step": 3},
+	"retire": 0.04,
+	"exile": {"away": [8, 14], "beaten": 0.06, "potential": 47}
+}

@@ -8,7 +8,9 @@ What you raise a kaiju to be shows on its body.
 ## Status
 
 Raising works: days pass, kaiju train, rampage and rest, grow up, evolve, breed
-and hatch, and teams of up to three fight a ladder of rivals. The generator's lab stays on the title screen as an unsaved sandbox.
+and hatch, and teams of up to three fight a ladder of rivals. The paddock is
+limited, so kaiju retire, are exiled or fall guarding it, and evolution goes on
+through endless realms. The generator's lab stays on the title screen as an unsaved sandbox.
 
 ## Decided
 
@@ -18,8 +20,13 @@ and hatch, and teams of up to three fight a ladder of rivals. The generator's la
   are passed on ahead of birth genes, so a line can be founded by raising.
   Children are still born unevolved, on their parents' birth proportions.
 - An element fed to a kaiju changes what it is made of: hide, horns and growths.
-- Kaiju are never discarded. When a child evolves, its parents' potential
-  rises, so one that has peaked can grow again.
+- The paddock holds only so many, and what leaves it matters: retiring makes
+  the bloodline stronger, an exile comes back as an enemy, and a guard can die.
+- Nothing has a last level. Every way of getting stronger multiplies with the
+  others and none has a ceiling, so there is always a next thing. What that
+  thing is stays hidden until it happens.
+- When a child evolves, its parents' potential rises, so one that has peaked
+  can grow again.
 - Offspring should be born weak, with higher growth potential than their parents.
 
 ## How the generator works
@@ -72,6 +79,64 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Wild kaiju never join by themselves. One sometimes follows a rampage home and
   waits three days for the player to welcome it or send it away.
 
+## Leaving the paddock
+
+Numbers are in `data/raids.json`; rules in `leaving.gd` and `raid.gd`.
+
+- Kaiju and eggs together fill at most ten places (`paddock.places`). With none
+  free, nobody breeds and no wild kaiju can be welcomed.
+- **Retiring** is for final forms. The bloodline grows stronger for good, more
+  so for a kaiju of a high realm: everyone born from then on is that much
+  stronger.
+- **Exile** is for anyone and frees the place at once. The exile keeps growing
+  in the wild, and after a week or more leads a raid under its own name. Beating
+  it is worth more to the bloodline than retiring it would have been; losing
+  leaves it out there, stronger.
+- **Falling**: a guard brought down in a raid may die. Its living children gain
+  some of its insight. Nobody else can ever die, and the last two kaiju never do.
+
+## The watch and raids
+
+- Three can stand watch at the front of the paddock instead of training. It
+  must be grown and rested enough to fight.
+- A raid comes every week or so and is seen three days ahead, with who is in
+  it. It is fought at the end of its day by whoever is on watch, by the same
+  rules as any fight, and can be watched the next morning.
+- Raids grow harder with each one beaten, and stay as they are when lost.
+- A guard brought down may die: less likely if the raid is beaten off. The risk
+  is worked out from the real teams and shown before a kaiju is put there.
+- With nobody on watch, or a lost raid, the raiders take half of all essence and
+  an egg. They never touch the kaiju.
+
+## Insight
+
+- Insight is what a kaiju learns from living rather than training: standing
+  watch, far more from living through a raid, some from fights and rampages.
+- Each point raises the nightly chance to evolve, up to a limit. Evolving
+  spends it all. So guards evolve soonest and die soonest.
+
+## Realms
+
+Numbers are in `data/realms.json`; rules in `realm.gd`.
+
+- A final form is not the end. Fully trained and with enough insight, a kaiju
+  can break through to the next realm, at night and by chance like evolving.
+  There is no last realm.
+- Each realm multiplies its health and damage, gives it a gift (a small ability,
+  picked at random, that adds up when it comes again) and changes its body: a
+  new part, different proportions, brighter veins. Its training falls back to
+  half, so the grounds matter again. Each realm needs more insight than the last.
+- What a realm changed on the body is passed on to children like a form's parts.
+- **Firsts**: the first of every element and form, the first in every realm, and
+  the first of every element and form in every realm make the whole bloodline a
+  few percent stronger, for good and for everyone. These multiply, and as realms
+  never end neither do they.
+- A stronger bloodline also gains insight faster, so later generations climb
+  further than earlier ones did.
+- Rivals and raiders climb realms too, once the player is well into the ladder.
+- The game never says what a breakthrough needs. A kaiju that is held back or
+  close to something gets a vague line on its card.
+
 ## Fighting
 
 Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
@@ -88,7 +153,7 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 - Every form has one ability, and a final form keeps its first form's too.
 - Fighting tires a kaiju and does not use up the day. Losing costs only that.
   Winning earns essence of the first rival's element, and one point of
-  potential in every stat for each fighter.
+  potential in every stat for each fighter. Win or lose, fighters gain insight.
 - Rivals follow from the game's seed and the rank, so a lost challenge can be
   prepared for. They grow without end.
 - A battle is settled and saved the moment it starts. The screen plays its log
@@ -96,5 +161,7 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 
 ## Open questions
 
+- Is losing a guard for good fair, and does it make children feel precious?
+- How far apart should realms be, so that a gap can still be beaten by numbers?
 - Are the kaiju interesting and varied enough to collect?
 - Forms and elements change how a kaiju fights. Should single body parts too?

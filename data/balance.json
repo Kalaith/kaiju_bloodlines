@@ -12,9 +12,12 @@
 		"capacity": [1.2, 1.8, 2.4]
 	},
 	"ground": {"places": 2, "teach": 1.4, "spar": 1.2, "spar_fatigue": 8},
-	"fatigue": {"train": 26, "breed": 45, "rest": 65},
+	"fatigue": {"train": 26, "watch": 35, "breed": 45, "rest": 65},
 	"feed_cost": 3,
 	"evolve_chance": 0.05,
+	"insight_chance": 0.01,
+	"evolve_chance_most": 0.5,
+	"paddock": {"places": 10},
 	"form_bonus": {"needed": 14, "other": 5},
 	"pride": 3
 }

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The game being played: the days, every kaiju ever raised here, the eggs
-## and the element essence found. Nobody is ever removed from the roster.
+## and the element essence found, the raids to come and the bloodline.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Det = preload("res://addons/hatchery/core/det.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
@@ -10,10 +10,14 @@ const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
+const Raid = preload("res://scripts/rules/raid.gd")
+const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
-const DAILY: Array[String] = ["news_trained", "news_exhausted"]
+const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
 
 var day: int = 1
+## What rivals, districts and raiders follow from.
+var seed_value: int = 0
 var roster: Array[RefCounted] = []
 var selected: int = 0
 var next_id: int = 1
@@ -25,13 +29,30 @@ var eggs: Array[Dictionary] = []
 ## keep their jobs and are back at them tomorrow.
 var party: Array[int] = []
 var district: int = 0
-## Last night's rampage: {district, element, amount, tales: [{id, gained}]},
+## Last night's rampage: {district, element, amount, tales: [{name, gained}]},
 ## or empty. Not saved, like the news.
 var report: Dictionary = {}
 ## A wild youngster that followed a rampage home and waits to be asked in,
 ## or null; and how many more days it will wait.
 var visitor: RefCounted = null
 var visitor_days: int = 0
+## How many times as strong everyone born here now is (see `Kaiju.blood`).
+var bloodline: float = 1.0
+## Who has left: {id, name, how ("retired", "exiled", "fallen" or "beaten"), day}
+var gone: Array[Dictionary] = []
+## Out in the wild: {kaiju, back (the first day it may lead a raid)}
+var exiles: Array[Dictionary] = []
+## The night the next raid is fought, how many were beaten, and the id of the
+## exile leading it, or 0.
+var raid_day: int = 0
+var raid_rank: int = 0
+var raid_exile: int = 0
+## Last night's raid: {battle (null when nobody stood watch), guards, raiders,
+## won, element, amount, lost (essence), egg (taken), fallen (names), beaten
+## (an exile's name or ""), worth}, or empty. Not saved, like the news.
+var raid_report: Dictionary = {}
+var _raiders: Array[RefCounted] = []
+var _raiders_key: Array = []
 ## How many rival teams have been beaten; the next one is `rivals()`.
 var rank: int = 0
 ## Who was last sent to fight, in order. Not saved: only a suggestion.
@@ -50,6 +71,8 @@ static func new_game(seed_value: int) -> RefCounted:
 	for i in range(2):
 		run._join(Kaiju.make(Genome.wild(run.rng), 0.3))
 	run.selected = run.roster[0].id
+	run.seed_value = run.roster[0].genome.seed_value
+	Raid.plan(run)
 	run._tell("news_start", {})
 	return run
 
@@ -90,10 +113,12 @@ func set_job(kaiju: RefCounted, job: String) -> bool:
 ## "" when there is a place for it on that ground, or the label key that says
 ## why not. A kaiju keeps its place while it rests from being worn out.
 func ground_block(kaiju: RefCounted, job: String) -> String:
-	if job not in Genes.STATS:
+	if job == Raid.WATCH and not kaiju.is_adult():
+		return "rampage_young"
+	if job not in Genes.STATS and job != Raid.WATCH:
 		return ""
 	var taken: int = roster.filter(func(other: RefCounted) -> bool: return other != kaiju and other.job == job).size()
-	return "ground_full" if taken >= Balance.integer("ground.places") else ""
+	return "ground_full" if taken >= (int(Raid.data().places) if job == Raid.WATCH else Balance.integer("ground.places")) else ""
 
 
 ## Whom it would work beside on a ground today, and what that does:
@@ -141,6 +166,22 @@ func evolve(kaiju: RefCounted, form: String) -> bool:
 	return true
 
 
+## How many more kaiju or eggs the paddock can hold.
+func room() -> int:
+	return maxi(Balance.integer("paddock.places") - roster.size() - eggs.size(), 0)
+
+
+## The name of anyone who ever lived here.
+func name_of(id: int) -> String:
+	var here: RefCounted = find(id)
+	if here != null:
+		return here.genome.name
+	for one in gone:
+		if one.id == id:
+			return one.name
+	return "?"
+
+
 ## "" when these two can breed, or the label key that says why not.
 func breeding_block(a: RefCounted, b: RefCounted) -> String:
 	if a == b:
@@ -151,7 +192,7 @@ func breeding_block(a: RefCounted, b: RefCounted) -> String:
 		return "breed_young"
 	if maxi(a.fatigue, b.fatigue) + Balance.integer("fatigue.breed") > 100:
 		return "breed_tired"
-	return ""
+	return "" if room() > 0 else "paddock_full"
 
 
 ## "" when it could breed today with someone here, or why not.
@@ -160,6 +201,8 @@ func parent_block(kaiju: RefCounted) -> String:
 		return "breed_young"
 	if kaiju.fatigue + Balance.integer("fatigue.breed") > 100:
 		return "breed_worn"
+	if room() == 0:
+		return "paddock_full"
 	return "" if roster.any(func(other: RefCounted) -> bool: return breeding_block(kaiju, other) == "") else "breed_nobody"
 
 
@@ -173,8 +216,10 @@ func breed(a: RefCounted, b: RefCounted) -> bool:
 	return true
 
 
-## Asks the waiting wild kaiju in, or sends it on its way.
+## Asks the waiting wild kaiju in, if there is room, or sends it on its way.
 func answer_visitor(welcome: bool) -> void:
+	if welcome and room() == 0:
+		return
 	if visitor != null and welcome:
 		_join(visitor)
 		selected = visitor.id
@@ -189,7 +234,7 @@ func idle() -> Array[RefCounted]:
 
 ## Today's districts: {id, element} each.
 func offers() -> Array[Dictionary]:
-	return Rampage.offers(roster[0].genome.seed_value, day)
+	return Rampage.offers(seed_value, day)
 
 
 ## "" when it can go into the city today, or the label key that says why not.
@@ -217,7 +262,7 @@ func choose_district(index: int) -> void:
 
 func rivals() -> Array[RefCounted]:
 	if _rivals_rank != rank:
-		_rivals = Rivals.team(roster[0].genome.seed_value, rank)
+		_rivals = Rivals.team(seed_value, rank)
 		_rivals_rank = rank
 	return _rivals
 
@@ -251,6 +296,7 @@ func fight(ids: Array[int]) -> RefCounted:
 	var battle: RefCounted = Battle.between(mine, rivals(), rng.randi())
 	for kaiju: RefCounted in mine:
 		kaiju.fatigue += int(Battle.data().fatigue)
+		kaiju.learn(float(Raid.data().insight.fight))
 	if not battle.won:
 		news.push_front({"text": "news_lost", "args": {"rank": rank + 1}, "id": 0})
 		return battle
@@ -275,12 +321,14 @@ func next_day() -> void:
 	news.clear()
 	# Fighting or breeding since it was picked may have worn one out.
 	party = party.filter(func(id: int) -> bool: return rampage_block(find(id)) == "")
-	# Everyone's company is settled before anyone tires.
+	# So is who watches tonight, and everyone's company, before anyone tires.
+	var watching: Array[RefCounted] = Raid.guards(self)
 	var together: Array = roster.map(func(kaiju: RefCounted) -> Dictionary: return company(kaiju, kaiju.job))
 	for i in range(roster.size()):
 		if roster[i].id not in party:
 			_spend_day(roster[i], together[i])
 	_rampage()
+	_raid(watching)
 	for kaiju in roster:
 		_grow_up(kaiju)
 		_perhaps_evolve(kaiju)
@@ -295,6 +343,7 @@ func next_day() -> void:
 			continue
 		var child: RefCounted = Kaiju.make(Genome.from_snapshot(egg.genome), 0.0)
 		child.parents.assign(egg.parents)
+		child.blood = bloodline
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()})
 	eggs = waiting
@@ -317,7 +366,12 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before}, kaiju.id)
 		if kaiju.has_peaked() and not peaked:
 			_tell("news_peaked", {"name": kaiju.genome.name})
-	if job == "rest":
+	if job == Raid.WATCH:
+		# Watching tires nobody; a raid does.
+		if day != raid_day:
+			kaiju.learn(float(Raid.data().insight.watch))
+			_tell("news_watched", {"name": kaiju.genome.name}, kaiju.id)
+	elif job == "rest":
 		kaiju.fatigue = maxi(kaiju.fatigue - Balance.integer("fatigue.rest"), 0)
 	else:
 		kaiju.fatigue = mini(kaiju.fatigue + kaiju.cost_of(job) + int(beside.tires), 100)
@@ -336,7 +390,7 @@ func _grow_up(kaiju: RefCounted) -> void:
 ## it may, into one of the forms open to it.
 func _perhaps_evolve(kaiju: RefCounted) -> void:
 	var open: Array[String] = kaiju.next_forms().filter(kaiju.can_evolve)
-	if open.is_empty() or rng.randf() >= Balance.number("evolve_chance"):
+	if open.is_empty() or rng.randf() >= kaiju.evolve_chance():
 		return
 	evolve(kaiju, open[rng.randi_range(0, open.size() - 1)])
 	news.push_front({"text": "news_evolved", "args": {"name": kaiju.genome.name, "species": kaiju.species()}, "id": kaiju.id})
@@ -351,7 +405,8 @@ func _rampage() -> void:
 	report = {"district": where.id, "element": where.element, "amount": 0, "tales": []}
 	for id in party:
 		var kaiju: RefCounted = find(id)
-		report.tales.append({"id": id, "gained": Rampage.grow(kaiju, where.id, rng)})
+		kaiju.learn(float(Raid.data().insight.rampage))
+		report.tales.append({"name": kaiju.genome.name, "gained": Rampage.grow(kaiju, where.id, rng)})
 		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) else 1
 		kaiju.fatigue = mini(kaiju.fatigue + int(Rampage.district(where.id).fatigue), 100)
 		if visitor == null and rng.randf() < float(Rampage.data().meet_chance):
@@ -362,13 +417,85 @@ func _rampage() -> void:
 	essence[where.element] = essence.get(where.element, 0) + report.amount
 
 
+# --- raids ---
+
+func raiders() -> Array[RefCounted]:
+	var key: Array = [raid_rank, raid_exile, raid_day]
+	if _raiders_key != key:
+		_raiders = Raid.raiders(self)
+		_raiders_key = key
+	return _raiders
+
+
+## The night of a raid: whoever stands watch fights it, and may die of it.
+func _raid(guards: Array[RefCounted]) -> void:
+	raid_report = {}
+	if day != raid_day:
+		return
+	var against: Array[RefCounted] = raiders()
+	raid_report = {"battle": null, "guards": guards, "raiders": against, "won": false, "element": against[0].element(), "amount": 0,
+		"lost": 0, "egg": false, "fallen": [], "beaten": "", "worth": 0.0}
+	if not guards.is_empty():
+		var battle: RefCounted = Battle.between(guards, against, rng.randi())
+		raid_report.battle = battle
+		raid_report.won = battle.won
+		# As they went in, to watch it again.
+		raid_report.guards = guards.map(func(kaiju: RefCounted) -> RefCounted: return kaiju.from_snapshot(kaiju.snapshot()))
+		for i in range(guards.size()):
+			_after_raid(guards[i], battle.fighters[i].health <= 0.0, battle.won)
+	if raid_report.won:
+		_win_raid(against[0])
+	else:
+		_plunder()
+		for exile in exiles:
+			if exile.kaiju.id == raid_exile:
+				exile.back = day + 1
+	Raid.plan(self)
+
+
+func _after_raid(kaiju: RefCounted, down: bool, won: bool) -> void:
+	var rules: Dictionary = Raid.data()
+	kaiju.fatigue = mini(kaiju.fatigue + Balance.integer("fatigue.watch"), 100)
+	kaiju.learn(float(rules.insight.raid))
+	var dies: bool = rng.randf() < float(rules.death_won if won else rules.death_lost)
+	if down and dies and Leaving.block(self) == "":
+		raid_report.fallen.append(kaiju.genome.name)
+		Leaving.fall(self, kaiju)
+
+
+func _win_raid(leader: RefCounted) -> void:
+	raid_rank += 1
+	raid_report.amount = int(Raid.data().win_essence)
+	essence[raid_report.element] = essence.get(raid_report.element, 0) + raid_report.amount
+	for i in range(exiles.size()):
+		if exiles[i].kaiju.id == raid_exile:
+			exiles.remove_at(i)
+			raid_report.beaten = leader.genome.name
+			raid_report.worth = float(Raid.data().exile.beaten) * (1 + leader.realm)
+			bloodline *= 1.0 + raid_report.worth
+			break
+
+
+## Nobody stopped them: part of all essence is gone, and an egg.
+func _plunder() -> void:
+	for element: String in essence:
+		var taken: int = ceili(essence[element] * float(Raid.data().loot))
+		essence[element] -= taken
+		raid_report.lost += taken
+	if not eggs.is_empty():
+		eggs.remove_at(rng.randi_range(0, eggs.size() - 1))
+		raid_report.egg = true
+
+
 # --- the save ---
 
 func snapshot() -> Dictionary:
 	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(),
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": eggs.duplicate(true), "party": party.duplicate(), "district": district,
-		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng)}
+		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng),
+		"seed": seed_value, "bloodline": bloodline, "gone": gone.duplicate(true), "raid_day": raid_day, "raid_rank": raid_rank, "raid_exile": raid_exile,
+		"exiles": exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -390,13 +517,22 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	for id: Variant in data.party:
 		run.party.append(int(id))
 	run.district = int(data.district)
+	run.seed_value = int(data.seed)
+	run.bloodline = float(data.bloodline)
+	for one: Dictionary in data.gone:
+		run.gone.append({"id": int(one.id), "name": one.name, "how": one.how, "day": int(one.day)})
+	for one: Dictionary in data.exiles:
+		run.exiles.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "back": int(one.back)})
+	run.raid_day = int(data.raid_day)
+	run.raid_rank = int(data.raid_rank)
+	run.raid_exile = int(data.raid_exile)
 	Det.load_state(run.rng, data.rng)
 	return run
 
 
 static func problems(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	for key: String in ["day", "selected", "next_id"]:
+	for key: String in ["day", "selected", "next_id", "seed", "bloodline", "raid_day", "raid_rank", "raid_exile"]:
 		if not Genome._number(data.get(key)):
 			errors.append("save: %s is damaged" % key)
 	if not Genome._number(data.get("rank", 0)) or data.get("rank", 0) < 0:
@@ -426,6 +562,17 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append("save: an egg is damaged")
 		else:
 			errors.append_array(Genome.problems(egg.get("genome")))
+	if not data.get("gone") is Array or not data.gone.all(func(one: Variant) -> bool:
+			return one is Dictionary and Genome._number(one.get("id")) and Genome._number(one.get("day")) and one.get("name") is String and one.get("how") is String):
+		errors.append("save: those who left are damaged")
+	if not data.get("exiles") is Array:
+		errors.append("save: the exiles are damaged")
+	else:
+		for one: Variant in data.exiles:
+			if not one is Dictionary or not Genome._number(one.get("back")):
+				errors.append("save: an exile is damaged")
+			else:
+				errors.append_array(Kaiju.problems(one.get("kaiju")))
 	var wild: Variant = data.get("visitor", {})
 	if not wild is Dictionary or (not wild.is_empty() and not Genome._number(data.get("visitor_days"))):
 		errors.append("save: the visitor is damaged")

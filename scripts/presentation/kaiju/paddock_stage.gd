@@ -162,7 +162,7 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 	if life.wait <= 0.0 or (life.wait > 2.4 and life.wait - delta <= 2.4):
 		if life.job == "power":
 			view.attack()
-		elif life.job == "guard":
+		elif life.job in ["guard", "watch"]:
 			view.roar()
 	view.rotation.y = lerp_angle(view.rotation.y, facing, minf(delta * 3.0, 1.0))
 
@@ -182,8 +182,8 @@ func _aim(delta: float) -> void:
 		for view in views:
 			if view.plan != null:
 				tall = maxf(tall, view.top * view.plan.scale)
-		target.y = tall * 0.3
-		distance = maxf(grounds.half.x * 2.0 / CLEAR_WIDTH, (grounds.half.y * 2.0 * sin(TILT) + tall * 0.5) / CLEAR_HEIGHT)
+		target = Vector3(0, tall * 0.3, Grounds.FRONT * 0.5 * _patch)
+		distance = maxf(grounds.half.x * 2.0 / CLEAR_WIDTH, ((grounds.half.y * 2.0 + Grounds.FRONT * _patch) * sin(TILT) + tall * 0.5) / CLEAR_HEIGHT)
 	distance *= zoom
 	var ease: float = 1.0 if _snap else minf(delta * 5.0, 1.0)
 	if not views.is_empty() and views[0].plan != null:

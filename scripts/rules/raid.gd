@@ -1,0 +1,108 @@
+extends RefCounted
+## Raids on the paddock: when the next one comes, who is in it, and the night
+## it is fought by whoever stands watch. The raiders follow from the game's
+## seed and how many raids were beaten; an exile that is due leads them.
+## Rules code: no scene tree, no Time and no global randomness.
+const Genes = preload("res://scripts/rules/genes.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
+const Rivals = preload("res://scripts/rules/rivals.gd")
+const PATH: String = "res://data/raids.json"
+## The job of standing watch.
+const WATCH: String = "watch"
+## Battles tried out to work out a guard's risk.
+const TRIALS: int = 16
+
+static var _data: Dictionary = {}
+
+
+static func data() -> Dictionary:
+	if _data.is_empty():
+		_data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	return _data
+
+
+## Settles when the next raid comes and which exile leads it, who has grown
+## since it was sent away.
+static func plan(run: RefCounted) -> void:
+	var every: Array = data().every
+	run.raid_day = maxi(run.day + run.rng.randi_range(int(every[0]), int(every[1])), int(data().first_day))
+	run.raid_exile = 0
+	for exile: Dictionary in run.exiles:
+		if exile.back <= run.raid_day:
+			exile.kaiju = _hardened(exile.kaiju, run)
+			run.raid_exile = exile.kaiju.id
+			return
+
+
+## The wild makes it grown, evolved one step further and at least a match for
+## the raiders it leads.
+static func _hardened(kaiju: RefCounted, run: RefCounted) -> RefCounted:
+	var next: Array[String] = kaiju.next_forms()
+	var it: RefCounted = kaiju.from_snapshot(kaiju.snapshot())
+	if not next.is_empty():
+		it = it.imagined(next[run.rng.randi_range(0, next.size() - 1)])
+	var how: Dictionary = Battle.data().rivals
+	var least: int = int(data().exile.potential) + roundi(float(how.potential_per_rank) * level(run))
+	for stat in Genes.STATS:
+		it.genome.potential[stat] = maxi(it.genome.potential[stat], least)
+		it.raised[stat] = maxf(it.raised[stat], Rivals.training(how.other_training, level(run)))
+	it.fatigue = 0
+	return it
+
+
+## Which rung of the rivals' ladder the next raiders are on. They climb slower
+## than challengers, as nobody chooses when to meet them.
+static func level(run: RefCounted) -> int:
+	return floori(run.raid_rank * float(data().pace))
+
+
+## Those in the next raid, an exile first.
+static func raiders(run: RefCounted) -> Array[RefCounted]:
+	var team: Array[RefCounted] = Rivals.team(hash([run.seed_value, "raid", run.raid_rank]), level(run))
+	for exile: Dictionary in run.exiles:
+		if exile.kaiju.id == run.raid_exile:
+			team[0] = exile.kaiju
+	return team
+
+
+## Whether the player can see it coming yet.
+static func is_seen(run: RefCounted) -> bool:
+	return run.raid_day - run.day <= int(data().warning)
+
+
+## Everyone on watch who would fight tonight.
+static func guards(run: RefCounted) -> Array[RefCounted]:
+	return run.roster.filter(func(kaiju: RefCounted) -> bool:
+		return kaiju.job == WATCH and kaiju.id not in run.party and not kaiju.too_tired_for(WATCH))
+
+
+## How likely `kaiju` is to die in the raid now in sight, 0 to 1, with everyone
+## else on watch beside it.
+static func risk(run: RefCounted, kaiju: RefCounted) -> float:
+	if run.roster.size() <= int(data().never_below):
+		return 0.0
+	var beside: Array[RefCounted] = guards(run)
+	if kaiju not in beside:
+		beside.append(kaiju)
+	var at: int = beside.find(kaiju)
+	var against: Array[RefCounted] = run.raiders()
+	var total: float = 0.0
+	for i in range(TRIALS):
+		var battle: RefCounted = Battle.between(beside, against, i * 101 + 7)
+		if battle.fighters[at].health <= 0.0:
+			total += float(data().death_won if battle.won else data().death_lost)
+	return total / TRIALS
+
+
+static func problems() -> Array[String]:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not parsed is Dictionary:
+		return ["raids.json is not a JSON object"]
+	var errors: Array[String] = []
+	for key: String in ["places", "first_day", "every", "warning", "pace", "death_won", "death_lost", "never_below", "loot", "win_essence",
+			"insight", "grief", "retire", "exile"]:
+		if not parsed.has(key):
+			errors.append("raids.json: %s is missing" % key)
+	if errors.is_empty() and int(parsed.never_below) < 1:
+		errors.append("raids.json: never_below must leave someone")
+	return errors

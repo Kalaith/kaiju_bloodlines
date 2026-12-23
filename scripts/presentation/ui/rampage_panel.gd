@@ -56,7 +56,7 @@ func _fill_report(run: RefCounted) -> void:
 		var gains: Array[String] = []
 		for stat: String in tale.gained:
 			gains.append(Text.format("float_gain", {"gain": tale.gained[stat], "stat": Genes.data().stats[stat]}))
-		_line(Text.format("rampage_tale", {"name": run.find(tale.id).genome.name, "gains": ", ".join(gains) if not gains.is_empty() else Text.label("rampage_no_room")}))
+		_line(Text.format("rampage_tale", {"name": tale.name, "gains": ", ".join(gains) if not gains.is_empty() else Text.label("rampage_no_room")}))
 	var row: HBoxContainer = Style.ui.hbox(12)
 	_box.add_child(row)
 	row.add_child(Style.ui.label(Text.format("rampage_loot", {"amount": report.amount, "element": Genes.element(report.element).name}), SMALL, Style.palette.good))

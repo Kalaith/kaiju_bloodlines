@@ -1,0 +1,57 @@
+extends RefCounted
+## How a kaiju leaves the paddock for good: it retires and strengthens the
+## bloodline, is exiled and comes back with a raid, or falls on watch.
+## Rules code: no scene tree, no Time and no global randomness.
+const Raid = preload("res://scripts/rules/raid.gd")
+
+
+## "" when it can go at all, or the label key that says why not.
+static func block(run: RefCounted) -> String:
+	return "leave_few" if run.roster.size() <= int(Raid.data().never_below) else ""
+
+
+## Retiring is an honour: only a final form has earned it.
+static func retire_block(run: RefCounted, kaiju: RefCounted) -> String:
+	if not kaiju.next_forms().is_empty():
+		return "retire_early"
+	return block(run)
+
+
+## What retiring it would add to the bloodline, as a share.
+static func worth(kaiju: RefCounted) -> float:
+	return float(Raid.data().retire) * (1 + kaiju.realm)
+
+
+static func retire(run: RefCounted, kaiju: RefCounted) -> bool:
+	if retire_block(run, kaiju) != "":
+		return false
+	run.bloodline *= 1.0 + worth(kaiju)
+	_go(run, kaiju, "retired")
+	return true
+
+
+static func exile(run: RefCounted, kaiju: RefCounted) -> bool:
+	if block(run) != "":
+		return false
+	_go(run, kaiju, "exiled")
+	var away: Array = Raid.data().exile.away
+	run.exiles.append({"kaiju": kaiju, "back": run.day + run.rng.randi_range(int(away[0]), int(away[1]))})
+	return true
+
+
+## It died on watch. Its children learn from that.
+static func fall(run: RefCounted, kaiju: RefCounted) -> void:
+	_go(run, kaiju, "fallen")
+	var grief: Dictionary = Raid.data().grief
+	for child: RefCounted in run.roster:
+		if kaiju.id in child.parents:
+			child.insight += kaiju.insight * float(grief.share) + float(grief.per_step) * (kaiju.forms.size() + kaiju.realm)
+
+
+static func _go(run: RefCounted, kaiju: RefCounted, how: String) -> void:
+	run.gone.append({"id": kaiju.id, "name": kaiju.genome.name, "how": how, "day": run.day})
+	run.roster.erase(kaiju)
+	run.party.erase(kaiju.id)
+	run.team.erase(kaiju.id)
+	if run.selected == kaiju.id:
+		run.selected = run.roster[0].id

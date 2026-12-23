@@ -4,9 +4,9 @@ const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 
-## What a kaiju can do every day: train a stat or rest. A rampage is for one
+## What a kaiju can do every day: train a stat, stand watch or rest. A rampage is for one
 ## day, so it is not a job (see `run.party`).
-const JOBS: Array[String] = ["power", "guard", "reflex", "endurance", "rest"]
+const JOBS: Array[String] = ["power", "guard", "reflex", "endurance", "watch", "rest"]
 
 var genome: RefCounted
 ## 0 newborn, 1 fully grown.
@@ -23,6 +23,13 @@ var parents: Array[int] = []
 var age: int = 0
 var fatigue: int = 0
 var job: String = "rest"
+## What it learned from living rather than training. It makes evolving likelier
+## and is spent by it.
+var insight: float = 0.0
+## How far past its final form it has come. There is no last realm.
+var realm: int = 0
+## How many times as strong its bloodline made it.
+var blood: float = 1.0
 
 
 static func make(from: RefCounted, grown: float = 1.0) -> RefCounted:
@@ -62,7 +69,18 @@ func evolve(id: String) -> bool:
 	if not can_evolve(id):
 		return false
 	forms.append(id)
+	insight = 0.0
 	return true
+
+
+## The chance to evolve on a night when it could.
+func evolve_chance() -> float:
+	return minf(Balance.number("evolve_chance") + insight * Balance.number("insight_chance"), Balance.number("evolve_chance_most"))
+
+
+## A strong bloodline learns faster.
+func learn(much: float) -> void:
+	insight += much * blood
 
 
 ## What it is now: "Poison Hydra", or "Ice Stalker" before it evolves.
@@ -128,12 +146,17 @@ func stat_value(stat: String) -> int:
 	return roundi(raised[stat] * ceiling(stat))
 
 
+## What its health and damage are multiplied by, on top of its stats.
+func might() -> float:
+	return blood
+
+
 ## All its stats together, as a rough guide to how well it fights.
 func strength() -> int:
 	var total: int = 0
 	for stat in Genes.STATS:
 		total += stat_value(stat)
-	return total
+	return roundi(total * might())
 
 
 ## How much training, over all stats, its present form can hold.
@@ -153,8 +176,9 @@ func has_peaked() -> bool:
 	return training() >= capacity() - 0.005
 
 
+## What a day of it tires; for standing watch, what a raid would.
 func cost_of(what: String) -> int:
-	return 0 if what == "rest" else Balance.integer("fatigue.train")
+	return 0 if what == "rest" else Balance.integer("fatigue.watch" if what == "watch" else "fatigue.train")
 
 
 func too_tired_for(what: String) -> bool:
@@ -209,7 +233,8 @@ func raised_fully() -> float:
 
 func snapshot() -> Dictionary:
 	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "fed": fed,
-		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job}
+		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
+		"insight": insight, "realm": realm, "blood": blood}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -224,6 +249,9 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	it.age = int(data.age)
 	it.fatigue = int(data.fatigue)
 	it.job = data.job
+	it.insight = float(data.insight)
+	it.realm = int(data.realm)
+	it.blood = float(data.blood)
 	return it
 
 
@@ -241,7 +269,7 @@ static func problems(data: Variant) -> Array[String]:
 		before = id
 	if not data.get("fed") is String or (data.fed != "" and not Genes.data().elements.has(data.fed)):
 		return ["a kaiju's fed element is unknown"]
-	for key: String in ["id", "age", "fatigue"]:
+	for key: String in ["id", "age", "fatigue", "insight", "realm", "blood"]:
 		if not Genome._number(data.get(key)) or data[key] < 0:
 			return ["a kaiju's %s is damaged" % key]
 	if not data.get("job") is String or data.job not in JOBS:

@@ -1,5 +1,5 @@
 extends "res://tools/capture_game.gd"
-## A full paddock: ten kaiju of every kind and a wild visitor, chosen by
+## A full paddock: nine kaiju of every kind and a wild visitor, chosen by
 ## clicking on them and dragged about.
 ## Run: .\tools\Capture.ps1 -Tour res://tools/capture_paddock.gd
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
@@ -9,7 +9,7 @@ const Genome = preload("res://scripts/rules/genome.gd")
 func tour() -> void:
 	var main: Node = await open_scene("res://scenes/main.tscn")
 	var run: RefCounted = Run.new_game(12)
-	for form: String in ["wyvern", "", "hydra", "fortress", "", "asura", "strider", ""]:
+	for form: String in ["wyvern", "", "hydra", "fortress", "", "asura", "strider"]:
 		var kaiju: RefCounted = Kaiju.make(Genome.wild(run.rng), 0.2 if form == "" else 1.0)
 		run._join(kaiju if form == "" else kaiju.imagined(form))
 	var jobs: Array[String] = ["power", "guard", "reflex", "endurance", "rest", "rest"]
@@ -65,10 +65,13 @@ func tour() -> void:
 		push_error("The idle button chose a busy kaiju")
 		failed = true
 	await press("welcome")
-	if run.roster.size() != 11 or run.visitor != null:
+	if run.roster.size() != 10 or run.visitor != null:
 		push_error("The visitor did not join")
 		failed = true
-	for pair: Array in [[2, 4], [2, 5], [4, 5], [2, 7], [4, 7], [5, 8]]:
+	run.roster.resize(7)
+	run.next_id = 8
+	run.selected = 7
+	for pair: Array in [[2, 4], [2, 5], [4, 5]]:
 		for one: int in pair:
 			run.roster[one].fatigue = 0
 		run.breed(run.roster[pair[0]], run.roster[pair[1]])

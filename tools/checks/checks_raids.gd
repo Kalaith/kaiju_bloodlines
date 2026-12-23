@@ -1,0 +1,187 @@
+extends "res://addons/hatchery/testing/check_module.gd"
+## Leaving the paddock and defending it: the limit on places, retiring, exiles
+## that come back, raids, and guards who may die where nobody else can.
+const Run = preload("res://scripts/rules/run.gd")
+const Raid = preload("res://scripts/rules/raid.gd")
+const Leaving = preload("res://scripts/rules/leaving.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+
+
+## A game with `count` grown kaiju, each trained evenly to `share`.
+func _grown(seed_value: int, count: int, share: float = 0.4) -> RefCounted:
+	var run: RefCounted = Run.new_game(seed_value)
+	while run.roster.size() < count:
+		run._join(run.roster[0].from_snapshot(run.roster[0].snapshot()))
+	for kaiju: RefCounted in run.roster:
+		kaiju.growth = 1.0
+		for stat in Genes.STATS:
+			kaiju.raised[stat] = share
+	return run
+
+
+func check_the_paddock_fills_up():
+	var run: RefCounted = _grown(3, 9)
+	_check("one place is left", run.room() == 1)
+	_check("an egg takes it", run.breed(run.roster[0], run.roster[1]) and run.room() == 0)
+	_check("then nobody breeds", not run.breed(run.roster[2], run.roster[3]) and run.breeding_block(run.roster[2], run.roster[3]) == "paddock_full"
+		and run.parent_block(run.roster[2]) == "paddock_full")
+	run.visitor = run.roster[0].from_snapshot(run.roster[0].snapshot())
+	run.answer_visitor(true)
+	_check("nor is a visitor welcomed", run.visitor != null and run.roster.size() == 9)
+	_check("exile makes room", Leaving.exile(run, run.roster[4]) and run.room() == 1)
+	_check("for the visitor", run.roster.size() == 8)
+	return verdict()
+
+
+func check_retiring_lifts_the_bloodline():
+	var run: RefCounted = _grown(4, 4)
+	var elder: RefCounted = run.roster[0]
+	_check("only final forms retire", not Leaving.retire(run, elder) and Leaving.retire_block(run, elder) == "retire_early")
+	elder.forms.assign(["bastion", "fortress"])
+	run.selected = elder.id
+	run.team.append(elder.id)
+	run.breed(elder, run.roster[1])
+	_check("it retires", Leaving.retire(run, elder) and run.find(elder.id) == null and run.name_of(elder.id) == elder.genome.name)
+	_check("nothing points at it any more", run.current() != null and run.team.is_empty())
+	for i in range(3):
+		run.next_day()
+	_check("its child is born stronger", run.roster[-1].blood > 1.0 and is_equal_approx(run.roster[-1].blood, run.bloodline))
+	_check("the living are as they were", run.roster[0].blood == 1.0)
+	var strong: float = run.roster[0].strength()
+	run.roster[0].blood = 2.0
+	_check("which counts", absf(run.roster[0].strength() - strong * 2.0) <= 1.0)
+	Leaving.exile(run, run.roster[0])
+	Leaving.exile(run, run.roster[0])
+	_check("the last two cannot be sent away", run.roster.size() == 2 and not Leaving.exile(run, run.roster[0]))
+	return verdict()
+
+
+func check_exiles_come_back():
+	var run: RefCounted = _grown(5, 5, 0.6)
+	var sent: RefCounted = run.roster[2]
+	Leaving.exile(run, sent)
+	var loaded: RefCounted = Run.from_snapshot(run.snapshot())
+	_check("an exile is saved", Run.problems(run.snapshot()).is_empty() and loaded.exiles[0].kaiju.genome.name == sent.genome.name)
+	var waited: int = 0
+	while run.raid_exile != sent.id and waited < 60:
+		run.next_day()
+		waited += 1
+	_check("it leads a raid before long", waited < 40, "%d days" % waited)
+	var back: RefCounted = run.raiders()[0]
+	_check("grown and evolved", back.id == sent.id and back.is_adult() and back.forms.size() == 1 and back.strength() > sent.strength())
+	# Lost, it stays out there and comes again.
+	run.raid_report = {}
+	while run.raid_exile == sent.id and run.raid_report.is_empty():
+		run.next_day()
+	_check("nobody on watch, it gets through", not run.raid_report.won and run.exiles.size() == 1 and run.raid_exile == sent.id)
+	_check("stronger again", run.raiders()[0].forms.size() == 2)
+	for i in range(3):
+		var guard: RefCounted = run.roster[i]
+		guard.blood = 20.0
+		guard.fatigue = 0
+		run.set_job(guard, "watch")
+	run.raid_report = {}
+	while run.raid_report.is_empty():
+		run.next_day()
+	_check("beaten, it is gone for good", run.raid_report.won and run.exiles.is_empty() and run.raid_report.beaten == sent.genome.name)
+	_check("and is worth more than retiring", run.bloodline > 1.0 + Leaving.worth(sent), str(run.bloodline))
+	_check("the next raid is harder", run.raid_rank == 1 and run.raid_day > run.day)
+	return verdict()
+
+
+func check_an_open_paddock_is_plundered():
+	var run: RefCounted = _grown(6, 4)
+	run.day = run.raid_day
+	run.essence = {"fire": 7}
+	run.breed(run.roster[0], run.roster[1])
+	run.eggs[0].days = 9
+	run.next_day()
+	_check("half the essence and an egg are gone", run.essence.fire == 3 and run.eggs.is_empty() and run.raid_report.lost == 4 and run.raid_report.egg, str(run.essence))
+	_check("nobody is hurt", run.roster.size() == 4 and run.gone.is_empty())
+	_check("raids get no harder for it", run.raid_rank == 0)
+	return verdict()
+
+
+func check_guards_learn_and_may_die():
+	var run: RefCounted = _grown(7, 10)
+	for i in range(3):
+		_check("three can stand watch", run.set_job(run.roster[i], "watch"))
+	_check("not four", not run.set_job(run.roster[3], "watch"))
+	run.roster[4].growth = 0.5
+	run.set_job(run.roster[0], "rest")
+	_check("nor the young", run.ground_block(run.roster[4], "watch") == "rampage_young")
+	run.set_job(run.roster[0], "watch")
+	var guard: RefCounted = run.roster[0]
+	run.next_day()
+	_check("a quiet night teaches a little and tires nobody", guard.insight == 1.0 and guard.fatigue == 0)
+	_check("which makes evolving likelier", is_equal_approx(guard.evolve_chance(), 0.06))
+	guard.insight = 1000.0
+	_check("up to a point", is_equal_approx(guard.evolve_chance(), 0.5))
+	var died: int = 0
+	var fought: int = 0
+	var expected: float = 0.0
+	for i in range(80):
+		var game: RefCounted = _grown(100 + i, 6, 0.2)
+		game.raid_rank = 9
+		game.day = game.raid_day
+		for k in range(3):
+			game.set_job(game.roster[k], "watch")
+			expected += Raid.risk(game, game.roster[k])
+		var child: RefCounted = game.roster[5]
+		child.parents.assign([game.roster[0].id, game.roster[1].id])
+		var first: int = game.roster[0].id
+		var second: int = game.roster[1].id
+		game.next_day()
+		fought += 3
+		died += game.raid_report.fallen.size()
+		_check("only guards die", game.roster.size() == 6 - game.raid_report.fallen.size() and game.find(child.id) == child)
+		if game.find(first) == null or game.find(second) == null:
+			_check("a child learns from it", child.insight > 0.0)
+		_check("the news of it can be saved", Run.problems(game.snapshot()).is_empty())
+	print("    weak guards against a hard raid: %d of %d died, %.0f foretold" % [died, fought, expected])
+	_check("some die", died > 15)
+	_check("about as many as foretold", absf(died - expected) < fought * 0.08, "%d, %.1f" % [died, expected])
+	var last: RefCounted = _grown(9, 2, 0.05)
+	last.raid_rank = 14
+	last.day = last.raid_day
+	for kaiju: RefCounted in last.roster:
+		last.set_job(kaiju, "watch")
+	_check("the last two are safe", Raid.risk(last, last.roster[0]) == 0.0)
+	last.next_day()
+	_check("even when beaten", last.roster.size() == 2 and not last.raid_report.won)
+	return verdict()
+
+
+## Someone who always keeps the best two on watch while a raid is in sight and
+## trains otherwise wins some and loses few.
+func check_raids_can_be_held():
+	var told: Array[String] = []
+	for seed_value in range(4):
+		var run: RefCounted = Run.new_game(seed_value + 300)
+		var won: int = 0
+		var lost: int = 0
+		var fallen: int = 0
+		for i in range(100):
+			run.answer_visitor(true)
+			for kaiju: RefCounted in run.roster:
+				var job: String = Genes.STATS[kaiju.id % 4]
+				if Raid.is_seen(run) and run.set_job(kaiju, "watch"):
+					continue
+				if kaiju.fatigue > 60 or not run.set_job(kaiju, job):
+					run.set_job(kaiju, "rest")
+			if run.eggs.is_empty() and run.roster.size() < 8:
+				for a: RefCounted in run.roster:
+					var free: Array = run.roster.filter(func(b: RefCounted) -> bool: return run.breeding_block(a, b) == "")
+					if not free.is_empty() and not Raid.is_seen(run):
+						run.breed(a, free[0])
+						break
+			run.next_day()
+			if not run.raid_report.is_empty():
+				won += int(run.raid_report.won)
+				lost += int(not run.raid_report.won)
+				fallen += run.raid_report.fallen.size()
+		told.append("%d won, %d lost, %d died" % [won, lost, fallen])
+		_check("some raids are beaten off", won >= 3, told[-1])
+		_check("but it gets hard", lost >= 1 or fallen >= 1, told[-1])
+	print("    100 days on watch: " + "; ".join(told))
+	return verdict()

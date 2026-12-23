@@ -11,5 +11,6 @@ func modules() -> Array[String]:
 		"res://tools/checks/checks_kaiju.gd",
 		"res://tools/checks/checks_raising.gd",
 		"res://tools/checks/checks_fights.gd",
+		"res://tools/checks/checks_raids.gd",
 		"res://tools/checks/checks_standards.gd",
 	]

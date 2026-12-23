@@ -8,8 +8,11 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Run = preload("res://scripts/rules/run.gd")
+const Raid = preload("res://scripts/rules/raid.gd")
+const Leaving = preload("res://scripts/rules/leaving.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
+const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
@@ -20,6 +23,7 @@ const DRAG: float = 10.0
 const NOBODY: int = -1
 const CITY: String = PaddockStage.Grounds.CITY
 const REST: String = PaddockStage.Grounds.REST
+const WATCH: String = PaddockStage.Grounds.WATCH
 
 var main: Node
 var stage: PaddockStage
@@ -32,6 +36,11 @@ var _news: VBoxContainer
 var _row: HBoxContainer
 var _offer: PanelContainer
 var _rampage: RampagePanel
+var _raid: RaidPanel
+## Who is about to raid, while they are in sight.
+var _warning: Label
+## The risk of standing watch for whoever is being carried, worked out once.
+var _risk: float = -1.0
 var _over: Control
 var _hand: Label
 var _floats := FloatText.new()
@@ -74,7 +83,7 @@ func _ready() -> void:
 	_floats.rise = 34.0
 	_floats.life = 2.4
 	_floats.fade = 0.8
-	for job: String in Genes.STATS + [CITY, REST]:
+	for job: String in Genes.STATS + [CITY, REST, WATCH]:
 		var sign: Label = _shadowed(Style.ui.label("", 24))
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sign.size = Vector2(420, 34)
@@ -90,17 +99,21 @@ func _ready() -> void:
 	add_child(heading)
 	_title = _shadowed(Style.ui.heading("", 52))
 	_stores = _shadowed(Style.ui.label("", 22))
+	_warning = _shadowed(Style.ui.wrapped("", 22, Style.palette.bad))
+	_warning.custom_minimum_size.x = 480
 	_news = Style.ui.vbox(0)
 	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part: Control in [_title, _stores, _news]:
+	for part: Control in [_title, _stores, _warning, _news]:
 		heading.add_child(part)
 	_offer = Style.ui.panel(0.92, 14)
 	_offer.custom_minimum_size.x = 828
 	_rampage = RampagePanel.new(self)
+	_raid = RaidPanel.new(self)
 	var top: VBoxContainer = Style.ui.vbox(8)
 	top.position = Vector2(546, 14)
 	top.custom_minimum_size.x = 828
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_raid)
 	top.add_child(_offer)
 	top.add_child(_rampage)
 	add_child(top)
@@ -145,6 +158,7 @@ func refresh() -> void:
 	_fill_bar()
 	_fill_offer()
 	_rampage.fill(main.run)
+	_raid.fill(main.run.raid_report)
 	_show_paddock()
 	if card.visible:
 		card.fill(main.run.current())
@@ -157,13 +171,33 @@ func _fill_stores() -> void:
 		if main.run.essence.get(id, 0) > 0:
 			parts.append("%s %d" % [Genes.element(id).name, main.run.essence[id]])
 	var lines: Array[String] = []
+	var held: int = Balance.integer("paddock.places")
+	var paddock: String = Text.format("play_room", {"count": main.run.roster.size() + main.run.eggs.size(), "most": held})
+	if main.run.bloodline > 1.0:
+		paddock += "   " + Text.format("play_bloodline", {"worth": Style.percent(main.run.bloodline - 1.0)})
+	lines.append(paddock)
 	if not parts.is_empty():
 		lines.append(Text.format("play_stores", {"list": ", ".join(parts)}))
 	if not main.run.eggs.is_empty():
 		var soonest: int = main.run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
 		lines.append(Text.format("play_eggs", {"count": main.run.eggs.size(), "days": soonest}))
 	_stores.text = "\n".join(lines)
-	_stores.visible = not lines.is_empty()
+	_fill_warning()
+
+
+## A raid in sight: when, who leads it, and how strong each raider is.
+func _fill_warning() -> void:
+	_warning.visible = Raid.is_seen(main.run)
+	if not _warning.visible:
+		return
+	var team: Array[RefCounted] = main.run.raiders()
+	var who: Array = team.map(func(one: RefCounted) -> String:
+		return Text.format("fight_line", {"name": one.genome.name, "species": one.species(), "strength": one.strength()}))
+	var days: int = main.run.raid_day - main.run.day
+	var text: String = Text.label("raid_tonight") if days == 0 else Text.format("raid_soon", {"days": days})
+	if main.run.raid_exile != 0:
+		text += " " + Text.format("raid_exile", {"name": team[0].genome.name})
+	_warning.text = text + "\n" + "\n".join(who)
 
 
 ## Only what is out of the ordinary; training floats over whoever did it.
@@ -189,6 +223,8 @@ func _float_gains() -> void:
 			_floats.add(stage.head_point(one.id), "+%d" % one.args.gain, Style.palette.good)
 		elif one.text == "news_exhausted":
 			_floats.add(stage.head_point(one.id), Text.label("float_rested"), Style.palette.warn)
+		elif one.text == "news_watched":
+			_floats.add(stage.head_point(one.id), Text.label("float_insight"), Style.palette.accent)
 		elif one.text == "news_evolved":
 			_roar_when_ready(one.id)
 
@@ -276,6 +312,9 @@ func _fill_offer() -> void:
 	text.custom_minimum_size.x = 440
 	row.add_child(text)
 	buttons.welcome = Style.ui.button(Text.label("visitor_welcome"), _on_visitor.bind(true), true, SMALL)
+	buttons.welcome.disabled = main.run.room() == 0
+	if main.run.room() == 0:
+		text.text += " " + Text.label("visitor_no_room")
 	buttons.refuse = Style.ui.button(Text.label("visitor_refuse"), _on_visitor.bind(false), false, SMALL)
 	row.add_child(buttons.welcome)
 	row.add_child(buttons.refuse)
@@ -347,7 +386,7 @@ func close_card() -> void:
 
 func show_page(page: String) -> void:
 	card.page = page
-	_after.call_deferred({"mates": "cancel", "genes": "genes", "about": "genes"}[page])
+	_after.call_deferred({"mates": "cancel", "leave": "cancel", "genes": "genes", "about": "genes"}[page])
 
 
 func step_choice(by: int) -> void:
@@ -404,6 +443,8 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 		return "%s: %s" % [_place_name(job), Text.label(block)]
 	if job == CITY:
 		return Text.label("promise_city")
+	if job == WATCH:
+		return _promise_watch(kaiju)
 	if job == REST:
 		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, Balance.integer("fatigue.rest"))}) if kaiju.fatigue > 0 else Text.label("place_rest")
 	if kaiju.too_tired_for(job):
@@ -411,6 +452,17 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 	var text: String = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
 	var together: Dictionary = main.run.company(kaiju, job)
 	return text if together.kind == "" else text + ", " + Text.format("promise_" + together.kind, {"name": together.partner.genome.name})
+
+
+## With a raid in sight, the real risk of dying in it.
+func _promise_watch(kaiju: RefCounted) -> String:
+	if kaiju.too_tired_for(WATCH):
+		return "%s: %s" % [_place_name(WATCH), Text.label("ground_tired")]
+	if not Raid.is_seen(main.run):
+		return Text.label("promise_watch")
+	if _risk < 0.0:
+		_risk = Raid.risk(main.run, kaiju)
+	return Text.format("promise_watch_risk", {"risk": Style.percent(_risk)})
 
 
 func _carry(at: Vector2) -> void:
@@ -438,6 +490,7 @@ func _drop(at: Vector2) -> void:
 
 func _let_go() -> void:
 	_held = NOBODY
+	_risk = -1.0
 	_carrying = false
 	_over_place = ""
 	_hand.hide()
@@ -536,6 +589,25 @@ func _toggle_close() -> void:
 func _on_district(index: int) -> void:
 	main.run.choose_district(index)
 	_done("district_%d" % index)
+
+
+func _on_leave(kaiju: RefCounted, honoured: bool) -> void:
+	var name_was: String = kaiju.genome.name
+	var worth: String = Style.percent(Leaving.worth(kaiju))
+	if not (Leaving.retire(main.run, kaiju) if honoured else Leaving.exile(main.run, kaiju)):
+		return
+	main.run.news.push_front({"text": "news_retired" if honoured else "news_exiled", "args": {"name": name_was, "worth": worth}, "id": 0})
+	card.page = "about"
+	card.hide()
+	_beside = NOBODY
+	if stage.focus != NOBODY:
+		stage.overview()
+	_done("next")
+
+
+func _on_raid_read() -> void:
+	main.run.raid_report = {}
+	_done("next")
 
 
 func _on_report_read() -> void:

@@ -31,3 +31,8 @@ static func apply(_node: Node) -> void:
 		return
 	_applied = true
 	ThemeDB.get_default_theme().merge_with(ui.theme())
+
+
+## A share as words: 0.04 is "4%".
+static func percent(share: float) -> String:
+	return "%d%%" % roundi(share * 100.0)

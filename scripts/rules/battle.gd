@@ -64,10 +64,10 @@ func _enter(team: Array, side: int, other_size: int) -> void:
 		var kaiju: RefCounted = team[i]
 		var traits: Dictionary = traits_of(kaiju)
 		var reflex: float = kaiju.stat_value("reflex")
-		var most: float = roundf((float(rules.health.base) + float(rules.health.per_endurance) * kaiju.stat_value("endurance")) * traits.health)
+		var most: float = roundf((float(rules.health.base) + float(rules.health.per_endurance) * kaiju.stat_value("endurance")) * traits.health * kaiju.might())
 		var wait: float = float(rules.wait.base) / ((1.0 + float(rules.wait.per_reflex) * reflex) * traits.haste)
 		fighters.append({"side": side, "lane": where[i], "health": most, "most": most, "wait": wait, "traits": traits,
-			"power": float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power"),
+			"power": (float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power")) * kaiju.might(),
 			"guard": float(kaiju.stat_value("guard")), "element": kaiju.element(),
 			"dodge": minf(float(rules.dodge_per_reflex) * reflex + traits.dodge, float(rules.dodge_most)),
 			"next": 1.0 + wait * _rng.randf_range(0.5, 1.0), "here": 0.0, "foe": -1})

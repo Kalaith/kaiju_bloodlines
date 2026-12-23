@@ -22,9 +22,9 @@ static func _one(how: Dictionary, rank: int, rng: RandomNumberGenerator) -> RefC
 	var it: RefCounted = Kaiju.make(Genome.wild(rng), 1.0)
 	for stat in Genes.STATS:
 		it.genome.potential[stat] += roundi(float(how.potential_per_rank) * rank)
-		it.raised[stat] = _training(how.other_training, rank)
+		it.raised[stat] = training(how.other_training, rank)
 	var main: String = Genes.STATS[rng.randi_range(0, 3)]
-	it.raised[main] = _training(how.main_training, rank)
+	it.raised[main] = training(how.main_training, rank)
 	var stage: int = 2 if rank >= int(how.final_forms_from) else (1 if rank >= int(how.first_forms_from) else 0)
 	var form: String = ""
 	for i in range(stage):
@@ -34,5 +34,5 @@ static func _one(how: Dictionary, rank: int, rng: RandomNumberGenerator) -> RefC
 
 
 ## [at the first rank, more each rank, the most]
-static func _training(steps: Array, rank: int) -> float:
+static func training(steps: Array, rank: int) -> float:
 	return minf(float(steps[0]) + float(steps[1]) * rank, float(steps[2]))
