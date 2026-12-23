@@ -120,18 +120,27 @@ func check_guards_learn_and_may_die():
 	var died: int = 0
 	var fought: int = 0
 	var expected: float = 0.0
+	# Each game stands alone, so they are played side by side.
+	var games: Array[Dictionary] = []
 	for i in range(80):
 		var game: RefCounted = _grown(100 + i, 6, 0.2)
 		game.raid_rank = 9
 		game.day = game.raid_day
 		for k in range(3):
 			game.set_job(game.roster[k], "watch")
-			expected += Raid.risk(game, game.roster[k])
-		var child: RefCounted = game.roster[5]
-		child.parents.assign([game.roster[0].id, game.roster[1].id])
-		var first: int = game.roster[0].id
-		var second: int = game.roster[1].id
-		game.next_day()
+		game.roster[5].parents.assign([game.roster[0].id, game.roster[1].id])
+		games.append({"game": game, "child": game.roster[5], "first": game.roster[0].id, "second": game.roster[1].id, "risk": 0.0})
+	var play: Callable = func(i: int) -> void:
+		for k in range(3):
+			games[i].risk += Raid.risk(games[i].game, games[i].game.roster[k])
+		games[i].game.next_day()
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(play, games.size()))
+	for one: Dictionary in games:
+		var game: RefCounted = one.game
+		var child: RefCounted = one.child
+		var first: int = one.first
+		var second: int = one.second
+		expected += one.risk
 		fought += 3
 		died += game.raid_report.fallen.size()
 		_check("only guards die", game.roster.size() == 6 - game.raid_report.fallen.size() and game.find(child.id) == child)
