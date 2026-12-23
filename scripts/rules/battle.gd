@@ -14,7 +14,7 @@ const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1
 const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare"]
 
 ## Side 0 first, then side 1: {side, lane, health, most, power, guard, haste,
-## dodge, element, traits, next (when it strikes), here (when it arrives), foe}
+## dodge, element, resist, traits, next (when it strikes), here (when it arrives), foe}
 var fighters: Array[Dictionary] = []
 var lane_count: int = 1
 var won: bool = false
@@ -34,10 +34,35 @@ static func data() -> Dictionary:
 
 
 ## 1 when `element` is strong against `other`, -1 when weak, else 0.
-static func edge(element: String, other: String) -> int:
-	if other in data().beats[element]:
-		return 1
-	return -1 if element in data().beats[other] else 0
+static func edge(element: String, other: String, resist: Dictionary = {}) -> int:
+	return int(signf(match_up(element, other, resist)))
+
+
+## The same from -1 to 1: compounds are strong and weak only as far as what
+## they are made of is, and never through an element both share. `resist` is
+## what `other` is hardened to.
+static func match_up(element: String, other: String, resist: Dictionary = {}) -> float:
+	var mine: Array = Genes.makeup(element)
+	var theirs: Array = Genes.makeup(other)
+	var total: float = 0.0
+	for a: String in mine:
+		for b: String in theirs:
+			if a in theirs or b in mine:
+				continue
+			if b in data().beats[a]:
+				total += 1.0 - float(resist.get(a, 0.0))
+			elif a in data().beats[b]:
+				total -= 1.0
+	return total / (mine.size() * theirs.size())
+
+
+## Who struck fighter `index`, each once.
+func attackers(index: int) -> Array[int]:
+	var found: Array[int] = []
+	for one in log:
+		if one.kind == "hit" and one.to == index and one.by not in found:
+			found.append(one.by)
+	return found
 
 
 ## Which fight each of a team of `size` starts in.
@@ -65,11 +90,11 @@ func _enter(team: Array, side: int, other_size: int) -> void:
 		var kaiju: RefCounted = team[i]
 		var traits: Dictionary = traits_of(kaiju)
 		var reflex: float = kaiju.stat_value("reflex")
-		var most: float = roundf((float(rules.health.base) + float(rules.health.per_endurance) * kaiju.stat_value("endurance")) * traits.health * kaiju.might())
+		var most: float = roundf((float(rules.health.base) + float(rules.health.per_endurance) * kaiju.stat_value("endurance")) * traits.health * kaiju.might() * kaiju.health_share())
 		var wait: float = float(rules.wait.base) / ((1.0 + float(rules.wait.per_reflex) * reflex) * traits.haste)
 		fighters.append({"side": side, "lane": where[i], "health": most, "most": most, "wait": wait, "traits": traits,
-			"power": (float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power")) * kaiju.might(),
-			"guard": float(kaiju.stat_value("guard")), "element": kaiju.element(),
+			"power": (float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power")) * kaiju.might() * kaiju.elemental(),
+			"guard": float(kaiju.stat_value("guard")), "element": kaiju.element(), "resist": kaiju.genome.resist,
 			"dodge": minf(float(rules.dodge_per_reflex) * reflex + traits.dodge, float(rules.dodge_most)),
 			"next": 1.0 + wait * _rng.randf_range(0.5, 1.0), "here": 0.0, "foe": -1})
 
@@ -151,18 +176,18 @@ func _strike(by: int, to: int) -> void:
 		log.append({"t": time, "kind": "miss", "by": by, "to": to})
 		return
 	var rules: Dictionary = data()
-	var strong: int = edge(one.element, foe.element)
+	var strong: float = match_up(one.element, foe.element, foe.resist)
 	var amount: float = one.power * one.traits.dealt * foe.traits.taken
 	amount *= 1.0 + _rng.randf_range(-1.0, 1.0) * float(rules.damage.spread)
 	amount *= 100.0 / (100.0 + foe.guard * float(rules.guard_worth) * (1.0 - one.traits.pierce))
-	amount *= [float(rules.weak), 1.0, float(rules.strong)][strong + 1]
+	amount *= lerpf(1.0, float(rules.strong if strong > 0.0 else rules.weak), absf(strong))
 	if one.health < one.most * 0.5:
 		amount *= one.traits.rage
 	if foe.health < foe.most * 0.5:
 		amount *= one.traits.finish
 	for scary in standing(foe.side, one.lane):
 		amount *= fighters[scary].traits.scare
-	_hurt("hit", by, to, amount, strong)
+	_hurt("hit", by, to, amount, int(signf(strong)))
 	if foe.traits.thorns > 0.0:
 		_hurt("thorns", to, by, amount * foe.traits.thorns, 0)
 

@@ -1,0 +1,181 @@
+extends "res://addons/hatchery/testing/check_module.gd"
+## Exposure to essence: what a kaiju turns into, how its blood answers, what
+## hurts and hardens it, and how strength in an element grows and is passed on.
+const Attune = preload("res://scripts/rules/attune.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+const Genome = preload("res://scripts/rules/genome.gd")
+const Kaiju = preload("res://scripts/rules/kaiju.gd")
+const Run = preload("res://scripts/rules/run.gd")
+
+
+func _born(shown: String, hidden: String) -> RefCounted:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var genome: RefCounted = Genome.wild(rng)
+	genome.element = [shown, hidden]
+	return Kaiju.make(genome, 1.0)
+
+
+## A game of two grown kaiju with these genes.
+func _game(first: Array, second: Array) -> RefCounted:
+	var run: RefCounted = Run.new_game(6)
+	for i in range(2):
+		var one: RefCounted = run.roster[i]
+		one.growth = 1.0
+		one.genome.element = [first, second][i]
+		one.blend = Attune.birth(one.genome)
+	return run
+
+
+func check_everyone_is_born_what_its_genes_show():
+	var all: Array = Genes.data().elements.keys() + Genes.data().compounds.keys()
+	for shown: String in all:
+		for hidden: String in all:
+			var it: RefCounted = _born(shown, hidden)
+			if Attune.is_changing(it) or Attune.leaning(it) != shown:
+				_check("%s over %s" % [shown, hidden], false, str(it.blend))
+	return verdict()
+
+
+## Fire and water in equal parts: steam for mixed blood, but pure fire blood
+## often stays fire.
+func check_half_and_half():
+	var became: Dictionary = {}
+	var nights: int = 0
+	for hidden: String in ["water", "fire"]:
+		became[hidden] = {}
+		for i in range(200):
+			var it: RefCounted = _born("fire", hidden)
+			it.blend = {"fire": 0.5, "water": 0.5}
+			var rng := RandomNumberGenerator.new()
+			rng.seed = i
+			var what: String = ""
+			for night in range(60):
+				what = Attune.night(it, false, rng)
+				nights += 1
+				if what != "":
+					break
+			became[hidden][it.element()] = became[hidden].get(it.element(), 0) + 1
+	print("    half fire, half water: mixed blood %s, pure fire blood %s; %.1f nights" % [became.water, became.fire, nights / 400.0])
+	_check("mixed blood turns to steam", became.water == {"steam": 200})
+	_check("pure blood is as likely to hold", became.fire.steam > 70 and became.fire.fire > 70)
+	return verdict()
+
+
+func check_essence_moves_it():
+	var needed: Array[int] = []
+	for case: Array in [["fire", "water", "water", "steam"], ["fire", "fire", "electric", "plasma"], ["fire", "fire", "electric", "electric"]]:
+		var it: RefCounted = _born(case[0], case[1])
+		var count: int = 0
+		while Attune.leaning(it) != case[3] and count < 60:
+			Attune.expose(it, case[2], 1.0)
+			count += 1
+		needed.append(count)
+		_check("the blend stays whole", absf(it.blend.values().reduce(func(a: float, b: float) -> float: return a + b) - 1.0) < 0.001)
+	print("    essence to steam with water blood %d, to plasma %d, all the way to electric %d" % needed)
+	_check("no single essence does it", needed[0] >= 2 and needed[1] >= 4)
+	_check("blood helps, and further takes longer", needed[0] < needed[1] and needed[1] < needed[2] and needed[2] < 25)
+	return verdict()
+
+
+func check_what_hurts_hardens():
+	var run: RefCounted = _game(["nature", "nature"], ["nature", "nature"])
+	var it: RefCounted = run.roster[0]
+	run.essence = {"fire": 40, "nature": 5}
+	var readiness: float = it.readiness()
+	_check("fire hurts nature", run.feed(it, "fire") and it.wound > 5.0 and it.readiness() < readiness and it.health_share() < 1.0, str(it.wound))
+	for i in range(20):
+		run.feed(it, "fire")
+	_check("too hurt, it takes no more", not run.can_feed(it, "fire") and it.wound < 100.0, str(it.wound))
+	_check("but its own never hurts", run.can_feed(it, "nature"))
+	# Kept nature all the while, to see the hardening alone.
+	for i in range(40):
+		it.wound = 0.0
+		it.blend = {"nature": 1.0}
+		if run.essence.fire > 0:
+			run.feed(it, "fire")
+	_check("in the end fire does nothing to it", it.genome.resist.fire == 1.0 and it.wound == 0.0 and Battle.edge("fire", "nature", it.genome.resist) == 0)
+	_check("once told", run.news.filter(func(one: Dictionary) -> bool: return one.text == "news_hardened").size() == 1)
+	_check("which holds in a fight", _taken(it) < _taken(_born("nature", "nature")) * 0.9)
+	it.wound = 50.0
+	it.job = "rest"
+	run.next_day()
+	_check("rest heals", it.wound == 25.0, str(it.wound))
+	return verdict()
+
+
+## Damage per blow that a fire kaiju deals it.
+func _taken(kaiju: RefCounted) -> float:
+	var total: float = 0.0
+	var count: int = 0
+	for i in range(20):
+		for one: Dictionary in Battle.between([_born("fire", "fire")], [kaiju], i).log:
+			if one.kind == "hit" and one.by == 0:
+				total += one.amount
+				count += 1
+	return total / count
+
+
+func check_compounds_in_a_fight():
+	_check("the old wheel is as it was", Battle.match_up("water", "fire") == 1.0 and Battle.match_up("fire", "water") == -1.0 and Battle.match_up("fire", "void") == -1.0)
+	_check("steam against nature evens out", Battle.match_up("steam", "nature") == 0.0)
+	_check("steam does not fear water", Battle.match_up("water", "steam") == 0.0)
+	_check("half as strong through one element", Battle.match_up("steam", "ice") == 0.5)
+	return verdict()
+
+
+func check_company_and_foes_leave_their_mark():
+	var run: RefCounted = _game(["fire", "fire"], ["poison", "poison"])
+	var a: RefCounted = run.roster[0]
+	run.set_job(a, "guard")
+	run.set_job(run.roster[1], "guard")
+	run.next_day()
+	_check("sparring moves both", a.blend.get("poison", 0.0) > 0.01 and run.roster[1].blend.get("fire", 0.0) > 0.01, str(a.blend))
+	run = _game(["fire", "fire"], ["fire", "fire"])
+	a = run.roster[0]
+	run.set_job(a, "guard")
+	run.set_job(run.roster[1], "guard")
+	run.next_day()
+	_check("sparring with its own kind strengthens it", a.genome.attuned == 0.5 and a.elemental() > 1.0)
+	# At the gate, against raiders of water.
+	for kaiju: RefCounted in run.roster:
+		kaiju.fatigue = 0
+		for stat in Genes.STATS:
+			kaiju.genome.potential[stat] = 60
+			kaiju.raised[stat] = 0.25
+	run.set_job(a, "watch")
+	run.raid_day = run.day
+	for one: RefCounted in run.raiders():
+		one.genome.element = ["water", "water"]
+	run.next_day()
+	_check("so does the watch", a.blend.get("water", 0.0) > 0.02 and a.wound > 0.0 and a.genome.resist.get("water", 0.0) > 0.0, str(a.blend))
+	_check("and it can all be saved", Run.problems(run.snapshot()).is_empty())
+	return verdict()
+
+
+func check_strength_is_passed_on():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var a: RefCounted = _born("fire", "fire")
+	var b: RefCounted = _born("fire", "fire")
+	for i in range(40):
+		Attune.expose(a, "fire", 1.0)
+		Attune.expose(b, "fire", 1.0)
+	b.genome.resist = {"water": 1.0}
+	_check("it shows", a.manifest() == "fire" and a.elemental() > 1.1)
+	var child: RefCounted = Genome.breed(a.heritage(), b.heritage(), 1.0, 1.0, rng)
+	_check("a fire child has some of it", is_equal_approx(child.attuned, 28.0) and is_equal_approx(child.resist.water, 0.25), "%s %s" % [child.attuned, child.resist])
+	Attune.turn(a, "steam")
+	_check("a compound keeps its strength", a.genome.attuned == 40.0)
+	Attune.turn(a, "poison")
+	_check("another element does not", a.genome.attuned == 20.0)
+	a.turned = "steam"
+	var steam: int = 0
+	for i in range(200):
+		child = Genome.breed(a.heritage(), b.heritage(), 1.0, 1.0, rng)
+		steam += int(child.element[0] == "steam")
+		if not Genome.problems(child.snapshot()).is_empty():
+			_check("a child is sound", false, str(child.element))
+	_check("steam is inherited", steam > 40 and steam < 130, str(steam))
+	return verdict()

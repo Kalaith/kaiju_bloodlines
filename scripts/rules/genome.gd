@@ -3,6 +3,7 @@ extends RefCounted
 ## shows and a hidden one it can still pass on, so a grandparent's horns can
 ## return. Measurements blend. Rules code: every roll uses the given generator.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 
 const SYLLABLES: Dictionary = {
 	"fire": ["Ig", "Pyr", "Cin", "Vul", "Ash"], "water": ["Mar", "Ner", "Tid", "Aby", "Lev"],
@@ -26,6 +27,10 @@ var shape: Dictionary = {}
 ## stat -> growth potential, 0 to 100
 var potential: Dictionary = {}
 var seed_value: int = 0
+## How much essence of its own element it holds, some of it inherited, and
+## element -> how far it is hardened to it, 0 to 1 (see attune.gd).
+var attuned: float = 0.0
+var resist: Dictionary = {}
 ## slot -> "A" or "B", alone or with "hidden" or "acquired", or "mutation",
 ## for a bred kaiju.
 var origins: Dictionary = {}
@@ -83,6 +88,7 @@ static func breed(a: RefCounted, b: RefCounted, raised_a: float, raised_b: float
 		var base: float = lerpf(low, high, Genes.breeding("potential_better_parent"))
 		it.potential[stat] = clampi(roundi(base + raised + rng.randi_range(int(gain[0]), int(gain[1]))), 1, 100)
 	it.name = _make_name(it.element[0], rng)
+	Attune.inherit(it, a, b)
 	return it
 
 
@@ -117,7 +123,7 @@ static func _pick(from: Array, rng: RandomNumberGenerator) -> Variant:
 
 static func _make_name(element_id: String, rng: RandomNumberGenerator) -> String:
 	var middle: String = _pick(MIDDLES, rng) if rng.randf() < 0.6 else ""
-	return _pick(SYLLABLES[element_id], rng) + middle + _pick(ENDINGS, rng)
+	return _pick(SYLLABLES[Genes.makeup(element_id)[0]], rng) + middle + _pick(ENDINGS, rng)
 
 
 func part(slot: String) -> String:
@@ -144,7 +150,8 @@ func frame_name() -> String:
 func snapshot() -> Dictionary:
 	return {"name": name, "generation": generation, "slots": slots.duplicate(true),
 		"element": element.duplicate(), "hide": hide, "tint": tint, "shape": shape.duplicate(),
-		"potential": potential.duplicate(), "seed": seed_value, "origins": origins.duplicate()}
+		"potential": potential.duplicate(), "seed": seed_value, "origins": origins.duplicate(),
+		"attuned": attuned, "resist": resist.duplicate()}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -161,6 +168,9 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 		it.potential[stat] = int(data.potential[stat])
 	it.seed_value = int(data.seed)
 	it.origins = data.origins.duplicate()
+	it.attuned = float(data.attuned)
+	for id: String in data.resist:
+		it.resist[id] = float(data.resist[id])
 	return it
 
 
@@ -169,18 +179,18 @@ static func problems(data: Variant) -> Array[String]:
 	if not data is Dictionary:
 		return ["a kaiju is not an object"]
 	var errors: Array[String] = []
-	for key: String in ["name", "generation", "slots", "element", "hide", "tint", "shape", "potential", "seed", "origins"]:
+	for key: String in ["name", "generation", "slots", "element", "hide", "tint", "shape", "potential", "seed", "origins", "attuned", "resist"]:
 		if not data.has(key):
 			errors.append("a kaiju has no %s" % key)
 	if not errors.is_empty():
 		return errors
-	for key: String in ["slots", "shape", "potential", "origins"]:
+	for key: String in ["slots", "shape", "potential", "origins", "resist"]:
 		if not data[key] is Dictionary:
 			return ["a kaiju's %s is not an object" % key]
 	for slot in Genes.SLOTS:
 		if not _pair_in(data.slots.get(slot), Genes.parts(slot)):
 			errors.append("a kaiju's %s genes are unknown" % slot)
-	if not _pair_in(data.element, Genes.data().elements.keys()):
+	if not _pair_in(data.element, Genes.data().elements.keys() + Genes.data().compounds.keys()):
 		errors.append("a kaiju's element is unknown")
 	for key in Genes.SHAPE:
 		if not _number(data.shape.get(key)):
@@ -188,9 +198,11 @@ static func problems(data: Variant) -> Array[String]:
 	for stat in Genes.STATS:
 		if not _number(data.potential.get(stat)):
 			errors.append("a kaiju's %s potential is not a number" % stat)
-	for key: String in ["generation", "tint", "seed", "hide"]:
+	for key: String in ["generation", "tint", "seed", "hide", "attuned"]:
 		if not _number(data[key]):
 			errors.append("a kaiju's %s is not a number" % key)
+	if not Attune.is_shares(data.resist) or (errors.is_empty() and data.attuned < 0):
+		errors.append("a kaiju's strength in its element is damaged")
 	if errors.is_empty() and (int(data.hide) < 0 or int(data.hide) > 2):
 		errors.append("a kaiju's hide is unknown")
 	return errors

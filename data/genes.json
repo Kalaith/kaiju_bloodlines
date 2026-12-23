@@ -255,6 +255,29 @@
 			}
 		}
 	},
+	"compounds": {
+		"steam": {"name": "Steam", "of": ["fire", "water"], "hide": "b9c4c6", "belly": "eef1ec", "mark": "5d6f78", "glow": "ffd2b0", "horn": "8f8378"},
+		"plasma": {"name": "Plasma", "of": ["fire", "electric"], "hide": "b81f5e", "belly": "ffc9a0", "mark": "2a0c2b", "glow": "ff6be0", "horn": "3b2340"},
+		"ash": {"name": "Ash", "of": ["fire", "nature"], "hide": "5b5650", "belly": "b8a98f", "mark": "1c1917", "glow": "ff8c3a", "horn": "2b2521"},
+		"frostfire": {"name": "Frostfire", "of": ["fire", "ice"], "hide": "4a6fc4", "belly": "f3d9c4", "mark": "1b2350", "glow": "ff9a5c", "horn": "cfe4ff"},
+		"hellfire": {"name": "Hellfire", "of": ["fire", "void"], "hide": "4a0d18", "belly": "a33a1e", "mark": "0c0408", "glow": "ff2f2f", "horn": "1c1014"},
+		"brimstone": {"name": "Brimstone", "of": ["fire", "poison"], "hide": "b8901c", "belly": "e8d86a", "mark": "3a1a10", "glow": "ffb62e", "horn": "4a2c18"},
+		"storm": {"name": "Storm", "of": ["water", "electric"], "hide": "3c5a78", "belly": "cfdde6", "mark": "141f30", "glow": "b8e8ff", "horn": "e8e6c8"},
+		"marsh": {"name": "Marsh", "of": ["water", "nature"], "hide": "3d6b57", "belly": "b9c79a", "mark": "1a2c26", "glow": "6fffb0", "horn": "8c8259"},
+		"glacier": {"name": "Glacier", "of": ["water", "ice"], "hide": "5aa9c4", "belly": "e6fbfa", "mark": "1d4e6e", "glow": "7af4ff", "horn": "f0ffff"},
+		"abyss": {"name": "Abyss", "of": ["water", "void"], "hide": "0e2440", "belly": "3d6480", "mark": "040a14", "glow": "38ffe0", "horn": "5b7a8c"},
+		"acid": {"name": "Acid", "of": ["water", "poison"], "hide": "5fae3c", "belly": "e4f5a0", "mark": "1b4030", "glow": "c8ff2e", "horn": "dff0b0"},
+		"amber": {"name": "Amber", "of": ["electric", "nature"], "hide": "c9821c", "belly": "f7dd94", "mark": "4d2a0c", "glow": "ffc23a", "horn": "8a4f1c"},
+		"aurora": {"name": "Aurora", "of": ["electric", "ice"], "hide": "6fc9b4", "belly": "f3f0ff", "mark": "3b3a78", "glow": "7dffb0", "horn": "e8dcff"},
+		"pulsar": {"name": "Pulsar", "of": ["electric", "void"], "hide": "28205e", "belly": "8f8ae0", "mark": "0a0824", "glow": "8a9bff", "horn": "f4f0a8"},
+		"neon": {"name": "Neon", "of": ["electric", "poison"], "hide": "3a2560", "belly": "e8ff7a", "mark": "120a20", "glow": "3dff8a", "horn": "f05cff"},
+		"tundra": {"name": "Tundra", "of": ["nature", "ice"], "hide": "8a9a86", "belly": "e9ece0", "mark": "3a4a48", "glow": "c4ffe0", "horn": "a89a84"},
+		"blight": {"name": "Blight", "of": ["nature", "void"], "hide": "3a3f2c", "belly": "7c7a66", "mark": "100f12", "glow": "b26bff", "horn": "5a4a50"},
+		"spore": {"name": "Spore", "of": ["nature", "poison"], "hide": "9a6a4a", "belly": "ead9a8", "mark": "3c2430", "glow": "e8ff6a", "horn": "c98a9a"},
+		"eclipse": {"name": "Eclipse", "of": ["ice", "void"], "hide": "2c3350", "belly": "a8b4d8", "mark": "080a18", "glow": "f2f6ff", "horn": "8f9cc0"},
+		"mercury": {"name": "Mercury", "of": ["ice", "poison"], "hide": "a3a9b0", "belly": "e6e9ec", "mark": "474d5c", "glow": "d0ffb8", "horn": "cdd2dc"},
+		"plague": {"name": "Plague", "of": ["void", "poison"], "hide": "40304a", "belly": "9aa05c", "mark": "120a14", "glow": "9dff4a", "horn": "6a5a4a"}
+	},
 	"stats": {
 		"power": "Power",
 		"guard": "Guard",

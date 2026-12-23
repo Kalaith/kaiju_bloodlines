@@ -5,6 +5,7 @@ extends PanelContainer
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 
 const SMALL: int = 20
@@ -40,8 +41,10 @@ func _fill_districts(run: RefCounted) -> void:
 	_box.add_child(row)
 	for i in range(offers.size()):
 		var where: Dictionary = Rampage.district(offers[i].id)
+		var hurt: Array = run.party.map(run.find).filter(func(one: RefCounted) -> bool: return Attune.harm(one, offers[i].element) > 0.0)
+		var harm: String = "" if hurt.is_empty() else Text.format("rampage_harm", {"who": hurt[0].genome.name if hurt.size() == 1 else str(hurt.size())})
 		var text: String = Text.format("rampage_district", {"name": where.name, "stat": Genes.data().stats[where.stat],
-			"element": Genes.element(offers[i].element).name, "tires": int(where.fatigue)})
+			"element": Genes.element(offers[i].element).name, "tires": int(where.fatigue), "harm": harm})
 		var button: Button = Style.ui.button(text, screen._on_district.bind(i), i == run.district, SMALL)
 		button.custom_minimum_size = Vector2((WIDE - 16) / 3.0, 100)
 		row.add_child(button)

@@ -40,6 +40,8 @@
 		"sizes": [1, 1, 2, 2, 3],
 		"first_forms_from": 2,
 		"final_forms_from": 6,
+		"compounds_from": 3,
+		"compound_share": 0.4,
 		"potential_per_rank": 2.5,
 		"main_training": [0.3, 0.05, 0.75],
 		"other_training": [0.08, 0.02, 0.3]

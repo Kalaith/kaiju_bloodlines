@@ -6,6 +6,7 @@ extends Control
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
@@ -225,7 +226,7 @@ func _float_gains() -> void:
 			_floats.add(stage.head_point(one.id), Text.label("float_rested"), Style.palette.warn)
 		elif one.text == "news_watched":
 			_floats.add(stage.head_point(one.id), Text.label("float_insight"), Style.palette.accent)
-		elif one.text in ["news_evolved", "news_realm"]:
+		elif one.text in ["news_evolved", "news_realm", "news_turned"]:
 			_roar_when_ready(one.id)
 
 
@@ -386,12 +387,16 @@ func close_card() -> void:
 
 func show_page(page: String) -> void:
 	card.page = page
-	_after.call_deferred({"mates": "cancel", "leave": "cancel", "genes": "genes", "about": "genes"}[page])
+	_after.call_deferred({"mates": "cancel", "leave": "cancel", "genes": "genes", "essence": "essence", "about": "genes"}[page])
 
 
+## The essence page stays open, to share essence out among several.
 func step_choice(by: int) -> void:
+	var page: String = card.page
 	var roster: Array[RefCounted] = main.run.roster
 	open_card(roster[posmod(roster.find(main.run.current()) + by, roster.size())].id)
+	if page == "essence":
+		card.page = page
 	_done("previous" if by < 0 else "following")
 
 
@@ -451,7 +456,11 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 		return "%s: %s" % [Genes.data().stats[job], Text.label("ground_tired")]
 	var text: String = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
 	var together: Dictionary = main.run.company(kaiju, job)
-	return text if together.kind == "" else text + ", " + Text.format("promise_" + together.kind, {"name": together.partner.genome.name})
+	if together.kind == "":
+		return text
+	text += ", " + Text.format("promise_" + together.kind, {"name": together.partner.genome.name})
+	var other: String = together.partner.element()
+	return text if Attune.harm(kaiju, other) == 0.0 else text + ", " + Text.format("promise_harm", {"element": Genes.element(other).name})
 
 
 ## With a raid in sight, the real risk of dying in it.
@@ -514,8 +523,15 @@ func _after(focus: String) -> void:
 
 
 func _on_feed(element: String) -> void:
-	if main.run.feed(main.run.current(), element):
-		_roar_when_ready(main.run.selected)
+	var kaiju: RefCounted = main.run.current()
+	var harmed: bool = Attune.harm(kaiju, element) > 0.0
+	var looked: String = kaiju.manifest()
+	if main.run.feed(kaiju, element):
+		_floats.clear()
+		_floats.add(stage.head_point(kaiju.id), Text.format("float_hurt" if harmed else "float_absorbed", {"element": Genes.element(element).name}),
+			Style.palette.bad if harmed else Style.palette.good)
+		if kaiju.manifest() != looked:
+			_roar_when_ready(kaiju.id)
 	_done("feed_" + element)
 
 

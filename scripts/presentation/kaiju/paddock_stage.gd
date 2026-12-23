@@ -68,7 +68,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		# Impatient to be off, it roars.
 		if one.id in party:
 			life.job = "guard"
-		var body: String = str([one.growth, one.raised, one.forms, one.fed, one.realm])
+		var body: String = str([one.growth, one.raised, one.forms, one.manifest(), one.realm])
 		var fine: bool = one.id == focus or kaiju.size() <= 2
 		if life.body != body or (fine and not life.fine):
 			life.body = body

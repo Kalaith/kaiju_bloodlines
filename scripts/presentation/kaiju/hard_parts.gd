@@ -1,6 +1,6 @@
 extends RefCounted
 ## Everything on a kaiju that is not skin: eyes, teeth, horns, claws, back
-## and tail gear, and what its upbringing and fed element add. Every piece
+## and tail gear, and what its upbringing and element add. Every piece
 ## is seated on the real skin through the plan.
 const HardMesh = preload("res://scripts/presentation/kaiju/hard_mesh.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -50,12 +50,19 @@ static func build(body_plan: RefCounted) -> Array:
 
 func _paint() -> void:
 	var element: Dictionary = Genes.element(plan.element)
-	var bone := Color(element.fed.horn if plan.fed != "" else element.horn)
+	var bone := Color(element.fed.horn if plan.shown != "" else element.horn)
 	horn_tip = Color(bone, 0.0)
 	horn_root = Color(bone.lerp(Color(element.mark), 0.55), 0.0)
 	glow = Color(Color(element.glow), 1.0)
-	hide = Color(Color(element.fed.hide if plan.fed != "" else element.hide[genome.hide]), 0.0)
+	hide = Color(Color(element.fed.hide if plan.shown != "" else element.hide[genome.hide]), 0.0)
 	mark = Color(Color(element.mark), 0.0)
+
+
+## The colour of something its element grows: a compound tints both kinds.
+func toned(colour: Color) -> Color:
+	if Genes.makeup(plan.element).size() == 1:
+		return colour
+	return Color(colour.lerp(glow if colour.a > 0.2 else horn_tip, 0.55), colour.a)
 
 
 func _eyes() -> void:

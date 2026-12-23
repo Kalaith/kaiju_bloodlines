@@ -12,7 +12,7 @@ const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
 const OUTLINE = preload("res://shaders/outline.gdshader")
 const PATTERNS: Array[String] = ["stripes", "spots", "scales", "bands"]
-## The order the skin shader numbers fed elements in, from 1.
+## The order the skin shader numbers elements in, from 1.
 const FED: Array[String] = ["fire", "water", "electric", "nature", "ice", "void", "poison"]
 const FINE: float = 0.036
 const QUICK: float = 0.07
@@ -67,7 +67,11 @@ func _start() -> void:
 	var kaiju: RefCounted = _waiting.kaiju
 	var cell: float = _waiting.cell
 	_waiting = {}
-	_key = str([kaiju.genome.snapshot(), kaiju.growth, kaiju.raised, kaiju.forms, kaiju.fed, kaiju.realm, cell])
+	# Only what shows: strength and hardening change daily.
+	var born: Dictionary = kaiju.genome.snapshot()
+	for hidden: String in ["potential", "attuned", "resist"]:
+		born.erase(hidden)
+	_key = str([born, kaiju.growth, kaiju.raised, kaiju.forms, kaiju.element(), kaiju.manifest(), kaiju.realm, cell])
 	if _made.has(_key):
 		_result = _made[_key]
 		return
@@ -191,7 +195,7 @@ func _skin_material() -> ShaderMaterial:
 	var hide := Color(element.hide[genome.hide])
 	hide.h = fposmod(hide.h + genome.tint, 1.0)
 	var paint: Dictionary = element
-	if plan.fed != "":
+	if plan.shown != "":
 		paint = element.fed
 		hide = Color(paint.hide)
 	var material := ShaderMaterial.new()
@@ -203,7 +207,10 @@ func _skin_material() -> ShaderMaterial:
 	material.set_shader_parameter("glow", Color(element.glow))
 	material.set_shader_parameter("pattern", PATTERNS.find(plan.part("pattern")))
 	material.set_shader_parameter("seed", float(genome.seed_value % 97))
-	material.set_shader_parameter("fed", FED.find(plan.fed) + 1)
+	# A compound wears what both its elements do to a hide.
+	var worn: Array = [] if plan.shown == "" else Genes.makeup(plan.shown)
+	material.set_shader_parameter("fed", FED.find(worn[0]) + 1 if not worn.is_empty() else 0)
+	material.set_shader_parameter("fed_too", FED.find(worn[1]) + 1 if worn.size() > 1 else 0)
 	# Veins of light, brighter and of another colour in every realm.
 	var veins := Color(element.glow)
 	veins.h = fposmod(veins.h + 0.13 * (plan.realm - 1), 1.0)

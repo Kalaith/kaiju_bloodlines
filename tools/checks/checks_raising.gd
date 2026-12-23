@@ -134,9 +134,6 @@ func check_rampages():
 	a.fatigue = 90
 	run.next_day()
 	_check("worn out since, it stays home after all", run.report.is_empty() and a.fatigue == 25, str(a.fatigue))
-	run.essence = {"fire": 4}
-	a.fed = ""
-	_check("three essence change it", run.feed(a, "fire") and a.element() == "fire" and run.essence.fire == 1)
 	return verdict()
 
 

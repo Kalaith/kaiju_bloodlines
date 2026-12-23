@@ -10,6 +10,7 @@ const SLOTS: Array[String] = ["head", "horns", "arms", "back", "tail", "pattern"
 const STATS: Array[String] = ["power", "guard", "reflex", "endurance"]
 
 static var _data: Dictionary = {}
+static var _compounds: Dictionary = {}
 
 
 static func data() -> Dictionary:
@@ -30,8 +31,35 @@ static func slot_name(slot: String) -> String:
 	return data().slots[slot].name
 
 
+## An element or a compound of two. Compounds are written down with one set of
+## colours; here they get the same shape as an element.
 static func element(id: String) -> Dictionary:
-	return data().elements[id]
+	if data().elements.has(id):
+		return data().elements[id]
+	if not _compounds.has(id):
+		var made: Dictionary = data().compounds[id].duplicate()
+		var hide := Color(made.hide)
+		made.fed = {"hide": made.hide, "belly": made.belly, "mark": made.mark, "horn": made.horn}
+		made.hide = [made.hide, hide.darkened(0.22).to_html(false), hide.lightened(0.16).to_html(false)]
+		_compounds[id] = made
+	return _compounds[id]
+
+
+static func has_element(id: Variant) -> bool:
+	return data().elements.has(id) or data().compounds.has(id)
+
+
+## The plain elements it is made of: one, or two for a compound.
+static func makeup(id: String) -> Array:
+	return [id] if data().elements.has(id) else data().compounds[id].of
+
+
+## The compound of two different elements.
+static func compound(a: String, b: String) -> String:
+	for id: String in data().compounds:
+		if a in data().compounds[id].of and b in data().compounds[id].of:
+			return id
+	return ""
 
 
 static func form(id: String) -> Dictionary:
@@ -57,7 +85,7 @@ static func problems() -> Array[String]:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if not parsed is Dictionary:
 		return ["genes.json is not a JSON object"]
-	for key: String in ["frames", "slots", "elements", "stats", "forms", "breeding"]:
+	for key: String in ["frames", "slots", "elements", "compounds", "stats", "forms", "breeding"]:
 		if not parsed.get(key) is Dictionary or parsed[key].is_empty():
 			errors.append("genes.json: %s is missing" % key)
 	if not errors.is_empty():
@@ -84,4 +112,13 @@ static func problems() -> Array[String]:
 		for key: String in ["name", "hide", "belly", "mark", "glow", "horn", "fed"]:
 			if not parsed.elements[id].has(key):
 				errors.append("genes.json: element %s has no %s" % [id, key])
+	for id: String in parsed.compounds:
+		for key: String in ["name", "of", "hide", "belly", "mark", "glow", "horn"]:
+			if not parsed.compounds[id].has(key):
+				errors.append("genes.json: compound %s has no %s" % [id, key])
+	for a: String in parsed.elements:
+		for b: String in parsed.elements:
+			var found: int = parsed.compounds.values().filter(func(one: Dictionary) -> bool: return a in one.get("of", []) and b in one.get("of", [])).size()
+			if a < b and found != 1:
+				errors.append("genes.json: %s and %s make %d compounds" % [a, b, found])
 	return errors

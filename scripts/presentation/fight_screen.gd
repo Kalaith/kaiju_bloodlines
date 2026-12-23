@@ -190,18 +190,22 @@ func _fill_pairs() -> void:
 			if their_lanes[j] != lane:
 				continue
 			_note(_pairs, Text.format("fight_against", {"line": _line(theirs[j])}), Style.palette.text)
-			_note_edges(my_lanes, lane, theirs[j].element())
+			_note_edges(my_lanes, lane, theirs[j])
 	if count > 1:
 		_note(_pairs, Text.label("fight_swap" if _swapping == -1 else "fight_swap_with"), Style.palette.muted if _swapping == -1 else Style.palette.warn)
 	_left.reset_size()
 
 
 ## Which of my elements in this fight are strong or weak against a rival's.
-func _note_edges(my_lanes: Array[int], lane: int, rival: String) -> void:
+func _note_edges(my_lanes: Array[int], lane: int, foe: RefCounted) -> void:
+	var rival: String = foe.element()
 	var seen: Array[String] = []
 	for i in range(mine.size()):
 		var own: String = mine[i].element()
-		var edge: int = Battle.edge(own, rival)
+		# Weak only as far as this one is not hardened to it.
+		var edge: int = Battle.edge(own, rival, foe.genome.resist)
+		if edge < 0 and Battle.edge(rival, own, mine[i].genome.resist) <= 0:
+			edge = 0
 		if my_lanes[i] == lane and edge != 0 and own not in seen:
 			seen.append(own)
 			_note(_pairs, Text.format("fight_strong" if edge > 0 else "fight_weak", {"element": Genes.element(own).name, "other": Genes.element(rival).name}),

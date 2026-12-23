@@ -17,7 +17,7 @@ var stage: LabStage
 ## "one", "crowd", "forms", "finals", "elements" or "family"
 var mode: String = "one"
 var crowd: Array = []
-## The current kaiju as it could be: other forms, or fed other elements.
+## The current kaiju as it could be: other forms, or of other elements.
 var visions: Array = []
 var buttons: Dictionary = {}
 var _genes: VBoxContainer
@@ -179,7 +179,7 @@ func show_finals() -> void:
 func show_elements() -> void:
 	_envision("elements", Genes.data().elements.keys().map(func(id: String) -> RefCounted:
 		var one: RefCounted = main.lab.current.from_snapshot(main.lab.current.snapshot())
-		one.fed = id
+		one.turned = id
 		return one))
 
 
@@ -264,9 +264,9 @@ func _fill_raise(kaiju: RefCounted) -> void:
 		_sliders[stat].set_value_no_signal(kaiju.raised[stat] * 100.0)
 	_feed.clear()
 	_feed.add_item(Text.format("lab_feed_none", {"element": Genes.element(kaiju.genome.element[0]).name}))
-	for id: String in Genes.data().elements:
+	for id: String in _all_elements():
 		_feed.add_item(Genes.element(id).name)
-	_feed.select(Genes.data().elements.keys().find(kaiju.fed) + 1)
+	_feed.select(_all_elements().find(kaiju.turned) + 1)
 	_refresh_evolve(kaiju)
 
 
@@ -320,8 +320,12 @@ func _on_devolve() -> void:
 
 
 func _on_feed(index: int) -> void:
-	main.lab.current.fed = "" if index == 0 else Genes.data().elements.keys()[index - 1]
+	main.lab.current.turned = "" if index == 0 else _all_elements()[index - 1]
 	_reshape()
+
+
+func _all_elements() -> Array:
+	return Genes.data().elements.keys() + Genes.data().compounds.keys()
 
 
 func _reshape() -> void:

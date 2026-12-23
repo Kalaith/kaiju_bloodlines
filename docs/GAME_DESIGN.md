@@ -16,10 +16,12 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 
 - Evolving gives a kaiju a new body, not decoration. Forms branch, and which
   ones open depends on how it was raised.
-- Children inherit what their parents became. A fed element and a form's parts
+- Children inherit what their parents became. The element it turned into and a form's parts
   are passed on ahead of birth genes, so a line can be founded by raising.
   Children are still born unevolved, on their parents' birth proportions.
-- An element fed to a kaiju changes what it is made of: hide, horns and growths.
+- Elements are not chosen, they are grown into. Everything a kaiju meets moves
+  what it is made of, its blood has a say in the result, and turning into another
+  element changes hide, horns and growths.
 - The paddock holds only so many, and what leaves it matters: retiring makes
   the bloodline stronger, an exile comes back as an enemy, and a guard can die.
 - Nothing has a last level. Every way of getting stronger multiplies with the
@@ -67,8 +69,7 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Evolving is not the player's to press, and the game never says what it takes.
   Each night a grown kaiju trained enough for a form has a 5% chance
   (`evolve_chance`) to take it, or one of them at random if several are open.
-- Three essence of one element feed it to a kaiju. Rampages and
-  won fights bring essence home.
+- Rampages, won fights and beaten raids bring essence home (see Essence).
 - Two rested adults lay an egg that hatches in three days. Parent and child
   cannot breed. Eggs lie in a nest at the front of the paddock in the colours
   of the kaiju inside, rocking on their last day, and hatchlings walk out of it.
@@ -78,6 +79,33 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   kaiju are sent to a giant bed in the middle, which has room for all. A rested kaiju with no job is flagged as idle.
 - Wild kaiju never join by themselves. One sometimes follows a rampage home and
   waits three days for the player to welcome it or send it away.
+
+## Essence
+
+Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
+
+- Every kaiju is a blend of elements. It is born 75% the gene that shows and 25%
+  the hidden one, or pure if both are the same.
+- Exposure pulls the blend: absorbing essence (one at a time, from its card),
+  training beside another kaiju, a rampage in a district, and being struck in a
+  fight or, twice as much, in a raid. Elements in its genes take more easily.
+- Once one element passes 65%, or two share it with neither that high, the blend
+  points at something new and any night may turn the kaiju into it. If both genes
+  are the same, that blood holds against becoming a compound half of the time.
+  Left alone, a blend slowly settles back into what the kaiju is.
+- **Compounds**: each two elements make one, 21 in all, such as fire and water
+  making Steam. A compound has its own colours, grows what both its elements do,
+  and is strong or weak only as far as they are, so it has fewer edges and fewer
+  weaknesses. It is inherited like any element. The first of each is a First.
+- **Strength**: absorbing more of its own element makes a kaiju hit harder, each
+  step dearer than the last and without end, shows on its body, and gives insight,
+  so it helps evolving. Turning into an unrelated element loses half of it.
+  Children of that element are born with part of it.
+- **Clashes**: an element that beats its own hurts it, which costs health in
+  fights and slows training until it heals, and pulls the blend only half as much.
+  But each time it hardens, until that element no longer beats it at all. Children
+  inherit part of that too.
+- Later rivals and raiders can be compounds.
 
 ## Leaving the paddock
 
@@ -150,7 +178,8 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
   all. This holds for both sides, so numbers help, and one strong kaiju can
   make up for weak ones.
 - Power is damage, Guard cuts it, Reflex strikes sooner and dodges, Endurance
-  is health. Each element is strong against two others and weak to two.
+  is health. Each element is strong against two others and weak to two
+  (compounds and hardening change that, see Essence).
 - Every form has one ability, and a final form keeps its first form's too.
 - Fighting tires a kaiju and does not use up the day. Losing costs only that.
   Winning earns essence of the first rival's element, and one point of

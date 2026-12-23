@@ -21,7 +21,7 @@ func tour() -> void:
 	await sculpted("elements")
 	for one: Array in [["hydra", "poison"], ["asura", "fire"], ["reaper", "void"], ["fortress", "nature"]]:
 		var kaiju: RefCounted = main.lab.current.imagined(one[0])
-		kaiju.fed = one[1]
+		kaiju.turned = one[1]
 		play.show_one(kaiju)
 		await sculpted(one[0], 0.2)
 	# The nature Fortress and a plain mate, until a child is born nature.

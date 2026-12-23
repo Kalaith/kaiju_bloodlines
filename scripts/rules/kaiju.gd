@@ -3,6 +3,7 @@ extends RefCounted
 const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 
 ## What a kaiju can do every day: train a stat, stand watch or rest. A rampage is for one
@@ -16,8 +17,13 @@ var growth: float = 1.0
 var raised: Dictionary = {"power": 0.0, "guard": 0.0, "reflex": 0.0, "endurance": 0.0}
 ## The forms it has evolved through, in order.
 var forms: Array[String] = []
-## The element it was fed, or "" while it is only what it was born.
-var fed: String = ""
+## The element or compound it turned into, or "" while it is what it was born.
+var turned: String = ""
+## element -> its share of what this kaiju is made of; together 1. It moves
+## with everything it meets (see attune.gd).
+var blend: Dictionary = {}
+## How hurt it is by an element that beats its own, 0 to 100. It heals.
+var wound: float = 0.0
 ## Set by the game; 0 in the lab.
 var id: int = 0
 var parents: Array[int] = []
@@ -39,6 +45,7 @@ static func make(from: RefCounted, grown: float = 1.0) -> RefCounted:
 	var it: RefCounted = load("res://scripts/rules/kaiju.gd").new()
 	it.genome = from
 	it.growth = grown
+	it.blend = Attune.birth(from)
 	return it
 
 
@@ -48,7 +55,13 @@ func form() -> String:
 
 
 func element() -> String:
-	return genome.element[0] if fed == "" else fed
+	return genome.element[0] if turned == "" else turned
+
+
+## The element that shows on its whole body, or "": it turned into it, or it
+## holds much of its own.
+func manifest() -> String:
+	return element() if turned != "" or genome.attuned >= Balance.number("essence.shows_at") else ""
 
 
 func next_forms() -> Array[String]:
@@ -130,12 +143,12 @@ func imagined(id: String) -> RefCounted:
 	return it
 
 
-## The genome it passes on: its fed element and its forms' parts come first,
+## The genome it passes on: what it turned into and its forms' parts come first,
 ## ahead of the two genes it was born with. For breeding only, never saved.
 func heritage() -> RefCounted:
 	var it: RefCounted = Genome.from_snapshot(genome.snapshot())
-	if fed != "" and fed != genome.element[0]:
-		it.element.push_front(fed)
+	if turned != "":
+		it.element.push_front(turned)
 	var parts: Dictionary = {}
 	for id in forms:
 		parts.merge(Genes.form(id).parts, true)
@@ -178,12 +191,22 @@ func might() -> float:
 	return Realm.might(realm) * blood
 
 
+## What its blows are multiplied by for how strong its element is in it.
+func elemental() -> float:
+	return Attune.strength(self)
+
+
+## How much of its health it can fight with while hurt.
+func health_share() -> float:
+	return 1.0 - Balance.number("essence.wound_health") * wound / 100.0
+
+
 ## All its stats together, as a rough guide to how well it fights.
 func strength() -> int:
 	var total: int = 0
 	for stat in Genes.STATS:
 		total += stat_value(stat)
-	return roundi(minf(total * might(), 9e18))
+	return roundi(minf(total * might() * sqrt(elemental()) * health_share(), 9e18))
 
 
 ## How much training, over all stats, its present form can hold.
@@ -217,9 +240,10 @@ func is_idle() -> bool:
 	return job == "rest" and fatigue == 0
 
 
-## How readily it learns today: tiredness slows it, youth helps.
+## How readily it learns today: tiredness and wounds slow it, youth helps.
 func readiness() -> float:
 	var much: float = 1.0 - Balance.number("train.tired_loss") * fatigue / 100.0
+	much *= 1.0 - Balance.number("essence.wound_training") * wound / 100.0
 	return much if is_adult() else much * Balance.number("train.young_bonus")
 
 
@@ -259,7 +283,8 @@ func raised_fully() -> float:
 
 
 func snapshot() -> Dictionary:
-	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "fed": fed,
+	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "turned": turned,
+		"blend": blend.duplicate(), "wound": wound,
 		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
 		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood}
 
@@ -269,7 +294,11 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	for stat in Genes.STATS:
 		it.raised[stat] = float(data.raised[stat])
 	it.forms.assign(data.forms)
-	it.fed = data.fed
+	it.turned = data.turned
+	it.blend.clear()
+	for element_id: String in data.blend:
+		it.blend[element_id] = float(data.blend[element_id])
+	it.wound = float(data.wound)
 	it.id = int(data.id)
 	for parent: Variant in data.parents:
 		it.parents.append(int(parent))
@@ -295,9 +324,11 @@ static func problems(data: Variant) -> Array[String]:
 		if not id is String or not Genes.data().forms.has(id) or Genes.form(id).after != before:
 			return ["a kaiju's forms are damaged"]
 		before = id
-	if not data.get("fed") is String or (data.fed != "" and not Genes.data().elements.has(data.fed)):
-		return ["a kaiju's fed element is unknown"]
-	for key: String in ["id", "age", "fatigue", "insight", "realm", "blood"]:
+	if not data.get("turned") is String or (data.turned != "" and not Genes.has_element(data.turned)):
+		return ["a kaiju's element is unknown"]
+	if not Attune.problems(data.get("blend")).is_empty():
+		return Attune.problems(data.get("blend"))
+	for key: String in ["id", "age", "fatigue", "insight", "realm", "blood", "wound"]:
 		if not Genome._number(data.get(key)) or data[key] < 0:
 			return ["a kaiju's %s is damaged" % key]
 	if not data.get("gifts") is Array or not data.gifts.all(func(gift: Variant) -> bool: return Realm.data().gifts.has(gift)):

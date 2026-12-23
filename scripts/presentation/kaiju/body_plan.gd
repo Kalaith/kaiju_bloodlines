@@ -26,7 +26,8 @@ var form: Dictionary = {}
 var realm: int = 0
 ## What its realms changed (see `Realm.body`).
 var _beyond: Dictionary = {}
-var fed: String = ""
+## The element grown all over it, or "" (see `Kaiju.manifest`).
+var shown: String = ""
 var element: String = ""
 ## Extra heads: {at, size} beside the main one, mirrored to the other side.
 var side_head: Dictionary = {}
@@ -58,7 +59,7 @@ static func of(kaiju: RefCounted) -> RefCounted:
 	var it: RefCounted = load("res://scripts/presentation/kaiju/body_plan.gd").new()
 	it.genome = kaiju.genome
 	it.growth = clampf(kaiju.growth, 0.0, 1.0)
-	it.fed = kaiju.fed
+	it.shown = kaiju.manifest()
 	it.element = kaiju.element()
 	for id: String in kaiju.forms:
 		it._forms.append(Genes.form(id))

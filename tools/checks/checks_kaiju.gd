@@ -23,7 +23,7 @@ func check_children_inherit():
 	return verdict()
 
 
-## A parent fed nature and evolved can found a nature line with a plain mate,
+## A parent turned nature and evolved can found a nature line with a plain mate,
 ## and its birth genes still come through sometimes.
 func check_children_inherit_what_parents_became():
 	var run: RefCounted = Lab.new_game(8)
@@ -31,14 +31,14 @@ func check_children_inherit_what_parents_became():
 		parent.genome.element = ["fire", "water"]
 		parent.genome.slots.back = ["wings", "sail"]
 	run.parent_a = run.parent_a.imagined("fortress")
-	run.parent_a.fed = "nature"
+	run.parent_a.turned = "nature"
 	var born: Dictionary = {}
 	var crystals: int = 0
 	for i in range(400):
 		var child: RefCounted = run.breed()
 		born[child.element()] = born.get(child.element(), 0) + 1
 		crystals += int(child.genome.part("back") == "crystals")
-		if not Kaiju.problems(child.snapshot()).is_empty() or not child.forms.is_empty() or child.fed != "":
+		if not Kaiju.problems(child.snapshot()).is_empty() or not child.forms.is_empty() or child.turned != "":
 			_check("a child is a sound, unevolved newborn", false)
 	print("    400 children of a nature Fortress and a fire kaiju: %s, %d with its crystals" % [born, crystals])
 	_check("about a third are born nature", born.get("nature", 0) > 100 and born.nature < 180, str(born))
@@ -85,13 +85,13 @@ func check_forms_sculpt():
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 33
 	var heads: Array = Genes.parts("head")
-	var elements: Array = Genes.data().elements.keys()
+	var elements: Array = Genes.data().elements.keys() + Genes.data().compounds.keys()
 	var i: int = 0
 	for id: String in Genes.data().forms:
 		var genome: RefCounted = Genome.wild(rng)
 		genome.slots.head[0] = heads[i % heads.size()]
 		var kaiju: RefCounted = Kaiju.make(genome).imagined(id)
-		kaiju.fed = elements[i % elements.size()]
+		kaiju.turned = elements[i % elements.size()]
 		_check(id + " survives a save", Kaiju.problems(kaiju.snapshot()).is_empty())
 		var body: Dictionary = KaijuView.sculpt(kaiju, 0.11)
 		_check(id + " sculpts", body.has("skin") and body.has("hard"))

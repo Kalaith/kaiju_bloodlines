@@ -78,7 +78,7 @@ static func validate_data() -> Array[String]:
 	errors.append_array(Rampage.problems())
 	errors.append_array(Raid.problems())
 	errors.append_array(Realm.problems())
-	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "fatigue.watch", "paddock.places", "insight_chance", "evolve_chance_most", "feed_cost", "evolve_chance", "form_bonus.needed", "pride"]:
+	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "fatigue.watch", "paddock.places", "insight_chance", "evolve_chance_most", "essence.step", "essence.from.raid", "evolve_chance", "form_bonus.needed", "pride"]:
 		if not Balance.has(key):
 			errors.append("balance.json: %s is missing" % key)
 	return errors

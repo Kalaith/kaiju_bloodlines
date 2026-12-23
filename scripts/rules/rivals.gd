@@ -33,8 +33,17 @@ static func _one(how: Dictionary, rank: int, rng: RandomNumberGenerator) -> RefC
 		form = next[rng.randi_range(0, next.size() - 1)]
 	if form != "":
 		it = it.imagined(form)
+	_mix(it.genome, how, rank)
 	reach(it, Realm.of_rank(rank), rng)
 	return it
+
+
+## Later rivals may be of the compound their two genes make.
+static func _mix(genome: RefCounted, how: Dictionary, rank: int) -> void:
+	if rank < int(how.compounds_from) or genome.element[0] == genome.element[1]:
+		return
+	if absi(genome.seed_value) % 100 < float(how.compound_share) * 100.0:
+		genome.element[0] = Genes.compound(genome.element[0], genome.element[1])
 
 
 ## Takes one up to a realm at least, with a gift for each on the way.

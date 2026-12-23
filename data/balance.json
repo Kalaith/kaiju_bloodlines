@@ -13,7 +13,15 @@
 	},
 	"ground": {"places": 2, "teach": 1.4, "spar": 1.2, "spar_fatigue": 8},
 	"fatigue": {"train": 26, "watch": 35, "breed": 45, "rest": 65},
-	"feed_cost": 3,
+	"essence": {
+		"step": 0.07, "affinity": 1.5, "clash": 0.5, "settle": 0.02,
+		"pure": 0.65, "mixed": 0.3, "turn_chance": 0.25, "blood_holds": 0.5, "blood_pull": 0.35,
+		"strength": 0.02, "strength_kept": 0.5, "strength_child": 0.35, "shows_at": 10,
+		"insight": 0.5, "turn_insight": 3,
+		"wound": 12, "hardening": 0.08, "resist_child": 0.5, "too_hurt": 70,
+		"heal": 10, "heal_rest": 25, "wound_health": 0.5, "wound_training": 0.5,
+		"from": {"spar": 0.5, "rampage": 0.5, "fight": 0.5, "raid": 1.0}
+	},
 	"evolve_chance": 0.05,
 	"insight_chance": 0.01,
 	"evolve_chance_most": 0.5,

@@ -7,6 +7,7 @@ const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
@@ -144,16 +145,29 @@ func company(kaiju: RefCounted, job: String) -> Dictionary:
 	return best
 
 
+## Whether there is essence for it, and it is not too hurt to be hurt more.
 func can_feed(kaiju: RefCounted, element: String) -> bool:
-	return kaiju.fed != element and essence.get(element, 0) >= Balance.integer("feed_cost")
+	return essence.get(element, 0) > 0 and (kaiju.wound < Balance.number("essence.too_hurt") or Attune.harm(kaiju, element) == 0.0)
 
 
+## One essence, absorbed at once. What it makes of it shows in time.
 func feed(kaiju: RefCounted, element: String) -> bool:
 	if not can_feed(kaiju, element):
 		return false
-	essence[element] -= Balance.integer("feed_cost")
-	kaiju.fed = element
+	essence[element] -= 1
+	_expose(kaiju, element, 1.0)
 	return true
+
+
+func _expose(kaiju: RefCounted, element: String, much: float) -> void:
+	for id in Attune.expose(kaiju, element, much):
+		news.push_front({"text": "news_hardened", "args": {"name": kaiju.genome.name, "element": Genes.element(id).name}, "id": 0})
+
+
+## Everyone that struck it in a battle leaves some of its element behind.
+func _expose_to_foes(kaiju: RefCounted, battle: RefCounted, index: int, much: float) -> void:
+	for foe: int in battle.attackers(index):
+		_expose(kaiju, battle.fighters[foe].element, much)
 
 
 ## Evolving also stirs its parents, whose potential rises: an old kaiju that
@@ -313,6 +327,7 @@ func fight(ids: Array[int]) -> RefCounted:
 	for kaiju: RefCounted in mine:
 		kaiju.fatigue += int(Battle.data().fatigue)
 		kaiju.learn(float(Raid.data().insight.fight))
+		_expose_to_foes(kaiju, battle, mine.find(kaiju), Balance.number("essence.from.fight"))
 	if not battle.won:
 		news.push_front({"text": "news_lost", "args": {"rank": rank + 1}, "id": 0})
 		return battle
@@ -328,7 +343,7 @@ func fight(ids: Array[int]) -> RefCounted:
 
 ## The essence the next rivals give up when beaten.
 func prize_element() -> String:
-	return rivals()[0].element()
+	return Genes.makeup(rivals()[0].element())[0]
 
 
 # --- the night ---
@@ -347,6 +362,7 @@ func next_day() -> void:
 	_raid(watching)
 	for kaiju in roster:
 		_grow_up(kaiju)
+		_perhaps_turn(kaiju)
 		_perhaps_evolve(kaiju)
 	party.clear()
 	district = 0
@@ -382,6 +398,8 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before}, kaiju.id)
 		if kaiju.has_peaked() and not peaked:
 			_tell("news_peaked", {"name": kaiju.genome.name})
+		if beside.partner != null:
+			_expose(kaiju, beside.partner.element(), Balance.number("essence.from.spar"))
 	if job == Raid.WATCH:
 		# Watching tires nobody; a raid does.
 		if day != raid_day:
@@ -400,6 +418,18 @@ func _grow_up(kaiju: RefCounted) -> void:
 		kaiju.growth = minf(snappedf(kaiju.growth + Balance.number("growth_per_day"), 0.001), 1.0)
 		if kaiju.is_adult():
 			_tell("news_grown", {"name": kaiju.genome.name})
+
+
+## What it is made of may have moved far enough to make it something else.
+func _perhaps_turn(kaiju: RefCounted) -> void:
+	var was: String = Genes.element(kaiju.element()).name
+	var what: String = Attune.night(kaiju, kaiju.job == "rest" and kaiju.id not in party, rng)
+	if what == "":
+		return
+	var now: String = kaiju.element()
+	if what == "turned" and Genes.makeup(now).size() > 1:
+		_first(["element", now], float(Realm.data().first_form), Genes.element(now).name)
+	news.push_front({"text": "news_" + what, "args": {"name": kaiju.genome.name, "species": kaiju.species(), "was": was, "element": Genes.element(now).name}, "id": kaiju.id})
 
 
 ## Nobody decides when a kaiju evolves: any night that its training is enough,
@@ -436,6 +466,7 @@ func _rampage() -> void:
 		var kaiju: RefCounted = find(id)
 		kaiju.learn(float(Raid.data().insight.rampage))
 		report.tales.append({"name": kaiju.genome.name, "gained": Rampage.grow(kaiju, where.id, rng)})
+		_expose(kaiju, where.element, Balance.number("essence.from.rampage"))
 		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) else 1
 		kaiju.fatigue = mini(kaiju.fatigue + int(Rampage.district(where.id).fatigue), 100)
 		if visitor == null and rng.randf() < float(Rampage.data().meet_chance):
@@ -462,7 +493,7 @@ func _raid(guards: Array[RefCounted]) -> void:
 	if day != raid_day:
 		return
 	var against: Array[RefCounted] = raiders()
-	raid_report = {"battle": null, "guards": guards, "raiders": against, "won": false, "element": against[0].element(), "amount": 0,
+	raid_report = {"battle": null, "guards": guards, "raiders": against, "won": false, "element": Genes.makeup(against[0].element())[0], "amount": 0,
 		"lost": 0, "egg": false, "fallen": [], "beaten": "", "worth": 0.0}
 	if not guards.is_empty():
 		var battle: RefCounted = Battle.between(guards, against, rng.randi())
@@ -471,6 +502,7 @@ func _raid(guards: Array[RefCounted]) -> void:
 		# As they went in, to watch it again.
 		raid_report.guards = guards.map(func(kaiju: RefCounted) -> RefCounted: return kaiju.from_snapshot(kaiju.snapshot()))
 		for i in range(guards.size()):
+			_expose_to_foes(guards[i], battle, i, Balance.number("essence.from.raid"))
 			_after_raid(guards[i], battle.fighters[i].health <= 0.0, battle.won)
 	if raid_report.won:
 		_win_raid(against[0])

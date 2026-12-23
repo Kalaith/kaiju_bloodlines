@@ -1,9 +1,10 @@
 extends PanelContainer
-## The small card beside the chosen kaiju: what it is like, and feeding
+## The small card beside the chosen kaiju: what it is like, and giving it essence
 ## and breeding it. Where it goes is decided by dragging it. It asks the play screen to act and registers its buttons there.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
@@ -12,7 +13,7 @@ const SMALL: int = 20
 const WIDE: float = 372.0
 
 var screen: Control
-## "about", "genes", "mates", "leave", or "parents": choosing who breeds, from the bar
+## "about", "genes", "essence", "mates", "leave", or "parents": choosing who breeds, from the bar
 var page: String = "about"
 var _box: VBoxContainer
 
@@ -32,6 +33,13 @@ func fill(kaiju: RefCounted) -> void:
 	if page == "genes":
 		GenesList.fill(_box, kaiju.genome)
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
+	elif page == "essence":
+		_fill_heading(kaiju)
+		_fill_wound(kaiju)
+		_fill_blend(kaiju)
+		_fill_hardened(kaiju)
+		_fill_feed(kaiju)
+		_add("essence", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "mates":
 		_fill_mates(kaiju)
 	elif page == "leave":
@@ -41,8 +49,8 @@ func fill(kaiju: RefCounted) -> void:
 	else:
 		_fill_heading(kaiju)
 		_fill_about(kaiju)
+		_fill_blend(kaiju)
 		_fill_today(kaiju)
-		_fill_feed(kaiju)
 		_fill_actions(kaiju)
 	reset_size()
 
@@ -79,6 +87,7 @@ func _fill_about(kaiju: RefCounted) -> void:
 		_bar(Genes.data().stats[stat], kaiju.stat_value(stat), kaiju.ceiling(stat), "%d / %d" % [kaiju.stat_value(stat), kaiju.ceiling(stat)], Style.palette.accent)
 	_bar(Text.label("play_tired"), kaiju.fatigue, 100, "%d%%" % kaiju.fatigue,
 		Style.palette.good if kaiju.fatigue < 50 else (Style.palette.warn if kaiju.fatigue < 75 else Style.palette.bad))
+	_fill_wound(kaiju)
 	if not kaiju.is_adult():
 		_bar(Text.label("play_growing"), kaiju.growth * 100.0, 100, "%d%%" % roundi(kaiju.growth * 100.0), Style.palette.accent)
 	else:
@@ -92,6 +101,43 @@ func _fill_about(kaiju: RefCounted) -> void:
 	var names: Array = kaiju.parents.map(screen.main.run.name_of)
 	if names.size() == 2:
 		_note(Text.format("play_child_of", {"a": names[0], "b": names[1]}))
+
+
+func _fill_wound(kaiju: RefCounted) -> void:
+	if kaiju.wound >= 1.0:
+		_bar(Text.label("play_hurt"), kaiju.wound, 100, "%d%%" % roundi(kaiju.wound), Style.palette.bad)
+
+
+## What it is made of, as one bar of its elements' colours, and what that does.
+func _fill_blend(kaiju: RefCounted) -> void:
+	var bar: HBoxContainer = Style.ui.hbox(0)
+	bar.custom_minimum_size = Vector2(WIDE, 12)
+	var told: Array[String] = []
+	for id: String in Attune.order(kaiju.blend):
+		var share: int = roundi(kaiju.blend[id] * 100.0)
+		if share < 2:
+			continue
+		var piece := ColorRect.new()
+		piece.color = Color(Genes.element(id).glow)
+		piece.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		piece.size_flags_stretch_ratio = share
+		bar.add_child(piece)
+		told.append(Text.format("play_blend_part", {"element": Genes.element(id).name, "share": share}))
+	_box.add_child(bar)
+	_note(", ".join(told), Style.palette.text)
+	if Attune.is_changing(kaiju):
+		_note(Text.label("play_changing"), Style.palette.warn)
+	if kaiju.elemental() >= 1.01:
+		_note(Text.format("play_strong", {"element": Genes.element(kaiju.element()).name, "worth": Style.percent(kaiju.elemental() - 1.0)}), Style.palette.good)
+
+
+func _fill_hardened(kaiju: RefCounted) -> void:
+	var hardened: Array[String] = []
+	for id: String in kaiju.genome.resist:
+		if kaiju.genome.resist[id] >= 0.01:
+			hardened.append(Text.format("play_blend_part", {"element": Genes.element(id).name, "share": roundi(kaiju.genome.resist[id] * 100.0)}))
+	if not hardened.is_empty():
+		_note(Text.format("play_resist", {"list": ", ".join(hardened)}))
 
 
 func _bar(title: String, value: float, most: float, text: String, colour: Color) -> void:
@@ -122,17 +168,21 @@ func _fill_today(kaiju: RefCounted) -> void:
 			_note(Text.format("company_" + together.kind, {"name": together.partner.genome.name}), Style.palette.good)
 
 
+## One button for each essence in store, saying what it would do.
 func _fill_feed(kaiju: RefCounted) -> void:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	for id: String in Genes.data().elements:
-		if screen.main.run.can_feed(kaiju, id):
-			var button: Button = _add("feed_" + id, Text.format("play_feed_element", {"element": Genes.element(id).name, "cost": Balance.integer("feed_cost")}), screen._on_feed.bind(id), false, grid)
-			button.custom_minimum_size = Vector2(WIDE * 0.5 - 2, 40)
-	if grid.get_child_count() > 0:
-		_box.add_child(grid)
-	else:
-		grid.free()
+	var run: RefCounted = screen.main.run
+	var held: Array = Genes.data().elements.keys().filter(func(id: String) -> bool: return run.essence.get(id, 0) > 0)
+	_note(Text.label("play_absorb" if not held.is_empty() else "play_no_essence"))
+	for id: String in held:
+		var kind: String = "element"
+		if Attune.harm(kaiju, id) > 0.0:
+			kind = "harm"
+		elif id in Genes.makeup(kaiju.element()):
+			kind = "own"
+		var button: Button = _add("feed_" + id, Text.format("play_feed_" + kind, {"element": Genes.element(id).name, "count": run.essence[id]}), screen._on_feed.bind(id))
+		button.disabled = not run.can_feed(kaiju, id)
+	if held.any(func(id: String) -> bool: return not run.can_feed(kaiju, id)):
+		_note(Text.label("play_too_hurt"), Style.palette.warn)
 
 
 func _fill_actions(kaiju: RefCounted) -> void:
@@ -143,7 +193,10 @@ func _fill_actions(kaiju: RefCounted) -> void:
 	_add("look", Text.label("play_close" if screen.stage.focus == -1 else "play_paddock"), screen._toggle_close, false, row)
 	for button: Button in row.get_children():
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_add("leave", Text.label("play_leave"), screen.show_page.bind("leave"))
+	row = Style.ui.hbox(4)
+	_box.add_child(row)
+	_add("essence", Text.label("play_essence"), screen.show_page.bind("essence"), false, row).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_add("leave", Text.label("play_leave"), screen.show_page.bind("leave"), false, row).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 ## Sending it away for good. The page itself is the confirmation.
