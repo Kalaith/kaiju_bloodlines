@@ -17,6 +17,8 @@ var focus: int = -1
 var selected: int = -1
 ## id -> the kaiju someone still looks like, until its change has been shown.
 var before: Dictionary = {}
+## id -> how each one feels (see rules/mood.gd).
+var moods: Dictionary = {}
 ## id -> {view, body, fine, home, goal, wait, job}
 var _living: Dictionary = {}
 var _patch: float = 4.0
@@ -75,6 +77,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		var one: RefCounted = before.get(now.id, now)
 		var life: Dictionary = _living[one.id]
 		life.job = "rest" if one.id in worn else one.job
+		life.view.mood = _feeling(one.id).mood
 		# Impatient to be off, it roars.
 		if one.id in party:
 			life.job = "guard"
@@ -97,9 +100,28 @@ func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted]) -> voi
 		crowd[place] = crowd.get(place, []) + [one.id]
 	_patch = PATCH * snappedf(most, 0.1)
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())
+	var spots: Dictionary = {}
 	for place: String in crowd:
 		for i in range(crowd[place].size()):
-			_settle(crowd[place][i], grounds.stand(place, i, crowd[place].size()), crowd[place][i] in hatched)
+			spots[crowd[place][i]] = grounds.stand(place, i, crowd[place].size())
+	for one: RefCounted in kaiju:
+		_settle(one.id, _beside(one, kaiju, spots), one.id in hatched)
+
+
+func _feeling(id: int) -> Dictionary:
+	return moods.get(id, {"mood": "calm", "with": 0})
+
+
+## Its own spot, or right up against the parent it sleeps with.
+func _beside(one: RefCounted, kaiju: Array, spots: Dictionary) -> Vector3:
+	var with: int = _feeling(one.id).with
+	if _feeling(one.id).mood != "asleep" or not spots.has(with):
+		return spots[one.id]
+	var nestlings: Array = kaiju.filter(func(other: RefCounted) -> bool: return _feeling(other.id).mood == "asleep" and _feeling(other.id).with == with)
+	var parent: RefCounted = kaiju.filter(func(other: RefCounted) -> bool: return other.id == with)[0]
+	var at: int = nestlings.find(one)
+	var near: float = 0.42 * _room([parent]) + 0.3
+	return spots[with] + Vector3(near * (1.0 if at % 2 == 1 else -1.0), 0, near * 0.6 - 0.7 * floori(at * 0.5))
 
 
 ## A newcomer appears at its place, or in the nest if it just hatched; anyone
@@ -168,18 +190,36 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 		view.position += way.normalized() * minf(delta * (0.5 + 0.7 * view.plan.scale + (way.length() if way.length() > _patch * 0.4 else 0.0)), way.length())
 		view.walking = true
 		tracks.follow(view)
+	elif _feeling(id).mood == "play" and life.wait <= 0.0:
+		_play(id, life)
 	elif life.wait <= 0.0:
 		life.wait = _rng.randf_range(2.5, 6.0)
 		if life.job in WALKING_JOBS:
 			var angle: float = _rng.randf() * TAU
 			life.goal = life.home + Vector3(sin(angle), 0, cos(angle)) * _patch * _rng.randf_range(0.1, 0.24)
 			life.wait = _rng.randf_range(0.5, 2.0)
+	if _feeling(id).mood == "asleep":
+		facing = 0.9
+	elif _feeling(id).mood == "sulk" and id != focus and not view.walking:
+		# Its back to everyone.
+		facing = 2.6
 	if life.wait <= 0.0 or (life.wait > 2.4 and life.wait - delta <= 2.4):
 		if life.job == "power":
 			view.attack()
 		elif life.job in ["guard", "watch"]:
 			view.roar()
 	view.rotation.y = lerp_angle(view.rotation.y, facing, minf(delta * 3.0, 1.0))
+
+
+## After its playmate and round it, or round and round on its own.
+func _play(id: int, life: Dictionary) -> void:
+	var angle: float = _rng.randf() * TAU
+	var middle: Vector3 = life.home
+	var with: KaijuView = view_of(_feeling(id).with)
+	if with != null and with.plan != null and with.position.distance_to(life.home) < _patch * 1.6:
+		middle = with.position + Vector3(0, 0, 0.3)
+	life.goal = middle + Vector3(sin(angle), 0, cos(angle)) * _patch * _rng.randf_range(0.16, 0.3)
+	life.wait = _rng.randf_range(0.4, 2.6)
 
 
 func _aim(delta: float) -> void:

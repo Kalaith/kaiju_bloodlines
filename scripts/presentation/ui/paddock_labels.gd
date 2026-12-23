@@ -6,6 +6,7 @@ const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
+const Mood = preload("res://scripts/rules/mood.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 const SMALL: int = 20
 ## Seconds between looking for better places.
@@ -57,8 +58,9 @@ func name_all(here: Array, colours: Dictionary) -> void:
 		var tag: Label = _word(SMALL, colours.get(kaiju.id))
 		var state: String = _state(kaiju)
 		tag.text = kaiju.genome.name + ("" if state == "" else "\n" + state)
-		if kaiju.id != 0 and kaiju in run.idle():
-			var sign: Control = Icon.of("idle", 26.0, Style.palette.warn)
+		var sleeps: bool = Mood.of(run, kaiju).mood == Mood.ASLEEP
+		if sleeps or (kaiju.id != 0 and kaiju in run.idle()):
+			var sign: Control = Icon.of("asleep" if sleeps else "idle", 26.0, Style.palette.text if sleeps else Style.palette.warn)
 			sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tag.add_child(sign)
 		tags[kaiju.id] = tag

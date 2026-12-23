@@ -47,6 +47,13 @@ var plan: RefCounted
 ## Its highest point, horns and wings included, before `plan.scale`.
 var top: float = 0.0
 var walking: bool = false
+## How it feels, one of those in rules/mood.gd. It lies down to sleep, hangs its
+## head to sulk and leaps about at play.
+var mood: String = "calm"
+## How far it is into each of these, 0 to 1.
+var _asleep: float = 0.0
+var _low: float = 0.0
+var _merry: float = 0.0
 var _skeleton: Skeleton3D
 var _task: int = -1
 var _job: SculptJob
@@ -170,6 +177,7 @@ func _process(delta: float) -> void:
 	if _skeleton != null and _held <= 0.0:
 		_clock += delta
 		_pose(delta)
+		_feel(delta)
 
 
 ## Moves this body to the newest end of those kept, dropping the oldest.
@@ -310,6 +318,76 @@ func freeze(seconds: float) -> void:
 	_held = seconds
 
 
+## Its mood, over whatever else it does.
+func _feel(delta: float) -> void:
+	var busy: bool = _act != "" or walking
+	_asleep = move_toward(_asleep, float(mood == "asleep" and not busy), delta * 0.8)
+	_low = move_toward(_low, float(mood in ["sulk", "grief"] and _act == ""), delta)
+	_merry = move_toward(_merry, float(mood in ["play", "glad"] and _act == ""), delta * 2.0)
+	var lift: float = 0.0
+	if _merry > 0.0:
+		# A few hops, then a rest from them.
+		var spell: float = smoothstep(0.1, 0.4, sin(_clock * 0.9)) * _merry
+		lift = absf(sin(_clock * 6.0)) * 0.22 * spell
+		for i in range(plan.TAIL_BONES):
+			_add("tail%d" % i, 0.05 * spell, sin(_clock * 9.0 - i * 0.6) * 0.16 * _merry)
+		_add("head", -0.12 * spell, 0.0, sin(_clock * 3.0) * 0.16 * spell)
+	if _low > 0.0:
+		_add("spine", 0.1 * _low)
+		_add("neck", 0.38 * _low, -_look * 0.4 * _low)
+		_add("head", 0.3 * _low, -_look * 0.5 * _low)
+		for i in range(plan.TAIL_BONES):
+			_add("tail%d" % i, -0.05 * _low)
+	if _asleep > 0.0:
+		lift -= _lie_down(smoothstep(0.0, 1.0, _asleep))
+	_skeleton.position.y = lift * plan.scale
+
+
+## Folds its legs under it, lays its head down and curls its tail round. Returns
+## how far down that takes its body.
+func _lie_down(much: float) -> float:
+	var hip: float = _above_ground("thighL")
+	var down: float = hip * 0.46 * much
+	var planted: bool = plan.planted()
+	_fold("thigh", "shin", "foot", 1.0, down)
+	if plan.bone_index.has("thigh2L"):
+		_fold("thigh2", "shin2", "foot2", 1.0, down)
+	if planted:
+		_fold("arm", "fore", "hand", -1.0, down)
+		if plan.bone_index.has("arm2L"):
+			_fold("arm2", "fore2", "", -1.0, down)
+	# Slow, deep breaths, felt all the way through.
+	var breath: float = sin(_clock * 0.9)
+	_add("spine", (0.02 * breath + (0.04 if planted else 0.3)) * much)
+	_add("chest", (0.03 * breath + (0.04 if planted else 0.25)) * much)
+	# The head comes down as far as its neck lets it.
+	_add("neck", (0.5 if planted else 0.35) * much, (0.3 - _look * 0.5) * much)
+	_add("head", 0.05 * much, (0.35 - _look * 0.6) * much, 0.12 * much)
+	for i in range(plan.TAIL_BONES):
+		_add("tail%d" % i, (0.16 if i == 0 else 0.0) * much, 0.3 * much)
+	return down
+
+
+## Bends a pair of limbs as much as it takes to bring the body `down`.
+func _fold(upper: String, lower: String, end: String, way: float, down: float) -> void:
+	var bend: float = acos(clampf(1.0 - down / maxf(_above_ground(upper + "L"), 0.1), 0.2, 1.0))
+	for side: String in ["L", "R"]:
+		_add(upper + side, -bend * way)
+		_add(lower + side, bend * 2.0 * way)
+		if end != "":
+			_add(end + side, -bend * way)
+
+
+func _above_ground(bone: String) -> float:
+	return plan.bones[plan.bone(bone)].at.y
+
+
+## Turns a bone further than it was just posed.
+func _add(bone: String, x: float, y: float = 0.0, z: float = 0.0) -> void:
+	var at: int = plan.bone(bone)
+	_skeleton.set_bone_pose_rotation(at, _skeleton.get_bone_pose_rotation(at) * Quaternion.from_euler(Vector3(x, y, z)))
+
+
 ## How far through `length` seconds an act is, eased in and out: 0, 1, 0.
 func _swell(length: float, attack_part: float = 0.25) -> float:
 	var t: float = _act_time / length
@@ -380,7 +458,7 @@ func _pose(delta: float) -> void:
 	_blink -= delta
 	if _blink < -0.2:
 		_blink = randf_range(1.6, 5.5)
-	var shut: float = sin(clampf(-_blink / 0.2, 0.0, 1.0) * PI) * 1.15 + 0.3 * lunge - 0.3 * roaring
+	var shut: float = lerpf(sin(clampf(-_blink / 0.2, 0.0, 1.0) * PI) * 1.15 + 0.3 * lunge - 0.3 * roaring + 0.35 * _low, 1.2, _asleep)
 	for side: float in [1.0, -1.0]:
 		var axis: Vector3 = plan.lid_axis * Vector3(1, side, side)
 		_skeleton.set_bone_pose_rotation(plan.bone("lidL" if side > 0.0 else "lidR"), Quaternion(axis, shut))

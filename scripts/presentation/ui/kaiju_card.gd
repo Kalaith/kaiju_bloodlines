@@ -14,6 +14,7 @@ const Meadow = preload("res://scripts/rules/meadow.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const PairPlan = preload("res://scripts/presentation/ui/pair_plan.gd")
+const Mood = preload("res://scripts/rules/mood.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
@@ -111,10 +112,20 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	if Book.title(kaiju) != "":
 		_note("%s %s" % [kaiju.genome.name, Book.title(kaiju)], Style.palette.good)
 	_note(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), Style.palette.accent)
+	_fill_mood(kaiju)
 
 
 func _has(machine: String) -> bool:
 	return machine in screen.main.run.machines
+
+
+## What it is up to, when that is worth a word.
+func _fill_mood(kaiju: RefCounted) -> void:
+	var run: RefCounted = screen.main.run
+	var now: Dictionary = Mood.of(run, kaiju)
+	if now.mood != Mood.CALM:
+		var other: String = run.name_of(now.with) if now.with != 0 else now.name
+		_note(Text.format("mood_" + now.mood + ("_with" if now.with != 0 else ""), {"name": other}), Style.palette.warn if now.mood in [Mood.SULK, Mood.GRIEF] else Style.palette.text)
 
 
 func _fill_about(kaiju: RefCounted) -> void:

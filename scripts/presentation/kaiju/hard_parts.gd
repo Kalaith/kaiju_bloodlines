@@ -107,7 +107,10 @@ func _lids(at: Vector3, way: Vector3, radius: float, blinks: bool) -> void:
 	var ahead: Vector3 = (Vector3.BACK - way * way.z).normalized()
 	var above: Vector3 = (Vector3.UP - way * way.y).normalized()
 	var up: Vector3 = (above + ahead * look[1]).normalized()
-	var lid: Color = hide.darkened(0.25)
+	# As bright as the skin round it, whose shader takes the same colour as it is.
+	var lid: Color = hide
+	lid.h = fposmod(lid.h + plan.genome.tint, 1.0)
+	lid = lid.linear_to_srgb().darkened(0.12)
 	var rim: Color = hide.darkened(0.6)
 	var bone: int = plan.bone("lidL") if blinks else plan.bone("head")
 	if blinks:

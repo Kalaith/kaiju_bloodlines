@@ -460,6 +460,20 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 While a fight is watched, a bar along the bottom has everyone's face and their power
 filling up (`ui/fight_meters.gd`), read from the log of the battle.
 
+## Character
+
+`mood.gd` says what each kaiju is like today. It follows from how it lives, shows in how
+it moves and as a line on its card, and no number depends on it.
+
+- **Asleep** when it rests and is tired: it lies down, shuts its eyes and has "zz" beside
+  its name. A child sleeps against a parent who rests too. Elders doze one day in three.
+- **At play** when it is young, rested and at home: it chases another young one, a parent
+  or its own tail.
+- **Glad** or **sulking** in a training it is known to love or dislike.
+- **Missing someone:** after a guard falls everyone hangs their head for a day, and
+  parents, children and siblings for five.
+- Having nothing to do is three dots beside the name.
+
 ## Sound
 
 `sound.gd` plays the files in `assets/sound`. `tools/make_sounds.py` makes them all from

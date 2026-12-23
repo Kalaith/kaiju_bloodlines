@@ -19,6 +19,7 @@ const ChangeScene = preload("res://scripts/presentation/change_scene.gd")
 const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
+const Mood = preload("res://scripts/rules/mood.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const PaddockLabels = preload("res://scripts/presentation/ui/paddock_labels.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
@@ -173,6 +174,7 @@ func show_paddock() -> void:
 	if _smoking.get("day", 0) != main.run.day or not main.run.report.is_empty():
 		_smoking = {"day": main.run.day, "district": main.run.report.get("district", "")}
 	stage.city.smoke_over(_smoking.district)
+	stage.moods = Mood.all(main.run)
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, main.run.works.keys())
 	var colours: Dictionary = {}
 	for kaiju: RefCounted in here:

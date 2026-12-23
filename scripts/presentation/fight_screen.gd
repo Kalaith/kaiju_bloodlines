@@ -429,6 +429,9 @@ func _process(delta: float) -> void:
 		tag.visible = i < stage.actors.size() and not stage.actors[i].down and stage.actors[i].view.plan != null
 		if tag.visible:
 			tag.position = stage.head_point(i) - Vector2(tag.size.x * 0.5, tag.size.y)
+			for other in _tags.slice(0, i):
+				if other.visible and other.get_rect().intersects(tag.get_rect()):
+					tag.position.y = other.position.y - tag.size.y
 			if phase != "choose":
 				var bar: ProgressBar = tag.get_child(1)
 				bar.value = lerpf(bar.value, _health[i] / battle.fighters[i].most * 100.0, minf(delta * 10.0, 1.0))

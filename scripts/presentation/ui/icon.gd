@@ -137,6 +137,11 @@ func _draw() -> void:
 			draw_circle(Vector2(0.86, 0.6), 0.1, colour)
 			draw_circle(Vector2(0.94, 0.14), 0.06, colour)
 		"idle":
+			# Waiting to be told what to do.
+			for pass_of: Array in [[0.17, Color(0.05, 0.04, 0.08, 0.85)], [0.11, colour]]:
+				for x: float in [0.16, 0.5, 0.84]:
+					draw_circle(Vector2(x, 0.55), pass_of[0], pass_of[1])
+		"asleep":
 			# Two sleepy letters.
 			for pass_of: Array in [[0.3, Color(0.05, 0.04, 0.08, 0.85)], [0.12, colour]]:
 				for z: Array in [[0.02, 0.44, 0.5], [0.58, 0.06, 0.36]]:
