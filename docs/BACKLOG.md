@@ -5,7 +5,8 @@ was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
 **Suggested order:** F1 and F2 (small, and they give each day a purpose), P1 to P4 (one kaiju earns fire breath, passes it on, and it
-is seen in a fight), then G1 to G4, then the rest as it appeals. P1 to P3 only
+is seen in a fight), then G1 to G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
+bodies and memory first, as legends are made of both. The rest as it appeals. P1 to P3 only
 make sense together: a breath nobody can see is just a number.
 
 ## Funding and lab upgrades
@@ -103,7 +104,8 @@ compounds, without writing each one.
   page says there are eight.
 
 ### P3. Powers are inherited
-- A `power` gene slot, shown and hidden like horns. All wild kaiju have "none".
+- An `organ` gene slot, shown and hidden like horns, holds the power (B2 adds
+  organs that are not powers). All wild kaiju have "none".
   An elemental form puts its power first in `heritage()`, as forms do with parts.
 - **Mutation must not pick from this slot.** It draws from every part at 6%, so
   powers would appear from nowhere and founding a line would mean nothing.
@@ -155,10 +157,162 @@ Build one at a time, each with its body, effect and a side-by-side capture.
   with breath becoming a Star Drake, say. The long-term goals of a bloodline.
 - Three or four good ones, not all 21.
 
-### P8. Body parts matter in a fight
-- Answers an open question in the design. Small and readable: a club may stun,
-  a shell blunts the first blow, scythes hit harder on wounded enemies.
-- After powers, so that fights are not changed twice at once.
+## Bodies that adapt
+
+**The idea.** Wings, armour, extra limbs, organs and senses grow from how a kaiju
+lives, can be seen, and matter. Half of this exists: horns, arms, back and tail
+have 19 parts between them, passed on and changed by forms and realms, and forms
+can add arms and heads. But no part does anything, and a realm picks its new
+part blindly.
+
+### B1. Every part does something
+- Each part gets a small effect and, where it is strong, a price. `battle.gd`
+  already adds up traits from forms and gifts; parts become a third source, in
+  the same words, so most of this is data.
+- First move "which part does it have now" out of `body_plan.gd`, where only the
+  drawing can see it, into `kaiju.gd`, so what is drawn and what fights agree.
+- Rivals and raiders get this too, so the ladder needs a fresh look.
+- First guesses:
+
+| Part | In a fight | Elsewhere |
+|---|---|---|
+| Wings | dodges more, less health | tires less on rampages |
+| Plates, shell | takes less damage, strikes less often | |
+| Spikes | returns some damage | |
+| Crystals | its power comes sooner | |
+| Sail | | heals and rests faster |
+| Fists, claws, pincers, scythes | ignore guard, strike twice, hit harder, finish the wounded | |
+| Club, spiked, blade, whip | one small effect each | |
+
+- Wings and plates share the back, so a kaiju has one or the other. That is a
+  good choice to have to make, and it keeps bodies readable.
+- *Done when* no part wins clearly more than the rest between equal kaiju.
+
+### B2. Limbs, organs and senses
+Three new gene slots, inherited like horns. "None" is what wild kaiju have, and
+as with powers, mutation may not hand these out freely.
+
+- **Limbs:** second arms or extra heads. The bodies can already be built, but
+  come only from a form or a realm and are **not inherited** now. More arms
+  strike again; more heads are harder to surprise. A form that has them by nature
+  (Asura, Hydra) does not count them twice.
+- **Organs:** the powers of P1 to P5, and quiet ones that use the same slot.
+  *Second heart:* slowly heals in a fight and overnight, seen as a pulsing chest.
+  *Ember gland:* essence absorbed counts for more.
+- **Senses:** *Third eye:* ignores dodging. *Antennae:* on watch, raids are seen
+  sooner. *Heat pits:* finds more essence and wild kaiju on rampages. All new to
+  draw, on five kinds of head.
+- Extra legs need a new way of walking. Leave them out until the rest works.
+
+### B3. Parts grow from living
+- One night a grown kaiju may grow a part that answers how it has lived. Once
+  before it evolves and once in each form, so it stays an event.
+- What calls for what, from its life record (H1): struck often, armour; brought
+  down and lived, a second heart; much Reflex training and rampages, wings; long
+  on watch, antennae or a third eye; many enemies at once, more limbs.
+- In a realm, the new part is then picked this way too, not blindly. Realm changes
+  follow from the birth seed and are not saved now; these would have to be.
+- A part it grew is passed on ahead of its birth genes, like a form's.
+- A later form may replace it. Never fill a slot its present form just filled.
+- **Watch out:** `Genome._origin` knows at most three genes in a slot (acquired,
+  shown, hidden) and fails with four. Pass on one acquired part a slot, as now.
+- The morning says what grew and hints at why: "Hardened by many blows, Vulnak has
+  grown a shell." This is not a secret like evolving, since it has happened.
+
+## The bloodline remembered
+
+### H1. Life records
+The base for B3, legends and the book, so it comes before them.
+
+- Each kaiju counts what it lived through: days on each ground and on watch,
+  rampages by district, fights and raids won, times brought down, blows taken,
+  children. In its own file, as `run.gd` is at 648 lines of 800.
+- Everyone ever born gets a page that outlives it. Now a kaiju that leaves keeps
+  only name, day and how it went (`run.gone`), and **its parents are forgotten**,
+  so no tree can reach past the living. Keep parents, genes, final body, record.
+- About 1.5 KB each in the save, so 500 ancestors is under 1 MB. Check the time
+  to save in a browser, as the whole file is written each time.
+- Genes note where the *shown* gene came from, not the hidden one. Note both, or a
+  mutation cannot be followed through the generations.
+
+### H2. The bloodline book
+- **Family tree:** one kaiju in the middle, up to four generations of ancestors
+  above and its children below; click anyone to go to them. Not everybody at once:
+  everyone breeds with everyone, and one big tree is a knot within ten
+  generations.
+- **Houses:** each wild kaiju that joined founds one. A house is as alive as the
+  share of its blood in those living, and **extinct** when none is left. The book
+  keeps its page, with when it ended and who was last. Exiles still count: a
+  house can live on in the wild.
+- **Mutations** carry the name of whoever had them first, "Vulnak's antlers", and
+  the book shows who has them now. Needs both origins from H1.
+- **Achievements:** Firsts get a home here, with blanks for what is unfound. A kaiju
+  can earn a title from its record, such as "Six Raids", shown by its name.
+- Start with names, colours and element icons. Portraits later: each body must be
+  sculpted again, which is slow in a browser, so make them one by one and keep
+  them as pictures.
+- A new screen in its own file; `play_screen.gd` has little room left.
+
+### H3. Retired kaiju as prized breeders
+- A retiring kaiju can move to a **meadow** behind the paddock. It takes none of
+  the ten places, and does nothing but breed. The bloodline gains from its
+  retirement as now.
+- Prized for its life, not only its genes: a child gains a little potential for
+  each great deed of a breeder parent.
+- **It must not stop the generations.** Three places in the meadow, a rest of some
+  days between eggs, and five eggs each. Then it lives out its days in the book.
+  Children outgrow their elders anyway, so an old breeder fades by itself.
+- Keeps an endangered house alive, which gives extinction some weight.
+- *Also touches:* code that looks up a parent in the paddock only, such as its
+  potential rising when a child evolves; eggs still need a place there.
+
+## Legends and new species
+
+Called *legends*, since "breakthrough" already means entering a realm.
+
+### L1. Legendary forms
+- A legend asks for three things at once: **ancestry** (who came before),
+  **environment** (where and with whom it has lived) and **experience** (what it
+  went through). Each is a row in `data/legends.json`, made of a few kinds of
+  condition that the rules can check, so a new legend needs no new rules.
+- Environment is what the game already has: districts, training grounds, those it
+  trained beside. No new places are needed for this.
+- **It comes in place of a realm breakthrough**: on that night, if a legend fits,
+  the kaiju enters the realm *as* the legend. A further form after the final ones
+  would break retiring, realms and training capacity, which all take a final form
+  to be the last.
+- Each has its own body and one ability nobody else has. Rare, so stronger, but
+  about one realm's worth and not more.
+- Start with three, using what is there by then:
+
+| Legend | Ancestry | Environment | Experience |
+|---|---|---|---|
+| **Cinder Phoenix:** rises once when brought down | a parent or grandparent of Fire fell on watch | rampaged often in the Foundry | Fire with wings, brought down in a raid and lived |
+| **Harbour King:** many arms, strikes everyone | three generations of Water | ten rampages in the Harbour | grew extra limbs by itself |
+| **Old Worldroot:** heals all its allies | both parents retired, fifth generation or later | trained beside many others, never rampaged | a long life, no fight lost |
+
+- Later: a **Chimera**, with all seven elements among its ancestors, and one that
+  can only come from the last of a dying house.
+- *Hints:* the game never lists what it takes. When two of the three are met, the
+  kaiju's card has a vague line, and the book shows a dark outline with one line
+  of verse.
+
+### L2. New species
+- A legend founds a species. Its line carries a **species gene**, which shows only
+  when a child has it **twice**; with one, it is a carrier and looks ordinary.
+- By the present rules a legend and an ordinary kaiju give a carrier 7 times in
+  10. Two carriers, or a legend and a carrier, give the new species 1 time in 4
+  and 1 in 3. So a species takes at least two more generations and some planning,
+  and siblings can do it, as only parent and child may not breed.
+- One born to it has its own body from birth, a fifth frame beside Tyrant, Brute,
+  Crawler and Stalker, and keeps one feature through every form. It has part of
+  the legend's ability, and evolves like any other.
+- Two of the species always breed true. The first born of each is a First.
+- The genes page names the gene only once the species has been seen; before that a
+  carrier has "something unknown". Now frames are no gene at all but blended
+  measurements, so this is a new slot that pulls the shape as a form does.
+- *Done when* a check breeds the line and finds those odds, and the species can
+  be told apart from the four frames at a glance.
 
 ## Graphics pass
 
@@ -221,8 +375,6 @@ in the game; the world around them lets them down.
 - **Sound.** The game has none, only a volume setting. Roars pitched by size and
   element, steps, hits, breath, a quiet paddock theme. The toolkit has a synth
   and players in `addons/hatchery/audio`. Probably the most felt for its cost.
-- **The bloodline book.** Family tree with portraits, every form, element and
-  power found so far, and blanks for the rest. Gives the Firsts a home.
 - **Planning a pair.** The breeding page shows what each parent may pass on,
   including hidden genes already seen in the family, without giving odds.
 - **Named rivals.** Now and then a rival with its own look, a power the player
@@ -232,7 +384,10 @@ in the game; the world around them lets them down.
 
 ## To decide
 
-- Is one shown power per kaiju right? One slot makes Breath or Spit a real
-  choice when breeding; two would make for wilder late generations.
+- Is one shown organ per kaiju right? One slot makes Breath, Spit or a second
+  heart a real choice when breeding; two would make for wilder late generations.
+- Should close relatives be a bad match? The family tree makes it possible to
+  tell. More mutations but less health would make it a gamble, not a ban.
+- May a legend be reached only once in a game, or again by another line?
 - Should a sleeping power be visible before the child grows up, or a surprise?
 - Is 1 in 6 for poison breath right, with an egg every few days and ten places?

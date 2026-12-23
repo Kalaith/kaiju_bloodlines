@@ -198,4 +198,5 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 - Is losing a guard for good fair, and does it make children feel precious?
 - Losing a guard at the wrong moment can set a small paddock back weeks. Too much?
 - Are the kaiju interesting and varied enough to collect?
-- Forms and elements change how a kaiju fights. Should single body parts too?
+- Forms and elements change how a kaiju fights. Single body parts will too
+  (backlog, B1). How much, before bodies stop being chosen for their looks?
