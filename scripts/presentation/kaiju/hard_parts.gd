@@ -8,6 +8,7 @@ const PowerParts = preload("res://scripts/presentation/kaiju/power_parts.gd")
 const SenseParts = preload("res://scripts/presentation/kaiju/sense_parts.gd")
 const FormParts = preload("res://scripts/presentation/kaiju/form_parts.gd")
 const LegendParts = preload("res://scripts/presentation/kaiju/legend_parts.gd")
+const Wings = preload("res://scripts/presentation/kaiju/wings.gd")
 const ElementParts = preload("res://scripts/presentation/kaiju/element_parts.gd")
 
 ## Outlines for `HardMesh.plate`: [along, out].
@@ -40,12 +41,16 @@ static func build(body_plan: RefCounted) -> Array:
 	if not body_plan.side_head.is_empty():
 		var side: Dictionary = body_plan.side_head
 		it.mesh.repeat({body_plan.bone("head"): [body_plan.bone("head2L"), body_plan.bone("head2R")],
+			body_plan.bone("lidL"): [body_plan.bone("head2L"), body_plan.bone("head2R")],
+			body_plan.bone("lidR"): [body_plan.bone("head2L"), body_plan.bone("head2R")],
 			body_plan.bone("jaw"): [body_plan.bone("jaw2L"), body_plan.bone("jaw2R")]}, body_plan.head_at, side.at, side.size)
 	it._arms()
 	if body_plan.bone_index.has("hand2L"):
 		# Only the left hand is copied: `repeat` makes the other side.
 		it.mesh.repeat({body_plan.bone("handL"): [body_plan.bone("hand2L"), body_plan.bone("hand2R")]}, body_plan.hand_at, body_plan.second_hand_at, 0.88)
 	it._feet()
+	if body_plan.bone_index.has("foot2L"):
+		it.mesh.repeat({body_plan.bone("footL"): [body_plan.bone("foot2L"), body_plan.bone("foot2R")]}, body_plan.foot_at, body_plan.second_foot_at, 1.0)
 	it._back()
 	it._tail()
 	it._upbringing()
@@ -90,7 +95,27 @@ func _eyes() -> void:
 		var radius: float = spot[2] * h * plan.eye_scale
 		mesh.ball(at - way * radius * 0.25, Vector3.ONE * radius, Color(glow, 0.3), bone, true)
 		var pupil: Vector3 = (way + Vector3(-0.1, -0.05, 0.55)).normalized()
+		_lids(at - way * radius * 0.25, way, radius, spot == spots[0])
 		mesh.ball(at - way * radius * 0.25 + pupil * radius * 0.72, Vector3(0.34, 0.62, 0.34) * radius, Color(0.03, 0.02, 0.04, 0.0), bone, true)
+
+
+## An upper lid that can close and a lower one that stays. Only the first pair of
+## eyes blinks.
+func _lids(at: Vector3, way: Vector3, radius: float, blinks: bool) -> void:
+	# How far open, and how much lower the lid hangs toward the nose.
+	var look: Array = {"saurian": [0.42, 0.45], "beak": [0.5, 0.65], "maw": [0.16, 0.1], "mandible": [0.75, 0.0], "hammer": [0.6, -0.15]}[plan.part("head")]
+	var ahead: Vector3 = (Vector3.BACK - way * way.z).normalized()
+	var above: Vector3 = (Vector3.UP - way * way.y).normalized()
+	var up: Vector3 = (above + ahead * look[1]).normalized()
+	var lid: Color = hide.darkened(0.25)
+	var rim: Color = hide.darkened(0.6)
+	var bone: int = plan.bone("lidL") if blinks else plan.bone("head")
+	if blinks:
+		plan.bones[bone].at = at
+		plan.bones[plan.mirror[bone]].at = at * Vector3(-1, 1, 1)
+		plan.lid_axis = up.cross(way).normalized()
+	mesh.cap(at, radius * 1.16, up.rotated(up.cross(way).normalized(), -look[0]), PI * 0.5, lid, rim, bone, true)
+	mesh.cap(at, radius * 1.14, (-above).rotated((-above).cross(way).normalized(), -0.62), PI * 0.5, lid, rim, plan.bone("head"), true)
 
 
 func _mouth() -> void:
@@ -261,6 +286,8 @@ func _feet() -> void:
 		var toe: Vector3 = plan.foot_at + Vector3(side * sole * 1.3, sole * 0.4 - 0.13, sole * 1.7)
 		var way := Vector3(side * 0.5, -0.12, 1).normalized()
 		mesh.horn(plan.skin(toe, way), way, sole * 0.85 * lerpf(0.5, 1.0, size), sole * 0.26, Vector3(0, -0.18, 0), horn_root, horn_tip, bone, true, 7)
+	if plan.heel_at.y > 0.3:
+		mesh.horn(plan.skin(plan.heel_at, Vector3(0, 0.3, -1)), Vector3(0, 0.45, -1).normalized(), girth * 0.9 * size, girth * 0.2, Vector3(0, 0.3, 0), horn_root, horn_tip, bone, true, 7)
 
 
 func _back() -> void:
@@ -296,7 +323,7 @@ func _back() -> void:
 					var tall: float = 0.2 * grown * (1.0 + 0.6 * plan.raised.guard)
 					mesh.crystal(at - out * 0.06, out, tall, 0.13 * grown, horn_root.lerp(mark, 0.4), horn_tip.lerp(hide, 0.3), plan.bone("spine"), side > 0.0)
 		"wings":
-			_wings(grown)
+			Wings.grow(self, grown)
 		"crystals":
 			for i in range(8):
 				var place: Dictionary = plan.dorsal(lerpf(0.17, 0.66, i / 7.0))
@@ -330,37 +357,6 @@ func _sail(grown: float) -> void:
 			mesh.triangle(low, high, dip, mark, skin, edge, place.bone, false, Vector3.RIGHT)
 		last_low = low
 		last_high = high
-
-
-func _wings(grown: float) -> void:
-	var bone: int = plan.bone("wingL")
-	var root: Vector3 = plan.bones[bone].at
-	var span: float = float(plan.form.get("wings", 1.0)) * (1.5 + 0.5 * plan.raised.reflex) * grown
-	var wrist: Vector3 = root + Vector3(0.62, 0.72, -0.28) * span
-	var arm: PackedVector3Array = [root, root.lerp(wrist, 0.5) + Vector3(0, 0.05, -0.05) * span, wrist]
-	mesh.tube(arm, PackedFloat32Array([0.1 * grown, 0.075 * grown, 0.06 * grown]), hide, hide, bone, true, 9)
-	mesh.horn(wrist, Vector3(0.2, 1, 0.35).normalized(), 0.22 * span, 0.045 * grown, Vector3(0, 0, 0.2), horn_root, horn_tip, bone, true, 7)
-	var tips: Array[Vector3] = [Vector3(1.55, 0.62, -0.5), Vector3(1.42, 0.0, -0.62), Vector3(0.98, -0.42, -0.66), Vector3(0.42, -0.5, -0.58)]
-	var skin: Color = hide.lerp(glow, 0.3)
-	skin.a = 0.06
-	var edge := Color(glow, 0.3)
-	var away := Vector3(0, 0.2, 1)
-	var last: Vector3 = root + tips[0] * span
-	for i in range(tips.size()):
-		var tip: Vector3 = root + tips[i] * span
-		var knuckle: Vector3 = wrist.lerp(tip, 0.5) + Vector3(0, 0.07, 0.07) * span
-		mesh.tube(PackedVector3Array([wrist, knuckle, tip]), PackedFloat32Array([0.045 * grown, 0.03 * grown, 0.008]), hide, horn_tip, bone, true, 7)
-		if i > 0:
-			var before: Vector3 = wrist.lerp(last, 0.5) + Vector3(0, 0.07, 0.07) * span
-			var dip: Vector3 = (last + tip) * 0.5 + (wrist - (last + tip) * 0.5) * 0.24
-			mesh.triangle(wrist, before, knuckle, mark, skin, skin, bone, true, away)
-			mesh.triangle(before, dip, knuckle, skin, edge, skin, bone, true, away)
-			mesh.triangle(before, last, dip, skin, edge, edge, bone, true, away)
-			mesh.triangle(knuckle, dip, tip, skin, edge, edge, bone, true, away)
-		last = tip
-	var foot: Vector3 = root + Vector3(0.05, -0.32, -0.12) * span
-	mesh.triangle(wrist, last, foot, mark, edge, skin, bone, true, away)
-	mesh.triangle(wrist, foot, root, mark, skin, mark, bone, true, away)
 
 
 func _tail() -> void:

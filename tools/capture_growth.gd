@@ -17,12 +17,12 @@ func tour() -> void:
 		it.genome.slots.head[0] = one[0]
 		it.genome.slots.senses[0] = one[1]
 		return it))
-	await _show("growth_organs", [["heart", "none", "none"], ["ember", "none", "none"], ["none", "none", "arms"], ["none", "none", "heads"]].map(func(one: Array) -> RefCounted:
+	await _show("growth_organs", [["heart", "none", "none"], ["ember", "none", "legs"], ["none", "none", "arms"], ["none", "none", "heads"]].map(func(one: Array) -> RefCounted:
 		var it: RefCounted = plain.from_snapshot(plain.snapshot())
 		it.genome.slots.organ = [one[0], one[1]]
 		it.genome.slots.limbs[0] = one[2]
 		return it))
-	await _show("growth_titan", ["colossus", "titan", "hydra", "asura"].map(func(form: String) -> RefCounted: return plain.imagined(form)))
+	await _show("growth_titan", ["wyvern", "reaper", "juggernaut", "strider"].map(func(form: String) -> RefCounted: return plain.imagined(form)))
 
 
 func _show(picture: String, crowd: Array) -> void:

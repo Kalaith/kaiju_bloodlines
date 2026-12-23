@@ -11,6 +11,7 @@ uniform float seed = 0.0;
 uniform int fed = 0; // 1 fire, 2 water, 3 electric, 4 nature, 5 ice, 6 void, 7 poison
 uniform int fed_too = 0; // the other element of a compound
 uniform vec3 vein : source_color;
+uniform float burn = 0.0; // light from inside: 0 none, 1 nothing else
 uniform float veins = 0.0; // 0 none, 1 blazing
 varying vec3 rest;
 
@@ -128,5 +129,10 @@ void fragment() {
 	ROUGHNESS = mix(mix(0.8, 0.5, relief * 0.7), 0.18, gloss);
 	SPECULAR = 0.35;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
+	if (burn > 0.0) {
+		float gap = smoothstep(0.02 + burn * 0.3, 0.0, cells(p * 2.4 + 9.0).y) * smoothstep(0.0, 0.2, burn);
+		float all = smoothstep(0.6, 1.0, burn);
+		lit += mix(glow, vec3(1.0), 0.35 + 0.65 * all) * max(gap * 1.8, all * 2.4);
+	}
 	EMISSION = lit + mix(hide, glow, 0.4) * rim * 0.28 * crease;
 }

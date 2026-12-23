@@ -8,6 +8,8 @@ const MOODS: Dictionary = {
 		"haze": Color("64788e"), "key": Color("fff0d2"), "strong": 1.45, "from": Vector3(-0.85, 0.7, 0), "rim": Color("8fb4ff"), "edge": 0.6},
 	"evening": {"top": Color("141a3a"), "horizon": Color("c46a4a"), "below": Color("232c42"), "ambient": Color("6f80ad"), "soft": 0.42,
 		"haze": Color("33405e"), "key": Color("ffd9a6"), "strong": 1.5, "from": Vector3(-0.7, 0.8, 0), "rim": Color("6f9bff"), "edge": 0.95},
+	"legend": {"top": Color("04050d"), "horizon": Color("1b2342"), "below": Color("0a0c18"), "ambient": Color("55609a"), "soft": 0.3,
+		"haze": Color("0f1428"), "key": Color("b8c6ff"), "strong": 0.7, "from": Vector3(-0.9, 0.5, 0), "rim": Color("a9b8ff"), "edge": 1.3},
 	"danger": {"top": Color("0d0f22"), "horizon": Color("8c2f33"), "below": Color("1c1a2c"), "ambient": Color("66709c"), "soft": 0.42,
 		"haze": Color("3a2c44"), "key": Color("ffc490"), "strong": 1.35, "from": Vector3(-0.62, 0.85, 0), "rim": Color("ff6f5c"), "edge": 0.8},
 }

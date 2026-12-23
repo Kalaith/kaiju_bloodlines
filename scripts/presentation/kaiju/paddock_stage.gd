@@ -15,6 +15,8 @@ const PATCH: float = 3.3
 ## The kaiju the camera is close to, or -1 for the whole paddock.
 var focus: int = -1
 var selected: int = -1
+## id -> the kaiju someone still looks like, until its change has been shown.
+var before: Dictionary = {}
 ## id -> {view, body, fine, home, goal, wait, job}
 var _living: Dictionary = {}
 var _patch: float = 4.0
@@ -69,14 +71,15 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 	nest.scale = Vector3.ONE * _patch
 	nest.show_eggs(eggs)
 	_opened = true
-	for one: RefCounted in kaiju:
+	for now: RefCounted in kaiju:
+		var one: RefCounted = before.get(now.id, now)
 		var life: Dictionary = _living[one.id]
 		life.job = "rest" if one.id in worn else one.job
 		# Impatient to be off, it roars.
 		if one.id in party:
 			life.job = "guard"
 		var body: String = str([one.growth, one.raised, one.forms, one.manifest(), one.realm, one.grown, one.woken, one.legend])
-		var fine: bool = one.id == focus or kaiju.size() <= 2
+		var fine: bool = (one.id == focus or kaiju.size() <= 2) and one == now
 		if life.body != body or (fine and not life.fine):
 			life.body = body
 			life.fine = fine
@@ -119,6 +122,8 @@ func view_of(id: int) -> KaijuView:
 
 
 func overview() -> void:
+	if _living.has(focus):
+		_living[focus].goal = _living[focus].home
 	focus = -1
 	turn = 0.0
 	tilt = TILT

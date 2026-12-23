@@ -37,7 +37,8 @@
 	"limbs": {
 		"none": {"text": ""},
 		"arms": {"text": "Now and then strike once more.", "again": 0.08},
-		"heads": {"text": "Harder to surprise: dodges more.", "dodge": 0.05}
+		"heads": {"text": "Harder to surprise: dodges more.", "dodge": 0.05},
+		"legs": {"text": "Stands firm: takes a little less damage. Rampages tire it less.", "taken": 0.94, "rampage": 0.9}
 	},
 	"senses": {
 		"none": {"text": ""},

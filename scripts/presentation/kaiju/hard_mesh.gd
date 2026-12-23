@@ -122,6 +122,45 @@ func ball(at: Vector3, radius: Vector3, colour: Color, bone: int, pair: bool) ->
 				indices.append_array([a, b, a + 12, b, b + 12, a + 12])
 
 
+## Half a hollow ball around `pole`, or a little more: an eyelid.
+func cap(at: Vector3, radius: float, pole: Vector3, spread: float, top: Color, rim: Color, bone: int, pair: bool) -> void:
+	var across: Vector3 = pole.cross(Vector3.RIGHT if absf(pole.x) < 0.7 else Vector3.UP).normalized()
+	var other: Vector3 = pole.cross(across)
+	var rows: Array[PackedVector3Array] = []
+	var paint: Array[PackedColorArray] = []
+	for i in range(6):
+		var row: PackedVector3Array = []
+		var colours_here: PackedColorArray = []
+		for j in range(13):
+			var angle: float = spread * i / 5.0
+			# Thicker at the rim, so that it reads as a lid.
+			row.append(at + (pole * cos(angle) + (across * cos(TAU * j / 12) + other * sin(TAU * j / 12)) * sin(angle)) * radius * (1.0 if i < 5 else 1.05))
+			colours_here.append(top.lerp(rim, float(i == 5)))
+		rows.append(row)
+		paint.append(colours_here)
+	sheet(rows, paint, bone, pair)
+
+
+## A smooth surface through rows of as many points each.
+func sheet(rows: Array[PackedVector3Array], paint: Array[PackedColorArray], bone: int, pair: bool) -> void:
+	var wide: int = rows[0].size()
+	for side in range(2 if pair else 1):
+		var flip := Vector3(-1 if side == 1 else 1, 1, 1)
+		var on: int = mirror[bone] if side == 1 else bone
+		var start: int = points.size()
+		for i in range(rows.size()):
+			for j in range(wide):
+				var down: Vector3 = rows[mini(i + 1, rows.size() - 1)][j] - rows[maxi(i - 1, 0)][j]
+				var over: Vector3 = rows[i][mini(j + 1, wide - 1)] - rows[i][maxi(j - 1, 0)]
+				var normal: Vector3 = down.cross(over)
+				normal = normal.normalized() if normal.length_squared() > 1e-12 else Vector3.UP
+				_vertex(rows[i][j] * flip, normal * flip, paint[i][j], on)
+		for i in range(rows.size() - 1):
+			for j in range(wide - 1):
+				var a: int = start + i * wide + j
+				indices.append_array([a, a + 1, a + wide, a + 1, a + wide + 1, a + wide])
+
+
 ## Adds everything on the bones in `onto` (bone -> [left bone, right bone])
 ## again, moved from around `from` to around `to`, on both sides.
 func repeat(onto: Dictionary, from: Vector3, to: Vector3, size: float, first: int = 0, last: int = -1) -> void:

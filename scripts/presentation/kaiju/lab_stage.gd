@@ -25,6 +25,8 @@ var _seen_span: float = 4.0
 var _seen_height: float = 3.0
 var _snap: bool = true
 var _row: bool = false
+var _lines: int = 1
+var _columns: int = 1
 var _gap: float = 3.5
 
 
@@ -72,6 +74,8 @@ func present(kaiju: Array, per_row: int = 1, cell: float = KaijuView.FINE) -> vo
 	views.clear()
 	var alone: bool = kaiju.size() == 1
 	_row = not alone
+	_columns = mini(per_row, kaiju.size())
+	_lines = ceili(float(kaiju.size()) / per_row)
 	city.visible = alone
 	# Evolved bodies are bigger and need more room.
 	var gap: float = 3.5 * _room(kaiju) * (1.12 if kaiju.size() > 4 and _room(kaiju) > 1.0 else 1.0)
@@ -114,7 +118,7 @@ func _process(delta: float) -> void:
 		distance += _seen_span * 0.3
 	var target := Vector3(0, _seen_height * 0.42, 0)
 	if _row and views.size() > 4:
-		target.z = -_gap * 0.62
+		target.z = -_gap * 0.62 * (_lines - 1)
 		target.y = _seen_height * 0.2
 	_camera.position = target + Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt)) * distance
 	_camera.position.y = maxf(_camera.position.y, 0.12)
@@ -138,7 +142,7 @@ func _measure() -> void:
 	if not ready:
 		return
 	if _row:
-		_span = mini(views.size(), 4) * _gap * (1.16 if views.size() > 4 else 0.92)
+		_span = _columns * _gap * (1.16 if views.size() > 4 else 0.92)
 	else:
 		_span = longest
 	_height = maxf(tall, 0.8)

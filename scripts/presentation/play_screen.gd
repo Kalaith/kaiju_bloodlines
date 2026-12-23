@@ -15,6 +15,7 @@ const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd"
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
 const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
+const ChangeScene = preload("res://scripts/presentation/change_scene.gd")
 const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
@@ -44,6 +45,8 @@ var _smoking: Dictionary = {}
 ## The risk of standing watch for whoever is being carried, worked out once.
 var _risk: float = -1.0
 var _over: Control
+var _top: VBoxContainer
+var _bar: PanelContainer
 var _hand: Label
 var _floats := FloatText.new()
 ## id -> the label under that kaiju
@@ -108,6 +111,7 @@ func _ready() -> void:
 	top.add_child(_raid)
 	top.add_child(_offer)
 	top.add_child(_rampage)
+	_top = top
 	add_child(top)
 	var bar: PanelContainer = Style.ui.panel(0.9, 10)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -115,6 +119,7 @@ func _ready() -> void:
 	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	bar.offset_right = -40
 	bar.offset_bottom = -20
+	_bar = bar
 	add_child(bar)
 	_row = Style.ui.hbox(8)
 	bar.add_child(_row)
@@ -144,7 +149,7 @@ func refresh() -> void:
 	_fill_offer()
 	_rampage.fill(main.run)
 	_raid.fill(main.run.raid_report)
-	_show_paddock()
+	show_paddock()
 	if card.visible:
 		card.fill(main.run.current())
 		_place_card()
@@ -166,7 +171,7 @@ func _float_gains() -> void:
 			_roar_when_ready(one.id)
 
 
-func _show_paddock() -> void:
+func show_paddock() -> void:
 	var elders: Array[RefCounted] = Meadow.kaiju_in(main.run)
 	var here: Array = main.run.roster + elders
 	if main.run.visitor != null:
@@ -662,11 +667,34 @@ func _on_next_day() -> void:
 	if _pairing:
 		_pairing = false
 		card.hide()
+	var before: Dictionary = {}
+	for one: RefCounted in main.run.roster:
+		before[one.id] = one.snapshot()
 	main.run.next_day()
 	main.save()
+	var changes: Array[Dictionary] = ChangeScene.found(before, main.run) if main.shows_changes else ([] as Array[Dictionary])
+	if not changes.is_empty():
+		_show_changes(changes)
+		return
 	refresh()
 	_float_gains()
 	buttons.next.grab_focus.call_deferred()
+
+
+## The night's changes one by one, with nothing else on the screen.
+func _show_changes(changes: Array[Dictionary]) -> void:
+	var scene := ChangeScene.new(self, changes)
+	var seen: Array = [_heading, _top, _bar, card, machines].filter(func(one: Control) -> bool: return one.visible)
+	refresh()
+	for one: Control in seen:
+		one.hide()
+	scene.finished.connect(func() -> void:
+		for one: Control in seen:
+			one.show()
+		refresh()
+		_float_gains()
+		buttons.next.grab_focus.call_deferred())
+	add_child(scene)
 
 
 func _gui_input(event: InputEvent) -> void:

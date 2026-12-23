@@ -87,7 +87,7 @@ func check_rare_parts_are_bred_not_found():
 
 func check_rare_parts_help_a_little():
 	var told: Array[String] = []
-	for one: Array in [["limbs", "arms"], ["limbs", "heads"], ["organ", "heart"], ["senses", "eye"]]:
+	for one: Array in [["limbs", "arms"], ["limbs", "heads"], ["limbs", "legs"], ["organ", "heart"], ["senses", "eye"]]:
 		var won: int = 0
 		for i in range(300):
 			var with: RefCounted = _with(one[0], one[1], i)

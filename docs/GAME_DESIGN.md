@@ -49,6 +49,10 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   training into bones and muscles, `skin_mesher.gd` sculpts one continuous skin
   over them and weights it to the bones, and `hard_parts.gd` seats horns,
   plates, claws and wings on that skin. No model files are used.
+- **Legs** stand on the whole foot when thick and on the toes, heel raised, when long
+  and thin. **Wings** (`wings.gd`) hang in folds and wear their element's own pattern,
+  a compound's both. **Eyes** have lids that blink, narrow in a blow and widen in a
+  roar, and each kind of head has its own look.
 - **Surroundings** stay cool and dark so that the kaiju stand out (`daylight.gd`).
   Haze starts only behind whoever is looked at. Mornings and evenings take turns, and
   the sky turns red the day before a raid. Heavy kaiju leave footprints and dust.
@@ -117,6 +121,17 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Wild kaiju never join by themselves. One sometimes follows a rampage home and
   waits three days for the player to welcome it or send it away.
 
+## The morning after
+
+`change_scene.gd` plays over the paddock, before anything can be done.
+
+- Evolving, turning, breaking through and becoming a legend are shown one by one: the
+  camera goes close, light breaks through the old body, and the new one roars. About
+  five seconds each. A click or key goes on to the next, Back ends them all.
+- The first of each legend is slower, at night, in a shaft of light, with its verse.
+- Hatching is shorter, looking down into the nest.
+- Three at most a morning, the grandest first. The rest only roar, as after feeding.
+
 ## Limbs, organs and senses
 
 Effects are in `data/parts.json`, what calls for what in `data/growth.json`; rules in
@@ -124,7 +139,9 @@ Effects are in `data/parts.json`, what calls for what in `data/growth.json`; rul
 
 - Three gene slots that wild kaiju have empty and mutation never fills. They come from
   a form, a realm or a kaiju's own life, and are inherited like horns.
-- **Limbs:** second arms strike once more now and then, extra heads dodge more. Asura,
+- **Limbs:** second arms strike once more now and then, extra heads dodge more, and
+  extra legs take less damage and tire less on rampages. Legs grow behind the first
+  pair, whatever the stance, and step one after another from the back. Asura,
   Fortress, Reaper and Hydra have them by nature and pass them on, but their own
   ability already covers them, so they do not count twice.
 - **Senses:** a third eye sees through dodging, antennae on watch feel a raid two days

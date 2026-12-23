@@ -54,6 +54,9 @@ var _clock: float = 0.0
 var _act: String = ""
 var _act_time: float = 0.0
 var _look: float = 0.0
+var _burn: float = 0.0
+## Seconds until the next blink; below 0 it is blinking.
+var _blink: float = 2.0
 
 
 ## `cell` is the sculpting detail in units: smaller is finer and slower.
@@ -177,6 +180,7 @@ func _embody(result: Dictionary) -> void:
 	plan = result.plan
 	top = result.top
 	if _skeleton != null:
+		_light_up(0.0)
 		_skeleton.queue_free()
 	_skeleton = Skeleton3D.new()
 	add_child(_skeleton)
@@ -197,6 +201,21 @@ func _embody(result: Dictionary) -> void:
 		_keep(result)
 	_add_mesh(result.skin_mesh)
 	_add_mesh(result.hard_mesh)
+	_light_up(_burn)
+
+
+## Light from inside, breaking through the skin: 0 none, 1 nothing but light.
+func burn(much: float) -> void:
+	_burn = much
+	if _skeleton != null:
+		_light_up(much)
+
+
+## Bodies are kept and shared, so this is put out again before one is let go.
+func _light_up(much: float) -> void:
+	for node: Node in _skeleton.get_children():
+		if node is MeshInstance3D:
+			node.mesh.surface_get_material(0).set_shader_parameter("burn", much)
 
 
 static func _mesh(arrays: Array, material: Material) -> ArrayMesh:
@@ -339,12 +358,22 @@ func _pose(delta: float) -> void:
 	var walk: float = 1.0 if walking else 0.0
 	_look = lerpf(_look, sin(_clock * 0.43) * 0.32 * (1.0 - roaring), minf(delta * 3.0, 1.0))
 
-	_turn("pelvis", 0.0, sin(step) * 0.06 * walk, sin(step) * 0.035 * walk)
+	# More legs carry it steadier, and step one after another from behind.
+	var many: bool = plan.bone_index.has("thigh2L")
+	var sway: float = 0.4 if many else 1.0
+	_turn("pelvis", 0.0, sin(step) * 0.06 * walk * sway, sin(step) * 0.035 * walk * sway)
 	_turn("spine", 0.012 * breath - 0.05 * roaring + (0.1 + 0.16 * float(move == "slam")) * lunge - 0.06 * windup - 0.32 * rear, (-0.16 * windup + 0.2 * lunge) * minf(wide, 1.6))
 	_turn("chest", 0.018 * breath - (0.06 if planted else 0.18) * roaring + 0.1 * lunge - 0.2 * rear, (-0.14 * windup + 0.22 * lunge) * minf(wide, 1.6) - sin(step) * 0.08 * walk, shake)
 	_turn("neck", -0.02 * breath - 0.2 * roaring + (0.12 + 0.4 * bite) * lunge - 0.45 * bite * windup - (0.3 * windup if _act == "breathe" else 0.0), _look * 0.5 * (1.0 - breathing))
 	_turn("head", -0.32 * roaring - (0.08 + 0.3 * bite) * lunge + sin(_clock * 0.7) * 0.03 - (0.35 * windup if _act == "breathe" else 0.0) + 0.03 * sin(_clock * 31.0) * breathing, _look * 0.6 + shake * 2.0, sin(_clock * 0.31) * 0.05)
 	_turn("jaw", 0.03 + 0.03 * breath + 0.52 * roaring + 0.35 * lunge * (1.0 - bite) + 0.7 * bite * windup + 0.35 * breathing)
+	_blink -= delta
+	if _blink < -0.2:
+		_blink = randf_range(1.6, 5.5)
+	var shut: float = sin(clampf(-_blink / 0.2, 0.0, 1.0) * PI) * 1.15 + 0.3 * lunge - 0.3 * roaring
+	for side: float in [1.0, -1.0]:
+		var axis: Vector3 = plan.lid_axis * Vector3(1, side, side)
+		_skeleton.set_bone_pose_rotation(plan.bone("lidL" if side > 0.0 else "lidR"), Quaternion(axis, shut))
 	for i in range(plan.TAIL_BONES):
 		var wave: float = sin(_clock * (1.1 + walk * 1.6) * heavy - i * 0.75)
 		_turn("tail%d" % i, -0.03 * roaring - 0.015 * i * roaring, wave * (0.07 + 0.035 * i))
@@ -381,5 +410,11 @@ func _pose(delta: float) -> void:
 		_turn("thigh" + side, swing * 0.36 * walk - 0.2 * raise)
 		_turn("shin" + side, 0.55 * raise)
 		_turn("foot" + side, -0.3 * raise - swing * 0.2 * walk)
+		if many:
+			var late: float = step - (TAU / 3.0 if planted else PI * 0.5) + (0.0 if side == "L" else PI)
+			var up: float = maxf(cos(late), 0.0) * walk
+			_turn("thigh2" + side, -sin(late) * 0.32 * walk - 0.18 * up)
+			_turn("shin2" + side, 0.5 * up)
+			_turn("foot2" + side, -0.28 * up + sin(late) * 0.18 * walk)
 		var flap: float = sin(_clock * 1.3) * 0.06 + 0.5 * roaring + sin(_clock * 9.0) * 0.1 * roaring
 		_turn("wing" + side, 0.0, (0.25 - 0.4 * roaring) * hand, flap * hand)

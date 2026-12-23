@@ -61,6 +61,11 @@ var elbow_at := Vector3.ZERO
 var shoulder_at := Vector3.ZERO
 var knee_at := Vector3.ZERO
 var foot_at := Vector3.ZERO
+## Off the ground on a thin leg, which stands on its toes.
+var heel_at := Vector3.ZERO
+var second_foot_at := Vector3.ZERO
+## What the left eyelid turns about to close.
+var lid_axis := Vector3.RIGHT
 var eye_scale: float = 1.0
 ## How grown the horns, plates and claws are, before upbringing.
 var ornament: float = 1.0
@@ -195,6 +200,8 @@ func _build() -> void:
 	_add_bone("neck", "chest", chest + neck_way * m.chest * 0.4)
 	_add_bone("head", "neck", head_at)
 	_add_bone("jaw", "head", head_at + Vector3(0, -0.09, 0.02) * head_size)
+	# Moved onto the eyes once those are seated on the skin.
+	_add_pair("lid", "head", head_at, false)
 	_build_tail(pelvis, pitch)
 	_build_arms(chest)
 	if part("limbs") == "arms":
@@ -343,23 +350,51 @@ func _build_side_heads(chest: Vector3) -> void:
 
 
 func _build_legs(pelvis: Vector3, pitch: float) -> void:
-	var girth: float = m.leg_girth
 	var hip: Vector3 = pelvis + Vector3(m.hips * 0.72, -m.hips * 0.12, 0)
 	var forward: float = 0.0 if planted() else m.torso * cos(pitch) * 0.32
-	foot_at = Vector3(hip.x + girth * 0.35, 0.13, forward)
-	var length: float = hip.distance_to(foot_at)
-	knee_at = _bend(hip, foot_at, length * 0.54, length * 0.54, Vector3(0.3, 0, 1))
-	_add_pair("thigh", "pelvis", hip, false)
-	_add_pair("shin", "thigh", knee_at, true)
-	_add_pair("foot", "shin", foot_at, true)
-	_muscle(hip, knee_at, girth * 1.2, girth * 0.74, "thighL", 0.12)
-	_muscle(knee_at, foot_at + Vector3(0, 0.04, 0), girth * 0.72, girth * 0.52, "shinL", 0.07)
+	foot_at = Vector3(hip.x + m.leg_girth * 0.35, 0.13, forward)
+	knee_at = _leg(hip, foot_at, "", "pelvis")
+	heel_at = bones[bone("footL")].at
+	if part("limbs") == "legs":
+		# A second pair behind, under the root of the tail.
+		var rump: Vector3 = pelvis + Vector3(0, -m.hips * 0.12, -m.hips * 0.95 - m.leg_girth * 0.9)
+		_muscle(pelvis, rump, m.hips * 0.84, m.hips * 0.66, "pelvis", 0.2, 1.1, Vector3.DOWN)
+		var back: Vector3 = rump + Vector3(m.hips * 0.6, -m.hips * 0.05, 0)
+		second_foot_at = Vector3(back.x + m.leg_girth * 0.4, 0.13, back.z - m.leg * 0.12)
+		_leg(back, second_foot_at, "2", "pelvis")
+
+
+## One leg from hip to toes, and where its knee is. Long thin ones stand on
+## their toes, the heel off the ground.
+func _leg(hip: Vector3, foot: Vector3, name_end: String, parent: String) -> Vector3:
+	var girth: float = m.leg_girth
+	var raised_heel: float = 0.0 if planted() else smoothstep(3.0, 4.8, m.leg / girth)
+	var heel: Vector3 = foot + Vector3(0, 0.27, -0.22) * hip.distance_to(foot) * raised_heel
+	var half: float = hip.distance_to(heel) * lerpf(0.54, 0.57, raised_heel)
+	var knee: Vector3 = _bend(hip, heel, half, half, Vector3(0.3, 0, 1))
+	_add_pair("thigh" + name_end, parent, hip, false)
+	_add_pair("shin" + name_end, "thigh" + name_end, knee, true)
+	_add_pair("foot" + name_end, "shin" + name_end, heel, true)
+	var thigh: String = "thigh%sL" % name_end
+	var shin: String = "shin%sL" % name_end
+	var sole_bone: String = "foot%sL" % name_end
+	# A full thigh, a knee that stands out, and a calf behind the shin.
+	_muscle(hip, hip.lerp(knee, 0.5), girth * 1.22, girth * 1.1, thigh, 0.12)
+	_muscle(hip.lerp(knee, 0.5), knee, girth * 1.08, girth * 0.62, thigh, 0.08)
+	_muscle(knee + Vector3(0, 0, girth * 0.12), knee.lerp(heel, 0.12) + Vector3(0, 0, girth * 0.1), girth * 0.66, girth * 0.55, shin, 0.05)
+	var calf := Vector3(0, 0, -girth * 0.2)
+	_muscle(knee.lerp(heel, 0.2) + calf, knee.lerp(heel, 0.5) + calf, girth * 0.66, girth * 0.58, shin, 0.07)
+	var ankle: float = girth * lerpf(0.52, 0.36, raised_heel)
+	_muscle(knee, heel + Vector3(0, 0.04, 0), girth * 0.56, ankle, shin, 0.07)
+	if raised_heel > 0.05:
+		_muscle(heel, foot, ankle * 1.08, girth * 0.4, sole_bone, 0.05)
 	var sole: float = girth * 0.5
-	_muscle(foot_at + Vector3(0, sole * 0.6 - 0.13, -sole * 0.4), foot_at + Vector3(0, sole * 0.5 - 0.13, sole * 1.3), sole * 0.95, sole * 0.75, "footL", 0.06, 1.15)
+	_muscle(foot + Vector3(0, sole * 0.6 - 0.13, -sole * 0.4), foot + Vector3(0, sole * 0.5 - 0.13, sole * 1.3), sole * 0.95, sole * 0.75, sole_bone, 0.06, 1.0)
 	for i in range(3):
 		var side: float = (i - 1) * 0.55
-		var toe: Vector3 = foot_at + Vector3(side * sole * 1.3, sole * 0.42 - 0.13, sole * 1.2)
-		_muscle(toe, toe + Vector3(side * 0.5, -0.02, 1).normalized() * sole * 1.0, sole * 0.46, sole * 0.38, "footL", 0.03)
+		var toe: Vector3 = foot + Vector3(side * sole * 1.3, sole * 0.42 - 0.13, sole * 1.2)
+		_muscle(toe, toe + Vector3(side * 0.5, -0.02, 1).normalized() * sole * 1.0, sole * 0.46, sole * 0.38, sole_bone, 0.03)
+	return knee
 
 
 ## The middle joint of a two-part limb, pushed toward `way`.

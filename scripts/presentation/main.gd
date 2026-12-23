@@ -52,6 +52,9 @@ var analytics: SignalsClient
 var run: RefCounted = null
 ## The sandbox, while it is open. Never saved.
 var lab: RefCounted = null
+## Whether evolving, breaking through and hatching are shown in the morning.
+## Checks and tours press on to the next day without them.
+var shows_changes: bool = true
 ## Problems in the game's data; play stays shut while there are any.
 var data_errors: Array[String] = []
 
@@ -63,6 +66,7 @@ func _ready() -> void:
 	# Checks and capture tours never read or write the player's save.
 	if GameSettings.is_scripted(get_tree()):
 		SaveGame.enabled = false
+		shows_changes = false
 	SaveGame.drop_unusable()
 	# Main keeps hearing Back and the settings key while play is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS

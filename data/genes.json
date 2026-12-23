@@ -68,7 +68,7 @@
 	},
 	"slots": {
 		"species": {"name": "Species", "parts": {"none": "None", "phoenix": "Phoenix", "king": "Tidekin", "worldroot": "Rootkin", "chimera": "Chimerid", "heir": "Ashborn"}},
-		"limbs": {"name": "Limbs", "parts": {"none": "None", "arms": "Second arms", "heads": "Extra heads"}},
+		"limbs": {"name": "Limbs", "parts": {"none": "None", "arms": "Second arms", "heads": "Extra heads", "legs": "Extra legs"}},
 		"senses": {"name": "Senses", "parts": {"none": "None", "eye": "Third eye", "antennae": "Antennae", "pits": "Heat pits"}},
 		"organ": {
 			"name": "Organ",
@@ -442,12 +442,13 @@
 				"guard": 0.6
 			},
 			"shape": {
-				"pitch": 40,
+				"pitch": 26,
 				"plant": 1,
 				"chest": 0.9,
 				"arm": 1.7,
 				"arm_girth": 0.42,
-				"head": 0.85
+				"neck": 0.95,
+				"head": 1.2
 			},
 			"parts": {
 				"back": "shell",

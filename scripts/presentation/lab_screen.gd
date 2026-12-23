@@ -71,8 +71,14 @@ func _build_genes() -> void:
 	_left.position = Vector2(40, 150)
 	_left.custom_minimum_size.x = 400
 	add_child(_left)
+	# A long list of genes scrolls, above the bar.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = 740
+	_left.add_child(scroll)
 	_genes = Style.ui.vbox(5)
-	_left.add_child(_genes)
+	_genes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_genes)
 
 
 func _build_raise() -> void:
@@ -186,7 +192,7 @@ func show_elements() -> void:
 func _envision(view: String, kaiju: Array) -> void:
 	visions = kaiju
 	mode = view
-	stage.present(visions, 4, 0.05 if kaiju.size() <= 4 else 0.06)
+	stage.present(visions, 4 if visions.size() <= 8 else 7, 0.05 if kaiju.size() <= 4 else 0.06)
 	_refresh()
 
 
@@ -248,7 +254,7 @@ func _refresh() -> void:
 		_fill_raise(kaiju)
 	else:
 		for one: RefCounted in _shown():
-			var label: Label = Style.ui.label(one.species() if mode in ["forms", "finals", "elements"] else one.genome.name, 24)
+			var label: Label = Style.ui.label((Genes.form(one.form()).name if mode == "finals" else one.species()) if mode in ["forms", "finals", "elements"] else one.genome.name, 24)
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			label.size = Vector2(300, 34)
 			label.add_theme_constant_override("outline_size", 10)

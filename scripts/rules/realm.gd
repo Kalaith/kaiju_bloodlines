@@ -88,7 +88,7 @@ static func blind_limbs(genome: RefCounted, realm: int) -> String:
 	var rng: RandomNumberGenerator = _luck(genome, "limbs", realm)
 	if rng.randf() >= float(data().limb_chance):
 		return "none"
-	return "arms" if rng.randf() < 0.5 else "heads"
+	return ["arms", "heads", "legs"][rng.randi_range(0, 2)]
 
 
 static func _luck(genome: RefCounted, what: String, realm: int) -> RandomNumberGenerator:
