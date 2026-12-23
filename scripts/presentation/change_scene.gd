@@ -8,6 +8,7 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const SHAFT = preload("res://shaders/shaft.gdshader")
+const Sound = preload("res://scripts/presentation/sound.gd")
 const KaijuView = preload("res://scripts/presentation/kaiju/kaiju_view.gd")
 const ElementFx = preload("res://scripts/presentation/kaiju/element_fx.gd")
 ## The grandest first. A night with more than this many just roars for the rest.
@@ -133,6 +134,8 @@ func _next() -> void:
 	var kaiju: RefCounted = play.main.run.find(_now.id)
 	_title.text = kaiju.genome.name if _now.kind == "hatched" else kaiju.species()
 	_line.text = _now.text
+	if _now.kind != "hatched":
+		Sound.play("change", 0.0, 1.0 / _slow)
 	_light.light_color = Color(Genes.element(kaiju.element()).glow)
 	stage.go_close(_now.id)
 	if _now.kind == "hatched":
@@ -223,6 +226,11 @@ func _give_way(view: KaijuView) -> void:
 	if _now.first:
 		stage.daylight.show_mood("legend")
 	view.burn(1.0)
+	Sound.burst(Genes.makeup(kaiju.element()), 2.0)
+	if _now.kind == "legend":
+		Sound.play("legend", 0.0 if _now.first else -6.0)
+	elif _now.kind == "hatched":
+		Sound.play("hatch")
 	var size_of: float = view.top * view.plan.scale
 	for element: String in Genes.makeup(kaiju.element()):
 		for i in range(1 if _now.kind == "hatched" else 3):

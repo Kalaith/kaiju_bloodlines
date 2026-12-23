@@ -8,9 +8,6 @@ to tune in `data/`.
 
 ## Beyond that
 
-- **Sound.** The game has none, only a volume setting. Roars pitched by size and
-  element, steps, hits, breath, a quiet paddock theme. The toolkit has a synth
-  and players in `addons/hatchery/audio`. Probably the most felt for its cost.
 - **Planning a pair.** The breeding page shows what each parent may pass on,
   including hidden genes already seen in the family, without giving odds.
 - **Named rivals.** Now and then a rival with its own look, a power the player

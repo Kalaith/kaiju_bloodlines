@@ -27,6 +27,7 @@ const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const GameSettings = preload("res://scripts/presentation/game_settings.gd")
+const Sound = preload("res://scripts/presentation/sound.gd")
 const Portraits = preload("res://scripts/presentation/kaiju/portraits.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const TitleScreen = preload("res://scripts/presentation/ui/title_screen.gd")
@@ -61,6 +62,8 @@ var data_errors: Array[String] = []
 
 func _ready() -> void:
 	Style.apply(self)
+	# First, so that there is something for the volume settings to set.
+	add_child(Sound.new())
 	settings = GameSettings.new(get_tree())
 	settings.start()
 	# Checks and capture tours never read or write the player's save.
@@ -109,6 +112,7 @@ static func validate_data() -> Array[String]:
 func show_title() -> void:
 	run = null
 	lab = null
+	Sound.song("paddock")
 	screens.show(TitleScreen.new(self, data_errors))
 
 
@@ -162,6 +166,7 @@ func open_paddock() -> void:
 
 func _play(next: RefCounted) -> void:
 	run = next
+	Sound.song("paddock")
 	var play: Control = PlayScreen.new(self)
 	play.process_mode = Node.PROCESS_MODE_PAUSABLE
 	screens.show(play, pause.open)

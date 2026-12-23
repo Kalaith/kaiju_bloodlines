@@ -452,6 +452,19 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 While a fight is watched, a bar along the bottom has everyone's face and their power
 filling up (`ui/fight_meters.gd`), read from the log of the battle.
 
+## Sound
+
+`sound.gd` plays the files in `assets/sound`. `tools/make_sounds.py` makes them all from
+maths, the same every time; run it and let Godot import after changing one.
+
+- **Roars:** a voice for each element, lower the bigger the kaiju and higher for the
+  young. A compound has both its voices.
+- **Blows** land with a thud and their element's own noise; powers are its noise, louder.
+- **Feet** are heard as they come down. The paddock from afar is a murmur, and whoever
+  is looked at closely is loud.
+- **Music:** a slow plucked theme in the paddock, drums while a fight is watched. Wind
+  under both. Music and the rest have a volume each.
+
 ## Open questions
 
 - Is losing a guard for good fair, and does it make children feel precious?

@@ -7,6 +7,7 @@ extends Node3D
 signal sculpted
 
 const SculptJob = preload("res://scripts/presentation/kaiju/sculpt_job.gd")
+const Sound = preload("res://scripts/presentation/sound.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
@@ -36,6 +37,9 @@ static var _spent: int = 0
 
 ## Whether its body is kept for the next time.
 var keeps: bool = true
+## Louder or quieter than usual, in decibels.
+var loud: float = 0.0
+var _stepped: int = 0
 var _move: String = "swipe"
 var _blows: int = 0
 var _held: float = 0.0
@@ -268,6 +272,8 @@ func _skin_material() -> ShaderMaterial:
 
 
 func roar() -> void:
+	if plan != null:
+		Sound.roar(plan.element, plan.scale, loud)
 	_act = "roar"
 	_act_time = 0.0
 
@@ -356,6 +362,10 @@ func _pose(delta: float) -> void:
 	var planted: bool = plan.planted()
 	var step: float = _clock * 3.4 * heavy
 	var walk: float = 1.0 if walking else 0.0
+	# A foot comes down twice in every stride.
+	if walking and floori(step / PI) != _stepped:
+		_stepped = floori(step / PI)
+		Sound.play("step", loud + linear_to_db(clampf(plan.scale, 0.1, 2.5)), clampf(1.5 / plan.scale, 0.6, 1.9))
 	_look = lerpf(_look, sin(_clock * 0.43) * 0.32 * (1.0 - roaring), minf(delta * 3.0, 1.0))
 
 	# More legs carry it steadier, and step one after another from behind.

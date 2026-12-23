@@ -155,6 +155,8 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 		return
 	var facing: float = 0.0 if id == focus else 0.5
 	view.walking = false
+	# The whole paddock at once is a murmur.
+	view.loud = 0.0 if id == focus else -15.0
 	life.wait -= delta
 	if id == focus:
 		# It stands still to be looked at, stepping on the spot if it trains so.

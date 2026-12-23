@@ -2,6 +2,7 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## Where battles are fought: each fight is a row across the square, the
 ## player's kaiju on the left and the rivals on the right. It only shows what
 ## it is told (`strike`, `struck`, `fall`, `join`); the battle is rules code.
+const Sound = preload("res://scripts/presentation/sound.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const PowerFx = preload("res://scripts/presentation/kaiju/power_fx.gd")
 const ElementFx = preload("res://scripts/presentation/kaiju/element_fx.gd")
@@ -191,6 +192,7 @@ func strike(by: int, to: int) -> void:
 		return
 	actor.foe = to
 	actor.view.attack()
+	Sound.play("swing")
 	var way: Vector3 = actors[to].view.position - actor.view.position
 	var lean := func(far: float) -> void: actor.push = way.normalized() * far
 	create_tween().tween_method(lean, 0.0, 0.55, 0.16).set_delay(0.26)
@@ -208,6 +210,8 @@ func cast(by: int, foes: Array, elements: Array, power: String) -> void:
 	if power != "armour" and actors[foes[0]].lane == actor.lane:
 		actor.foe = foes[0]
 	actor.view.breathe()
+	Sound.roar(actor.view.plan.element, actor.view.plan.scale, -5.0)
+	Sound.burst(elements, 3.0, 2.0)
 	create_tween().tween_callback(_let_go.bind(by, foes, elements, power)).set_delay(KaijuView.BREATH - 0.05)
 
 
@@ -252,6 +256,7 @@ func _drop_shell(actor: Dictionary) -> void:
 ## Its shell flies apart.
 func shatter(who: int, elements: Array) -> void:
 	_drop_shell(actors[who])
+	Sound.burst(elements, 4.0)
 	_shake = maxf(_shake, 0.6)
 	for element: String in elements:
 		ElementFx.burst(self, _middle(who), element, true, 3.0)
@@ -265,6 +270,8 @@ func breathe(by: int, foes: Array, elements: Array) -> void:
 		return
 	actor.foe = foes[0]
 	actor.view.breathe()
+	Sound.roar(actor.view.plan.element, actor.view.plan.scale, -5.0)
+	Sound.burst(elements, 5.0, 2.6)
 	# A step back first, so that there is air to cross.
 	var way: Vector3 = (actors[foes[0]].view.position - actor.view.position).normalized()
 	var back: float = 0.7 + 0.5 * actor.view.plan.scale
@@ -315,6 +322,8 @@ func struck(by: int, to: int, hard: bool) -> void:
 		_shake = maxf(_shake, 0.55)
 		for one: int in [by, to]:
 			actors[one].view.freeze(0.09)
+	Sound.play("hit_hard" if hard else "hit", 0.0, Sound.pitch_of(actor.view.plan.scale))
+	Sound.burst(actors[by].elements, 0.0 if hard else -9.0)
 	for element: String in actors[by].elements:
 		ElementFx.burst(self, _middle(to) - way * 0.5, element, hard, 0.8 + 0.3 * actors[by].view.plan.scale)
 
@@ -336,6 +345,7 @@ func fall(who: int) -> void:
 
 ## The ground feels it when a body hits it.
 func _land(actor: Dictionary) -> void:
+	Sound.play("fall", 0.0, Sound.pitch_of(actor.view.plan.scale) if actor.view.plan != null else 1.0)
 	_shake = maxf(_shake, 0.9)
 	city.shock(actor.view.position, 15.0, 4)
 	for i in range(4):

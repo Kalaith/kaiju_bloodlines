@@ -11,6 +11,7 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const ArenaStage = preload("res://scripts/presentation/kaiju/arena_stage.gd")
+const Sound = preload("res://scripts/presentation/sound.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 const FightMeters = preload("res://scripts/presentation/ui/fight_meters.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
@@ -360,6 +361,7 @@ func _on_start() -> void:
 func _watch(fought: RefCounted) -> void:
 	battle = fought
 	phase = "watch"
+	Sound.song("fight")
 	stage.fighting = true
 	stage.roar_all()
 	_left.hide()
@@ -503,6 +505,7 @@ func _finish() -> void:
 	if phase != "watch":
 		return
 	phase = "done"
+	Sound.play("won" if battle.won else "lost")
 	Engine.time_scale = 1.0
 	if replay.is_empty():
 		_call.text = Text.format("fight_won" if battle.won else "fight_lost", {"rank": _rank})

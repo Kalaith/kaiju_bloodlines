@@ -19,6 +19,7 @@ const ChangeScene = preload("res://scripts/presentation/change_scene.gd")
 const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
+const Sound = preload("res://scripts/presentation/sound.gd")
 const PaddockLabels = preload("res://scripts/presentation/ui/paddock_labels.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
@@ -619,6 +620,7 @@ func _on_next_day() -> void:
 	for one: RefCounted in main.run.roster:
 		before[one.id] = one.snapshot()
 	main.run.next_day()
+	Sound.play("night")
 	main.save()
 	var changes: Array[Dictionary] = ChangeScene.found(before, main.run) if main.shows_changes else ([] as Array[Dictionary])
 	if not changes.is_empty():

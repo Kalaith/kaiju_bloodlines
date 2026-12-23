@@ -11,12 +11,12 @@ const SignalsClient = preload("res://addons/hatchery/telemetry/signals_client.gd
 const Text = preload("res://scripts/core/text.gd")
 
 const DEFAULTS: Dictionary = {
-	"master": 0.8, "muted": false, "fullscreen": false,
+	"master": 0.8, "music": 0.8, "effects": 0.8, "muted": false, "fullscreen": false,
 	SignalsClient.SETTING_KEY: true,
 }
-const BUSES: Dictionary = {"Master": "master"}
+const BUSES: Dictionary = {"Master": "master", "Music": "music", "Effects": "effects"}
 const SECTIONS: Array = [
-	{"title": "settings_sound", "sliders": ["master"], "toggles": ["muted"]},
+	{"title": "settings_sound", "sliders": ["master", "music", "effects"], "toggles": ["muted"]},
 	{"title": "settings_display", "toggles": ["fullscreen"]},
 	{"title": "settings_privacy", "toggles": [SignalsClient.SETTING_KEY]},
 ]
