@@ -81,6 +81,13 @@ static func forms_after(id: String) -> Array[String]:
 	return found
 
 
+## Whether one that an element shows on can take a form. Half of a compound will
+## do for a form of one element; a compound form asks for that very compound.
+static func suits(id: String, shown: String) -> bool:
+	var asked: String = form(id).get("element", "")
+	return asked == "" or asked == shown or (shown != "" and asked in makeup(shown))
+
+
 ## Taken whenever it is open: it asks for an element or for organs as well.
 static func is_rare(id: String) -> bool:
 	return form(id).has("element") or form(id).has("organs")

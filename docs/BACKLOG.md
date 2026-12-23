@@ -4,18 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** P7, more legends, G5, G6, G7, then the rest.
-
-## Powers and elemental evolutions
-
-All seven elemental forms, their powers, inheritance and the element effects are built (see Powers
-in the design). A power is a gene and takes the element of whoever has it, so 7
-powers and 7 effects make 49 combinations without writing each one.
-
-### P7. Compound forms
-- A few hidden forms for compounds only, needing a power as well: a Plasma kaiju
-  with breath becoming a Star Drake, say. The long-term goals of a bloodline.
-- Three or four good ones, not all 21.
+**Suggested order:** more legends, G5, G6, G7, then the rest.
 
 ## More legends
 

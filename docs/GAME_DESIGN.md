@@ -235,6 +235,12 @@ Numbers are in `data/powers.json`; rules in `powers.gd`.
 
 - A compound of Nature and Ice, or of Electric and Poison, fits two of these after
   the same training. Which it becomes is chance.
+- Four **compound forms** ask for one very compound, half of it will not do, and for a
+  power already awake. They are never listed, and win over any other form that is open:
+  the Star Drake (Plasma with Breath, after Ravager, Power + Reflex), the Tempest (Storm
+  with Bolt, after Strider, Reflex + Guard), the Night Warden (Eclipse with Pull, after
+  Colossus, Endurance + Power) and the Gravewood (Blight with Roots, after Bastion, Guard
+  + Endurance). They bring an inherited power to its full strength.
 - An elemental form founds a **power**, an organ, which is a gene with a shown and a
   hidden half like any other. Wild kaiju have none and mutation never gives one.
   A child of a Drake breathes about 1 time in 3 and carries it hidden as often.
@@ -252,7 +258,7 @@ Numbers are in `data/powers.json`; rules in `powers.gd`.
 - Essence of its own element strengthens a power exactly as much as it does every
   other blow, not more.
 - An inherited power wins 56 to 89 of 100 fights against the same kaiju without it,
-  alone or among three. Every final form wins between 23 and 76 of 100 against the
+  alone or among three. Every final form wins between 27 and 79 of 100 against the
   others. Both are kept in bounds by checks.
 - It shows on the body, smaller if only inherited: a glowing throat, gills, coils, roots
   round the arms, slabs on the shoulders, a hole over the back or sacs at the jaw. In

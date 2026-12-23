@@ -17,6 +17,14 @@ static func grow(on: RefCounted) -> void:
 			_maw(on)
 		"basilisk":
 			_basilisk(on)
+		"star_drake":
+			_star_drake(on)
+		"tempest":
+			_tempest(on)
+		"night_warden":
+			_night_warden(on)
+		"gravewood":
+			_gravewood(on)
 
 
 ## Great flippers, and a fluke at the end of the tail.
@@ -113,3 +121,88 @@ static func _basilisk(on: RefCounted) -> void:
 	var eye: Vector3 = from + (way * 0.52 + out * 0.36) * 1.15 * on.size
 	on.mesh.ball(eye, Vector3(0.12, 0.12, 0.09) * on.size, edge, neck, true)
 	on.mesh.ball(eye + front * 0.05 * on.size, Vector3(0.05, 0.09, 0.07) * on.size, Color(0.02, 0.02, 0.02, 0.0), neck, true)
+
+
+## Small suns along its back, each in a ring.
+static func _star_drake(on: RefCounted) -> void:
+	var plan: RefCounted = on.plan
+	var core: Color = Color(on.glow.lerp(Color(1.0, 0.95, 0.75), 0.6), 1.0)
+	for i in range(6):
+		var place: Dictionary = plan.dorsal(0.14 + 0.13 * i)
+		var radius: float = (0.17 - 0.017 * i) * on.size
+		var at: Vector3 = plan.skin(place.at, place.up) + place.up * radius * 2.1
+		on.mesh.ball(at, Vector3.ONE * radius, core, place.bone, false)
+		var ring: PackedVector3Array = []
+		var radii: PackedFloat32Array = []
+		for k in range(17):
+			var turn: float = TAU * k / 16.0
+			ring.append(at + (Vector3(1, 0.4 * sin(i * 1.9), 0).normalized() * cos(turn) + place.along * sin(turn)) * radius * 1.8)
+			radii.append(radius * 0.13)
+		on.mesh.tube(ring, radii, Color(on.glow, 0.9), Color(on.glow, 0.9), place.bone, false, 5)
+
+
+## A bank of cloud around its shoulders, with lightning under it.
+static func _tempest(on: RefCounted) -> void:
+	var plan: RefCounted = on.plan
+	var chest: int = plan.bone("chest")
+	var cloud := Color(on.hide.lerp(Color(0.75, 0.82, 0.9), 0.55), 0.03)
+	var dark := Color(on.mark.lerp(cloud, 0.45), 0.0)
+	for i in range(9):
+		var turn: float = PI * i / 8.0
+		var way := Vector3(sin(turn), 0.5, -cos(turn)).normalized()
+		var at: Vector3 = plan.skin(plan.bones[plan.bone("neck")].at, way) + way * 0.12 * on.size
+		on.mesh.ball(at, Vector3(0.3, 0.2, 0.3) * (1.0 + 0.3 * sin(i * 2.6)) * on.size, cloud if i % 2 == 0 else dark, chest, true)
+		if i % 3 == 1:
+			var last: Vector3 = at
+			for k in range(3):
+				var next: Vector3 = last + Vector3(0.09 * (1 if k % 2 == 0 else -1), -0.26, 0.05) * on.size
+				on.mesh.tube(PackedVector3Array([last, next]), PackedFloat32Array([0.026 * on.size, 0.018 * on.size]), Color(on.glow, 1.0), Color(on.glow, 1.0), chest, true, 5)
+				last = next
+
+
+## A dark sun behind its head, rimmed with light, and a mantle of shards.
+static func _night_warden(on: RefCounted) -> void:
+	var plan: RefCounted = on.plan
+	var head: int = plan.bone("head")
+	var middle: Vector3 = plan.head_at + Vector3(0, 0.35, -0.42) * plan.head_size
+	var radius: float = 0.8 * plan.head_size * on.size
+	var rim: PackedVector3Array = []
+	var radii: PackedFloat32Array = []
+	for i in range(33):
+		var turn: float = TAU * i / 32.0
+		rim.append(middle + Vector3(cos(turn), sin(turn), 0) * radius)
+		radii.append(0.045 * on.size)
+	on.mesh.ball(middle, Vector3(1.0, 1.0, 0.06) * radius, Color(0.0, 0.0, 0.01, 0.0), head, false)
+	on.mesh.tube(rim, radii, Color(on.glow, 1.0), Color(on.glow, 1.0), head, false, 6)
+	for i in range(8):
+		var turn: float = TAU * (i + 0.5) / 16.0
+		var way := Vector3(sin(turn), cos(turn), 0)
+		on.mesh.horn(middle + way * radius * 1.05, way, (0.42 if i % 2 == 0 else 0.22) * radius, 0.05 * on.size, Vector3.ZERO, Color(on.glow, 0.9), Color(on.glow, 0.4), head, true, 5)
+
+
+## Dead boughs from its back, hung with lights, and ribs that show.
+static func _gravewood(on: RefCounted) -> void:
+	var plan: RefCounted = on.plan
+	var bark: Color = Color(on.mark.lerp(Color(0.34, 0.3, 0.3), 0.5), 0.0)
+	for i in range(4):
+		var place: Dictionary = plan.dorsal(0.2 + 0.1 * i)
+		var way: Vector3 = (place.up + Vector3(0.45 + 0.12 * (i % 2), 0, 0) + place.along * 0.2).normalized()
+		var at: Vector3 = plan.skin(place.at, way)
+		var tall: float = (1.15 - 0.17 * i) * on.size
+		on.mesh.horn(at, way, tall, 0.1 * on.size, Vector3(0.2, 0.15, -0.1), bark, bark, place.bone, true, 7)
+		for k in range(3):
+			var t: float = 0.45 + 0.2 * k
+			var from: Vector3 = at + way * tall * t + Vector3(0.2, 0.15, -0.1) * tall * t * t
+			var twig := Vector3(0.6 if k % 2 == 0 else -0.5, 0.5, 0.45).normalized()
+			on.mesh.horn(from, twig, tall * 0.34, 0.035 * on.size, Vector3(0, -0.5, 0), bark, bark, place.bone, true, 5)
+			on.mesh.ball(from + twig * tall * 0.32 + Vector3(0, -0.24, 0) * tall, Vector3(0.06, 0.09, 0.06) * on.size, Color(on.glow, 1.0), place.bone, true)
+	for i in range(5):
+		var place: Dictionary = plan.dorsal(0.22 + 0.055 * i)
+		var path: PackedVector3Array = []
+		var radii: PackedFloat32Array = []
+		for k in range(7):
+			var turn: float = 0.9 + 0.27 * k
+			var way: Vector3 = (place.up * cos(turn) + Vector3.RIGHT * sin(turn)).normalized()
+			path.append(plan.skin(place.at, way) + way * 0.015)
+			radii.append(0.05 * on.size * (1.0 - 0.1 * k))
+		on.mesh.tube(path, radii, on.horn_tip, on.horn_tip, place.bone, true, 6)

@@ -197,7 +197,7 @@ func check_every_element_founds_a_power():
 	var founds: Dictionary = {}
 	for id: String in Genes.data().forms:
 		var form: Dictionary = Genes.form(id)
-		if form.has("element"):
+		if form.has("element") and not form.has("organs"):
 			founds[form.element] = form.parts.organ
 			var kaiju: RefCounted = _pure(form.element)
 			kaiju.genome.attuned = 40.0
@@ -209,4 +209,36 @@ func check_every_element_founds_a_power():
 	_check("seven elements, seven powers", founds.size() == 7 and founds.values().size() == Powers.data().powers.size(), str(founds))
 	for power: String in founds.values():
 		_check("%s shows on whoever inherits it" % power, KaijuView.sculpt(_pure("fire", 5, power), 0.12).has("skin"))
+	return verdict()
+
+
+func check_compound_forms_ask_for_both():
+	var seen: int = 0
+	for id: String in Genes.data().forms:
+		var form: Dictionary = Genes.form(id)
+		if not form.has("element") or not form.has("organs"):
+			continue
+		seen += 1
+		var power: String = form.organs[0]
+		var kaiju: RefCounted = _pure(Genes.makeup(form.element)[0], 5, power)
+		kaiju.forms.assign([form.after])
+		for stat: String in form.needs:
+			kaiju.raised[stat] = 0.7
+		kaiju.genome.attuned = 40.0
+		_check("%s: half the compound is not enough" % id, not kaiju.can_evolve(id))
+		kaiju.turned = form.element
+		_check("%s: both are" % id, kaiju.can_evolve(id))
+		kaiju.genome.slots.organ = ["none", power]
+		_check("%s: a power asleep is not" % id, not kaiju.can_evolve(id))
+		kaiju.genome.slots.organ = [power, "none"]
+		var run: RefCounted = Run.new_game(3)
+		run._join(kaiju)
+		for i in range(400):
+			if kaiju.form() == form.after:
+				run._perhaps_evolve(kaiju)
+		_check("%s: it always wins" % id, kaiju.form() == id, kaiju.form())
+		_check("%s: its power is at its full strength" % id, kaiju.power_strength() == 1.0)
+		_check("%s sculpts" % id, KaijuView.sculpt(kaiju, 0.12).has("skin"))
+		_check("%s can be imagined" % id, Kaiju.problems(_pure("ice").imagined(id).snapshot()).is_empty())
+	_check("four of them", seen == 4)
 	return verdict()

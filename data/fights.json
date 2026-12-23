@@ -29,7 +29,7 @@
 		"colossus": {"text": "has 14% more health.", "health": 1.14},
 		"asura": {"text": "has a 25% chance to strike twice.", "again": 0.25},
 		"juggernaut": {"text": "ignores 40% of an enemy's guard.", "pierce": 0.4},
-		"fortress": {"text": "takes every blow aimed at its allies in the same fight, and 25% less damage.", "shield": 1, "taken": 0.75},
+		"fortress": {"text": "takes every blow aimed at its allies in the same fight, and 30% less damage.", "shield": 1, "taken": 0.7},
 		"behemoth": {"text": "returns 30% of the damage it takes.", "thorns": 0.3},
 		"wyvern": {"text": "dodges 18% more blows.", "dodge": 0.18},
 		"reaper": {"text": "hits 60% harder once an enemy is below half health.", "finish": 1.6},
@@ -42,7 +42,11 @@
 		"frostmaw": {"text": "has 32% more health, and grows a shell that bursts.", "health": 1.32},
 		"maw": {"text": "drags enemies in from other fights, but hits 10% weaker.", "dealt": 0.9},
 		"basilisk": {"text": "spits through any guard, but strikes 8% less often.", "haste": 0.92},
-		"titan": {"text": "survives, once a fight, a blow that would bring it down.", "survive": 1}
+		"star_drake": {"text": "breathes at once, and has a 30% chance to breathe twice in a row.", "deep": 0.05, "twin": 0.3},
+		"tempest": {"text": "hits 14% weaker, but its lightning hits 40% harder whoever still suffers from it.", "dealt": 0.86, "kindle": 0.4},
+		"night_warden": {"text": "makes every enemy in its fight hit 9% weaker.", "scare": 0.91},
+		"gravewood": {"text": "takes 6% less damage, and heals its allies with every blow.", "taken": 0.94, "tend": 0.003},
+		"titan": {"text": "has 6% more health, and survives, once a fight, a blow that would bring it down.", "survive": 1, "health": 1.06}
 	},
 	"rivals": {
 		"sizes": [1, 1, 2, 2, 3],

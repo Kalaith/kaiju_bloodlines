@@ -97,7 +97,7 @@ func missing(id: String) -> Array[String]:
 ## Whether its element and organs let it take a form. Most forms are for anyone;
 ## an elemental one is only for a kaiju that element shows on.
 func fits(id: String) -> bool:
-	return has_organs(id) and (not Genes.form(id).has("element") or (manifest() != "" and Genes.form(id).element in Genes.makeup(manifest())))
+	return has_organs(id) and Genes.suits(id, manifest())
 
 
 ## Whether the organs a form asks for all work in it, or `asleep`, are in it.
@@ -112,7 +112,7 @@ func has_organs(id: String, asleep: bool = false) -> bool:
 
 ## The next forms one of its element could come to, for those raised elsewhere.
 func forms_in_reach() -> Array[String]:
-	return next_forms().filter(func(id: String) -> bool: return has_organs(id) and (not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element())))
+	return next_forms().filter(func(id: String) -> bool: return has_organs(id) and Genes.suits(id, element()))
 
 
 func can_evolve(id: String) -> bool:
@@ -126,7 +126,10 @@ func is_near_rare_form() -> bool:
 		if not Genes.is_rare(id) or can_evolve(id):
 			return false
 		var trained: bool = missing(id).is_empty()
-		var nearly: bool = blend.get(Genes.form(id).element, 0.0) >= 0.3 if Genes.form(id).has("element") else has_organs(id, true)
+		var nearly: bool = has_organs(id, true)
+		if Genes.form(id).has("element"):
+			var asked: Array = Genes.makeup(Genes.form(id).element)
+			nearly = nearly and asked.all(func(one: String) -> bool: return blend.get(one, 0.0) >= 0.3 / asked.size())
 		return (fits(id) and training() >= capacity() * 0.6) or (trained and nearly))
 
 
@@ -250,8 +253,9 @@ func imagined(id: String) -> RefCounted:
 			it.raised[stat] = maxf(it.raised[stat], float(Genes.form(step).needs[stat]))
 		step = Genes.form(step).after
 	if Genes.form(id).has("organs"):
-		it.genome.slots[Powers.SLOT] = Genes.form(id).organs.duplicate()
-		it.woken = true
+		var asked: Array = Genes.form(id).organs
+		it.genome.slots[Powers.SLOT] = [asked[0], asked[-1]]
+		it.woken = asked.size() > 1
 	if not it.forms_fit():
 		Attune.turn(it, Genes.form(id).element)
 	return it
@@ -259,7 +263,7 @@ func imagined(id: String) -> RefCounted:
 
 ## Whether it is of the element its form asks for.
 func forms_fit() -> bool:
-	return forms.all(func(id: String) -> bool: return not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element()))
+	return forms.all(func(id: String) -> bool: return Genes.suits(id, element()))
 
 
 ## The part it has in every slot now: over what it was born with, what its life,

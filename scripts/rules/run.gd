@@ -576,6 +576,10 @@ func _perhaps_evolve(kaiju: RefCounted) -> void:
 	var rare: Array[String] = open.filter(Genes.is_rare)
 	if not rare.is_empty():
 		open = rare
+	# Nor one that asks for an element and a power to one that asks for less.
+	var hidden: Array[String] = open.filter(func(id: String) -> bool: return Genes.form(id).has("element") and Genes.form(id).has("organs"))
+	if not hidden.is_empty():
+		open = hidden
 	evolve(kaiju, open[rng.randi_range(0, open.size() - 1)])
 	news.push_front({"text": "news_evolved", "args": {"name": kaiju.genome.name, "species": kaiju.species()}, "id": kaiju.id})
 

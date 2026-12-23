@@ -45,8 +45,9 @@ func check_every_final_form_can_be_raised():
 				run.roster[0].turned = Genes.form(id).element
 				run.roster[0].blend = {Genes.form(id).element: 1.0}
 			if Genes.form(id).has("organs"):
-				run.roster[0].genome.slots.organ = Genes.form(id).organs.duplicate()
-				run.roster[0].woken = true
+				var asked: Array = Genes.form(id).organs
+				run.roster[0].genome.slots.organ = [asked[0], asked[-1]]
+				run.roster[0].woken = asked.size() > 1
 			var day: int = _raise(run, run.roster[0], id)
 			_check("%s from seed %d" % [id, seed_value], day > 8, "day %d" % day)
 			total += day

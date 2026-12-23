@@ -92,8 +92,16 @@ func check_no_stat_rules():
 
 
 ## In parts, so that they can run at the same time.
-func check_no_form_rules_alone():
-	return _forms_against_all(1, 0, 1)
+func check_no_form_rules_alone_first():
+	return _forms_against_all(1, 0, 3)
+
+
+func check_no_form_rules_alone_second():
+	return _forms_against_all(1, 1, 3)
+
+
+func check_no_form_rules_alone_third():
+	return _forms_against_all(1, 2, 3)
 
 
 func check_no_form_rules_teams_first():

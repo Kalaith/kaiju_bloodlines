@@ -218,6 +218,6 @@ static func problems() -> Array[String]:
 			errors.append("powers.json: %s leaves nothing behind" % id)
 	for id: String in Genes.data().forms:
 		var form: Dictionary = Genes.form(id)
-		if form.has("element") and not Genes.data().elements.has(form.element):
+		if form.has("element") and not Genes.has_element(form.element):
 			errors.append("genes.json: form %s needs an unknown element" % id)
 	return errors
