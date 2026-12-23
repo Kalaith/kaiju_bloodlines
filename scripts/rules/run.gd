@@ -200,10 +200,6 @@ func join_party(kaiju: RefCounted) -> bool:
 	return true
 
 
-func leave_party(kaiju: RefCounted) -> void:
-	party.erase(kaiju.id)
-
-
 func choose_district(index: int) -> void:
 	district = clampi(index, 0, offers().size() - 1)
 

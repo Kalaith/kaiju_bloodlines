@@ -1,11 +1,9 @@
 extends PanelContainer
-## The small card beside the chosen kaiju: what it is like and all that can be
-## done with it. Its row of places does what dragging it does, for keys, pads
-## and touch. It asks the play screen to act and registers its buttons there.
+## The small card beside the chosen kaiju: what it is like, and evolving,
+## feeding and breeding it. Where it goes is decided by dragging it. It asks the play screen to act and registers its buttons there.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
-const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
@@ -38,7 +36,7 @@ func fill(kaiju: RefCounted) -> void:
 	else:
 		_fill_heading(kaiju)
 		_fill_about(kaiju)
-		_fill_places(kaiju)
+		_fill_today(kaiju)
 		_fill_evolve(kaiju)
 		_fill_feed(kaiju)
 		_fill_actions(kaiju)
@@ -100,26 +98,9 @@ func _bar(title: String, value: float, most: float, text: String, colour: Color)
 	_box.add_child(row)
 
 
-## Every place it can be sent, the present one lit.
-func _fill_places(kaiju: RefCounted) -> void:
-	var grid := GridContainer.new()
-	grid.columns = 2
-	_box.add_child(grid)
-	var out: bool = kaiju.id in screen.main.run.party
-	for job: String in Kaiju.JOBS + ["city"]:
-		var block: String = screen.place_block(kaiju, job)
-		var text: String
-		if job == "city":
-			text = Text.label("job_city") if block == "" else Text.format("job_city_not", {"why": Text.label(block)})
-		elif job == "rest":
-			text = Text.label("job_rest")
-		else:
-			text = Genes.data().stats[job]
-			text += " (%s)" % Text.label("ground_full") if block != "" else " +%d" % screen.points(kaiju, job)
-		var button: Button = _add(job, text, screen._on_job.bind(job), out if job == "city" else not out and kaiju.job == job, grid)
-		button.custom_minimum_size = Vector2(WIDE * 0.5 - 2, 40)
-		button.disabled = block != ""
-	if out:
+## What its place means for it today, where that is worth a word.
+func _fill_today(kaiju: RefCounted) -> void:
+	if kaiju.id in screen.main.run.party:
 		_note(Text.label("play_going_out"), Style.palette.good)
 	elif kaiju.too_tired_for(kaiju.job):
 		_note(Text.label("play_will_rest"), Style.palette.warn)

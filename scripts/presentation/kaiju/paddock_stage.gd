@@ -73,7 +73,7 @@ func _lay_out(kaiju: Array, party: Array[int]) -> void:
 	var crowd: Dictionary = {}
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
-		var place: String = Grounds.CITY if one.id in party else one.job
+		var place: String = Grounds.CITY if one.id in party else (Grounds.WILD if one.id == 0 else one.job)
 		crowd[place] = crowd.get(place, []) + [one.id]
 	_patch = PATCH * snappedf(most, 0.1)
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())

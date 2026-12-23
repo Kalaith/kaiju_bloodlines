@@ -62,8 +62,8 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Two rested adults lay an egg that hatches in three days. Parent and child
   cannot breed.
 - The paddock is the home view and the interface: dragging a kaiju to a place
-  gives it that job, and clicking it opens a card with everything else. The card
-  can do all that dragging does. A rested kaiju with no job is flagged as idle.
+  gives it that job, and clicking it opens a card with everything else. Tired
+  kaiju are sent to a giant bed in the middle, which has room for all. A rested kaiju with no job is flagged as idle.
 - Wild kaiju never join by themselves. One sometimes follows a rampage home and
   waits three days for the player to welcome it or send it away.
 

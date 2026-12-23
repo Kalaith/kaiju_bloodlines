@@ -28,11 +28,16 @@ func tour() -> void:
 		failed = true
 	await sculpted("", 0.8)
 	await shot("game_evolved")
-	await press("rest")
+	await press("card")
+	await seconds(1.0)
+	await drag_to(1, "rest")
 	await press("next")
 	await press("next")
+	await drag_to(2, "rest")
+	if main.run.find(1).job != "rest" or main.run.find(2).job != "rest":
+		push_error("Dragging to the bed did nothing")
+		failed = true
 	await choose(2)
-	await press("rest")
 	await press("next")
 	await press("next")
 	await press("breed")

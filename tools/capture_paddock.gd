@@ -64,13 +64,6 @@ func tour() -> void:
 	if not run.current().is_idle():
 		push_error("The idle button chose a busy kaiju")
 		failed = true
-	await press("city")
-	await seconds(1.5)
-	await shot("rampage_card")
-	await press("city")
-	if not run.party.is_empty():
-		push_error("The card did not call it back")
-		failed = true
 	await press("welcome")
 	if run.roster.size() != 11 or run.visitor != null:
 		push_error("The visitor did not join")

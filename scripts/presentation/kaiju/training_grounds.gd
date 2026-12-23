@@ -1,9 +1,11 @@
 extends Node3D
-## The paddock's floor plan: a training ground in each corner, room to rest in
+## The paddock's floor plan: a training ground in each corner, a giant bed in
 ## the middle, the gate to the city behind, and the fence around it all. It says where each kaiju belongs
 ## and which place is under a point, and lights places up while one is dragged.
 const REST: String = "rest"
 const CITY: String = "city"
+## Where a visitor waits, off to the side of the bed.
+const WILD: String = "wild"
 ## Which corner each ground is in: x left to right, z back to front.
 const CORNERS: Dictionary = {"power": Vector2(-1, -1), "guard": Vector2(1, -1), "reflex": Vector2(-1, 1), "endurance": Vector2(1, 1)}
 const EARTH: Dictionary = {"power": Color("4a3a30"), "guard": Color("3d4150"), "reflex": Color("7a4a2e"), "endurance": Color("2a3524")}
@@ -45,6 +47,7 @@ func arrange(patch: float, resting: int) -> void:
 		props.scale = Vector3.ONE * patch
 		_built.add_child(props)
 		call("_furnish_" + job, props)
+	_make_bed(Vector3(0, 0, 0.42 * patch), Vector2(1.16, 0.12 + rows * 0.49) * patch)
 	_add_spot(CITY, Vector3(0, 0, -(1.5 + extra) * patch), Vector2(1.14, 0.46) * patch, Color("4a3550"))
 	_boxes(_built, Color("8d8798"), [[Vector3(-0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)], [Vector3(0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)]])
 	_boxes(_built, Color("c9a45c"), [[Vector3(0, 1.8, -half.y), Vector3(1.24 * patch + 0.7, 0.16, 0.2)]])
@@ -60,7 +63,9 @@ func _rows(resting: int) -> int:
 
 ## Where the kaiju that is `index` of `count` in a place stands.
 func stand(job: String, index: int, count: int) -> Vector3:
-	if spots.has(job):
+	if job == WILD:
+		return Vector3(1.0 * _patch, 0, half.y - 0.5 * _patch)
+	if spots.has(job) and job != REST:
 		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else 0.98)
 		return spots[job].at + Vector3(across, 0, -0.04) * _patch
 	var columns: int = _columns(count)
@@ -82,7 +87,7 @@ func place_at(point: Vector3) -> String:
 
 ## The near edge of a place, where its sign goes.
 func sign_at(job: String) -> Vector3:
-	return spots[job].at + Vector3(0, 0, spots[job].half.y * 1.04)
+	return spots[job].at + Vector3(0, 0, spots[job].half.y * 1.04 + (0.2 * _patch if job == REST else 0.0))
 
 
 ## Lights a place up in a colour, or puts it back without one.
@@ -186,6 +191,53 @@ static func many(mesh: Mesh, places: Array[Transform3D]) -> MultiMeshInstance3D:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = all
 	return node
+
+
+# --- the bed ---
+
+## A dog bed for kaiju: a cushion, a fat rim that dips at the front to step
+## over, and a bone to chew.
+func _make_bed(at: Vector3, size: Vector2) -> void:
+	_add_spot(REST, at, size, Color("7a5560"))
+	var rim := MeshInstance3D.new()
+	rim.mesh = _rim(size, 0.13 * _patch, plain(Color("35507a")))
+	rim.position = at
+	_built.add_child(rim)
+	var bone := Node3D.new()
+	bone.position = Vector3(-1.0 * _patch, 0, half.y - 0.44 * _patch)
+	bone.rotation.y = 0.35
+	bone.scale = Vector3.ONE * _patch
+	_built.add_child(bone)
+	var ivory: StandardMaterial3D = plain(Color("cfc4a8"))
+	_boxes(bone, Color("cfc4a8"), [[Vector3(0, 0.05, 0), Vector3(0.36, 0.07, 0.08)]])
+	_balls(bone, ivory, [[Vector3(-0.19, 0.05, -0.05), Vector3.ONE * 0.12], [Vector3(-0.19, 0.05, 0.05), Vector3.ONE * 0.12],
+		[Vector3(0.19, 0.05, -0.05), Vector3.ONE * 0.12], [Vector3(0.19, 0.05, 0.05), Vector3.ONE * 0.12]], 14)
+
+
+## A tube round the outline of a place, flattened at the middle of the front.
+static func _rim(size: Vector2, thick: float, material: Material) -> ArrayMesh:
+	var around: int = 128
+	var facets: int = 10
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(around + 1):
+		var on: Vector3 = _outline(size, i / float(around))
+		var along: Vector3 = (_outline(size, (i + 0.5) / around) - _outline(size, (i - 0.5) / around)).normalized()
+		var out: Vector3 = Vector3.UP.cross(along)
+		var dip: float = 1.0 - 0.72 * (1.0 - smoothstep(0.3, 0.55, absf(on.x) / size.x)) * (1.0 if on.z > 0.0 else 0.0)
+		for k in range(facets + 1):
+			var angle: float = TAU * k / facets
+			tool.set_normal((out * cos(angle) + Vector3.UP * sin(angle)).normalized())
+			tool.add_vertex(on + out * cos(angle) * thick + Vector3.UP * (sin(angle) + 0.75) * thick * dip)
+	for i in range(around):
+		for k in range(facets):
+			var a: int = i * (facets + 1) + k
+			var b: int = a + facets + 1
+			for corner: int in [a, b, a + 1, b, b + 1, a + 1]:
+				tool.add_index(corner)
+	var mesh: ArrayMesh = tool.commit()
+	mesh.surface_set_material(0, material)
+	return mesh
 
 
 # --- what stands on each ground, in patches ---

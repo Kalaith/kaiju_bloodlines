@@ -6,6 +6,7 @@ extends Control
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
@@ -18,11 +19,12 @@ const NEWS_LINES: int = 6
 const DRAG: float = 10.0
 const NOBODY: int = -1
 const CITY: String = PaddockStage.Grounds.CITY
+const REST: String = PaddockStage.Grounds.REST
 
 var main: Node
 var stage: PaddockStage
 var card: KaijuCard
-## What the checks and captures press: "next", "breed", "genes" and the jobs.
+## What the checks and captures press: "next", "breed", "genes".
 var buttons: Dictionary = {}
 var _title: Label
 var _stores: Label
@@ -67,7 +69,7 @@ func _ready() -> void:
 	_floats.rise = 34.0
 	_floats.life = 2.4
 	_floats.fade = 0.8
-	for job: String in Genes.STATS + [CITY]:
+	for job: String in Genes.STATS + [CITY, REST]:
 		var sign: Label = _shadowed(Style.ui.label("", 24))
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sign.size = Vector2(420, 34)
@@ -321,7 +323,7 @@ func place_block(kaiju: RefCounted, place: String) -> String:
 
 
 func _place_name(place: String) -> String:
-	return Text.label("place_city") if place == CITY else Genes.data().stats[place]
+	return Genes.data().stats[place] if place in Genes.STATS else Text.label("place_" + place)
 
 
 func _send(kaiju: RefCounted, place: String) -> void:
@@ -361,6 +363,8 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 		return "%s: %s" % [_place_name(job), Text.label(block)]
 	if job == CITY:
 		return Text.label("promise_city")
+	if job == REST:
+		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, Balance.integer("fatigue.rest"))}) if kaiju.fatigue > 0 else Text.label("place_rest")
 	if kaiju.too_tired_for(job):
 		return "%s: %s" % [Genes.data().stats[job], Text.label("ground_tired")]
 	var text: String = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
@@ -371,8 +375,6 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 func _carry(at: Vector2) -> void:
 	_over_place = stage.place_at(at)
 	_hand.text = main.run.find(_held).genome.name
-	if _over_place == "rest":
-		_hand.text = Text.format("carry_rest", {"name": _hand.text})
 	_hand.position = at - Vector2(210, 58)
 	_hand.show()
 	_mark_places()
@@ -415,16 +417,6 @@ func _after(focus: String) -> void:
 		buttons[focus].grab_focus()
 	else:
 		buttons.next.grab_focus()
-
-
-## Pressing the city again calls it back.
-func _on_job(job: String) -> void:
-	var kaiju: RefCounted = main.run.current()
-	if job == CITY and kaiju.id in main.run.party:
-		main.run.leave_party(kaiju)
-	else:
-		_send(kaiju, job)
-	_done(job)
 
 
 func _on_feed(element: String) -> void:

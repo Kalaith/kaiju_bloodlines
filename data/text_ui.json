@@ -94,7 +94,6 @@
 		"visitor_offer": "A wild {species} named {name} would like to stay. It will wait {days} more days.",
 		"visitor_welcome": "Welcome it",
 		"visitor_refuse": "Send it away",
-		"job_rest": "Rest",
 		"doing_rest": "Resting",
 		"breed_title": "Breed {name} with",
 		"breed_cancel": "Cancel",
@@ -102,7 +101,7 @@
 		"breed_young": "not grown yet",
 		"breed_parent": "parent and child",
 		"breed_tired": "one is too tired",
-		"news_start": "Two young kaiju have come to live with you. Drag each one to a training ground, or click it to see what it is like.",
+		"news_start": "Two young kaiju have come to live with you. Drag each one to a training ground, and to the bed when it is tired. Click one to see what it is like.",
 		"news_trained": "{name} trained {stat}: +{gain}",
 		"news_peaked": "{name} has peaked for now.",
 		"news_exhausted": "{name} was too tired and rested instead.",
@@ -167,9 +166,6 @@
 		"promise_teach": "teaching {name}",
 		"float_gain": "+{gain} {stat}",
 		"float_rested": "Too tired, rested",
-		"carry_rest": "{name}: rest",
-		"job_city": "City",
-		"job_city_not": "City ({why})",
 		"place_city": "City gate",
 		"promise_city": "Go on a rampage",
 		"play_going_out": "Off to the city today. Its place is kept.",
@@ -183,6 +179,8 @@
 		"rampage_tale": "{name}: {gains}",
 		"rampage_no_room": "no room left to grow until it evolves",
 		"rampage_loot": "Brought home {amount} {element} essence.",
-		"rampage_done": "Good"
+		"rampage_done": "Good",
+		"place_rest": "Bed",
+		"promise_rest": "Rest, -{tired}% tired"
 	}
 }
