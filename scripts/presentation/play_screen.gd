@@ -10,6 +10,7 @@ const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
+const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
@@ -418,7 +419,9 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, Balance.integer("fatigue.rest"))}) if kaiju.fatigue > 0 else Text.label("place_rest")
 	if main.run.too_tired(kaiju, job):
 		return "%s: %s" % [Genes.data().stats[job], Text.label("ground_tired")]
-	var text: String = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
+	var text: String = Text.format("promise_untried", {"stat": Genes.data().stats[job]})
+	if Knowledge.can_foretell(kaiju, job):
+		text = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
 	var together: Dictionary = main.run.company(kaiju, job)
 	if together.kind == "":
 		return text

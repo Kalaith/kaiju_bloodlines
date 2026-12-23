@@ -223,7 +223,8 @@ func _fill_notes() -> void:
 		for form: String in kaiju.forms:
 			if form not in told:
 				told.append(form)
-				_note(_notes, Text.format("fight_ability", {"name": Genes.form(form).name, "text": Battle.data().traits[form].text}))
+				_note(_notes, Text.format("fight_ability", {"name": Genes.form(form).name,
+					"text": Battle.data().traits[form].text if form in main.run.seen else Text.label("fight_unseen")}))
 	for kaiju: RefCounted in mine + theirs:
 		if not kaiju.gifts.is_empty():
 			_note(_notes, Text.format("fight_gifts", {"name": kaiju.genome.name, "gifts": Style.gifts(kaiju)}))

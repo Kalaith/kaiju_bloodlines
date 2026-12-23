@@ -6,6 +6,7 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
+const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
@@ -31,7 +32,8 @@ func fill(kaiju: RefCounted) -> void:
 		_box.remove_child(child)
 		child.queue_free()
 	if page == "genes":
-		GenesList.fill(_box, kaiju.genome)
+		var run: RefCounted = screen.main.run
+		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines)
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "essence":
 		_fill_heading(kaiju)
@@ -82,17 +84,26 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	_note(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), Style.palette.accent)
 
 
+func _has(machine: String) -> bool:
+	return machine in screen.main.run.machines
+
+
 func _fill_about(kaiju: RefCounted) -> void:
-	for stat in Genes.STATS:
-		_bar(Genes.data().stats[stat], kaiju.stat_value(stat), kaiju.ceiling(stat), "%d / %d" % [kaiju.stat_value(stat), kaiju.ceiling(stat)], Style.palette.accent)
+	var measured: bool = _has(Knowledge.SCALES)
+	if measured:
+		for stat in Genes.STATS:
+			_bar(Genes.data().stats[stat], kaiju.stat_value(stat), kaiju.ceiling(stat), "%d / %d" % [kaiju.stat_value(stat), kaiju.ceiling(stat)], Style.palette.accent)
+	else:
+		_note(", ".join(Genes.STATS.map(func(stat: String) -> String: return "%s %d" % [Genes.data().stats[stat], kaiju.stat_value(stat)])), Style.palette.text)
+		_note(Text.format("play_potential", {"word": Text.label(Knowledge.word(Knowledge.overall(kaiju.genome)))}))
 	_bar(Text.label("play_tired"), kaiju.fatigue, 100, "%d%%" % kaiju.fatigue,
 		Style.palette.good if kaiju.fatigue < 50 else (Style.palette.warn if kaiju.fatigue < 75 else Style.palette.bad))
 	_fill_wound(kaiju)
 	if not kaiju.is_adult():
 		_bar(Text.label("play_growing"), kaiju.growth * 100.0, 100, "%d%%" % roundi(kaiju.growth * 100.0), Style.palette.accent)
-	else:
+	elif measured:
 		_bar(Text.label("play_training"), kaiju.training(), kaiju.capacity(), "%d%%" % roundi(kaiju.training() / kaiju.capacity() * 100.0), Style.palette.accent)
-	_note(Text.format("play_likes", {"loves": Genes.data().stats[kaiju.loves()], "dislikes": Genes.data().stats[kaiju.dislikes()]}))
+	_fill_tastes(kaiju)
 	if not kaiju.gifts.is_empty():
 		_note(Text.format("play_gifts", {"gifts": Style.gifts(kaiju)}), Style.palette.good)
 	if kaiju.has_peaked():
@@ -103,6 +114,17 @@ func _fill_about(kaiju: RefCounted) -> void:
 		_note(Text.format("play_child_of", {"a": names[0], "b": names[1]}))
 
 
+## What it likes, as far as it has been tried.
+func _fill_tastes(kaiju: RefCounted) -> void:
+	var told: Array[String] = []
+	if Knowledge.tried(kaiju, kaiju.loves()):
+		told.append(Text.format("play_loves", {"stat": Genes.data().stats[kaiju.loves()]}))
+	if Knowledge.tried(kaiju, kaiju.dislikes()):
+		told.append(Text.format("play_dislikes", {"stat": Genes.data().stats[kaiju.dislikes()]}))
+	if not told.is_empty():
+		_note(" ".join(told))
+
+
 func _fill_wound(kaiju: RefCounted) -> void:
 	if kaiju.wound >= 1.0:
 		_bar(Text.label("play_hurt"), kaiju.wound, 100, "%d%%" % roundi(kaiju.wound), Style.palette.bad)
@@ -110,6 +132,9 @@ func _fill_wound(kaiju: RefCounted) -> void:
 
 ## What it is made of, as one bar of its elements' colours, and what that does.
 func _fill_blend(kaiju: RefCounted) -> void:
+	if not _has(Knowledge.METER):
+		_guess_blend(kaiju)
+		return
 	var bar: HBoxContainer = Style.ui.hbox(0)
 	bar.custom_minimum_size = Vector2(WIDE, 12)
 	var told: Array[String] = []
@@ -131,7 +156,20 @@ func _fill_blend(kaiju: RefCounted) -> void:
 		_note(Text.format("play_strong", {"element": Genes.element(kaiju.element()).name, "worth": Style.percent(kaiju.elemental() - 1.0)}), Style.palette.good)
 
 
+## The same without a meter: only what anyone could see.
+func _guess_blend(kaiju: RefCounted) -> void:
+	var main: String = Genes.element(Attune.order(kaiju.blend)[0]).name
+	var stirs: bool = kaiju.blend.values().max() < 0.98
+	_note(Text.format("play_blend_mixed" if stirs else "play_blend_pure", {"element": main}))
+	if Attune.is_changing(kaiju):
+		_note(Text.label("play_changing"), Style.palette.warn)
+	if kaiju.manifest() != "" and kaiju.elemental() >= 1.01:
+		_note(Text.format("play_strong_vague", {"element": Genes.element(kaiju.element()).name}), Style.palette.good)
+
+
 func _fill_hardened(kaiju: RefCounted) -> void:
+	if not _has(Knowledge.METER):
+		return
 	var hardened: Array[String] = []
 	for id: String in kaiju.genome.resist:
 		if kaiju.genome.resist[id] >= 0.01:

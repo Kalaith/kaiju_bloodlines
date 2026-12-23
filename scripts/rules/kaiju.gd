@@ -4,6 +4,7 @@ const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
+const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 
 ## What a kaiju can do every day: train a stat, stand watch or rest. A rampage is for one
@@ -37,6 +38,8 @@ var insight: float = 0.0
 var realm: int = 0
 ## One from each realm; the same one again adds up.
 var gifts: Array[String] = []
+## What has been found out about it by living with it (see knowledge.gd).
+var known: Array[String] = []
 ## How many times as strong its bloodline made it.
 var blood: float = 1.0
 
@@ -283,7 +286,7 @@ func snapshot() -> Dictionary:
 	return {"genome": genome.snapshot(), "growth": growth, "raised": raised.duplicate(), "forms": forms.duplicate(), "turned": turned,
 		"blend": blend.duplicate(), "wound": wound,
 		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
-		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood}
+		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood, "known": known.duplicate()}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -306,6 +309,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	it.realm = int(data.realm)
 	it.gifts.assign(data.gifts)
 	it.blood = float(data.blood)
+	it.known.assign(data.known)
 	return it
 
 
@@ -330,6 +334,8 @@ static func problems(data: Variant) -> Array[String]:
 			return ["a kaiju's %s is damaged" % key]
 	if not data.get("gifts") is Array or not data.gifts.all(func(gift: Variant) -> bool: return Realm.data().gifts.has(gift)):
 		return ["a kaiju's gifts are unknown"]
+	if not data.get("known") is Array or not data.known.all(Knowledge.is_known):
+		return ["what is known of a kaiju is damaged"]
 	if not data.get("job") is String or data.job not in JOBS:
 		return ["a kaiju's job is unknown"]
 	if not data.get("parents") is Array or not data.parents.all(Genome._number):

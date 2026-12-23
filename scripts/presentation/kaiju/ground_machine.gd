@@ -1,5 +1,5 @@
 extends Node3D
-## A machine standing on its training ground, at work: bolted together from what
+## A machine of the lab, standing on its training ground or by the fence, at work: bolted together from what
 ## was at hand, patched and hand-painted. Sized in patches, at the ground's back.
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
 const PAINT := Color("c4643c")
@@ -39,6 +39,13 @@ func _process(delta: float) -> void:
 		_light.albedo_color = Color("ff4a5c").lightened(0.25 + 0.2 * sin(_clock * 9.0))
 	elif id == "tank":
 		_moving.rotation.z = 0.7 * sin(_clock * 0.8) + 0.06 * sin(_clock * 17.0)
+	elif id == "scales":
+		_moving.rotation.z = 0.5 * sin(_clock * 0.6)
+	elif id == "meter":
+		_moving.rotation.y = _clock * 0.9
+		_light.albedo_color = Color.from_hsv(fposmod(_clock * 0.08, 1.0), 0.55, 1.0)
+	elif id == "scanner":
+		_moving.position.y = 0.4 + 0.26 * sin(_clock * 1.2)
 
 
 func _tube(into: Node3D, colour: Color, from: Vector3, to: Vector3, thick: float, thick_end: float = -1.0) -> void:
@@ -133,3 +140,60 @@ func _build_tank() -> void:
 	_tube(low, CREAM, Vector3(0.1, 0.7, -0.62), Vector3(0.1, 0.7, -0.59), 0.13)
 	_moving.position = Vector3(0.1, 0.476, -0.6)
 	Grounds._boxes(_moving, Color("b03030"), [[Vector3(0, 0.04, 0), Vector3(0.022, 0.13, 0.01)]])
+
+
+## A cattle scale with a big dial, and a chart of someone's growth.
+func _build_scales() -> void:
+	Grounds._boxes(self, WOOD, [[Vector3(0, 0.04, 0.0), Vector3(0.56, 0.08, 0.4)]])
+	Grounds._boxes(self, STEEL, [[Vector3(0, 0.1, 0.0), Vector3(0.48, 0.04, 0.32)], [Vector3(-0.16, 0.32, -0.2), Vector3(0.05, 0.64, 0.05)]])
+	_tube(self, PAINT, Vector3(-0.16, 0.62, -0.21), Vector3(-0.16, 0.62, -0.17), 0.16)
+	_tube(self, CREAM, Vector3(-0.16, 0.62, -0.18), Vector3(-0.16, 0.62, -0.16), 0.13)
+	_moving.position = Vector3(-0.16, 0.62, -0.15)
+	Grounds._boxes(_moving, Color("b03030"), [[Vector3(0, 0.04, 0), Vector3(0.018, 0.12, 0.01)]])
+	Grounds._boxes(self, WOOD, [[Vector3(0.16, 0.3, -0.24), Vector3(0.03, 0.6, 0.03)]])
+	Grounds._boxes(self, CREAM, [[Vector3(0.16, 0.48, -0.215), Vector3(0.28, 0.34, 0.015)]])
+	var bars: Array = []
+	for i in range(4):
+		var tall: float = 0.07 + i * 0.05
+		bars.append([Vector3(0.07 + i * 0.06, 0.34 + tall * 0.5, -0.2), Vector3(0.035, tall, 0.01)])
+	Grounds._boxes(self, PAINT, bars)
+
+
+## A crystal turning in a brass cage on a garden table.
+func _build_meter() -> void:
+	Grounds._boxes(self, WOOD, [[Vector3(0, 0.27, 0), Vector3(0.46, 0.04, 0.34)], [Vector3(-0.18, 0.13, 0.12), Vector3(0.04, 0.26, 0.04)], [Vector3(0.18, 0.13, 0.12), Vector3(0.04, 0.26, 0.04)],
+		[Vector3(-0.18, 0.13, -0.12), Vector3(0.04, 0.26, 0.04)], [Vector3(0.18, 0.13, -0.12), Vector3(0.04, 0.26, 0.04)]])
+	_light = Grounds.plain(Color.WHITE, true)
+	_moving.position = Vector3(-0.06, 0.5, 0)
+	for up: float in [1.0, -1.0]:
+		var half := CylinderMesh.new()
+		half.bottom_radius = 0.09
+		half.top_radius = 0.0
+		half.height = 0.16
+		half.radial_segments = 6
+		half.material = _light
+		var node := MeshInstance3D.new()
+		node.mesh = half
+		node.position.y = 0.08 * up
+		node.rotation.x = 0.0 if up > 0.0 else PI
+		_moving.add_child(node)
+	for i in range(3):
+		var angle: float = TAU * i / 3.0 + 0.5
+		_tube(self, WARN, Vector3(-0.06 + sin(angle) * 0.14, 0.29, cos(angle) * 0.14), Vector3(-0.06, 0.74, 0), 0.012)
+	Grounds._boxes(self, PAINT, [[Vector3(0.15, 0.36, 0), Vector3(0.12, 0.14, 0.18)]])
+	Grounds._boxes(self, CREAM, [[Vector3(0.15, 0.37, 0.093), Vector3(0.08, 0.07, 0.01)]])
+
+
+## A hoop big enough to walk through, with a ring of light going up and down.
+func _build_scanner() -> void:
+	for side: float in [-0.32, 0.32]:
+		_tube(self, STEEL, Vector3(side, 0, 0), Vector3(side, 0.76, 0), 0.045)
+		Grounds._boxes(self, PAINT, [[Vector3(side, 0.05, 0), Vector3(0.18, 0.1, 0.2)]])
+	Grounds._boxes(self, PAINT, [[Vector3(0, 0.79, 0), Vector3(0.78, 0.1, 0.16)]])
+	Grounds._boxes(self, CREAM, [[Vector3(-0.12, 0.79, 0.085), Vector3(0.3, 0.06, 0.01)]])
+	_tube(self, DARK, Vector3(0.24, 0.84, 0), Vector3(0.34, 1.02, 0), 0.012)
+	_light = Grounds.plain(Color("7dffb0"), true)
+	Grounds._balls(self, _light, [[Vector3(0.34, 1.03, 0), Vector3.ONE * 0.05]], 10)
+	var beam := BoxMesh.new()
+	beam.material = _light
+	_moving.add_child(Grounds.many(beam, [Transform3D(Basis.from_scale(Vector3(0.58, 0.014, 0.014)), Vector3.ZERO)] as Array[Transform3D]))

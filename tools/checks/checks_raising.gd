@@ -216,7 +216,7 @@ func check_the_lab_fills_up_in_time():
 					outings += 1
 			run.next_day()
 			run.answer_visitor(true)
-			for id: String in Machines.all():
+			for id: String in Genes.STATS.map(func(stat: String) -> String: return Machines.all(stat)[0]):
 				if Machines.buy(run, id) and run.machines.size() == 1:
 					first.append(outings)
 		last.append(run.day)

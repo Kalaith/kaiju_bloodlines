@@ -11,6 +11,9 @@ const WILD: String = "wild"
 const WATCH: String = "watch"
 ## How far the watch reaches out in front of the fence, in patches.
 const FRONT: float = 1.0
+## Where the lab's own machines stand in front of the fence, in patches from the
+## middle, clear of the watch.
+const LAB: Dictionary = {"scales": -2.05, "meter": -2.75, "scanner": 2.2}
 ## Which corner each ground is in: x left to right, z back to front.
 const CORNERS: Dictionary = {"power": Vector2(-1, -1), "guard": Vector2(1, -1), "reflex": Vector2(-1, 1), "endurance": Vector2(1, 1)}
 const EARTH: Dictionary = {"power": Color("4a3a30"), "guard": Color("3d4150"), "reflex": Color("7a4a2e"), "endurance": Color("2a3524")}
@@ -66,10 +69,13 @@ func arrange(patch: float, resting: int) -> void:
 ## Puts these machines on their grounds, where they are not there yet.
 func equip(owned: Array[String]) -> void:
 	for id: String in owned:
-		if _machines.has(id) or not Machines.one(id).has("ground"):
+		if _machines.has(id):
 			continue
 		var machine: Node3D = load("res://scripts/presentation/kaiju/ground_machine.gd").new(id)
-		machine.position = spots[Machines.one(id).ground].at
+		if Machines.one(id).has("ground"):
+			machine.position = spots[Machines.one(id).ground].at
+		else:
+			machine.position = Vector3(LAB[id] * _patch, 0, half.y + 0.42 * _patch)
 		machine.scale = Vector3.ONE * _patch
 		_built.add_child(machine)
 		_machines[id] = machine

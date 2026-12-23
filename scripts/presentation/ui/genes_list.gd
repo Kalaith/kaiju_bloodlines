@@ -1,18 +1,24 @@
 extends RefCounted
 ## A kaiju's genes, shown and hidden, with where each came from, and its
-## growth potential.
+## growth potential: as much of it as is known. The lab at the title knows all.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 
+const Knowledge = preload("res://scripts/rules/knowledge.gd")
+
 const SMALL: int = 20
 
 
-static func fill(into: VBoxContainer, genome: RefCounted) -> void:
+## `hides` says of a slot whether its hidden gene is unknown; `measured` whether
+## potential is known in numbers.
+static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Callable(), measured: bool = true) -> void:
 	for child in into.get_children():
 		into.remove_child(child)
 		child.queue_free()
 	into.add_child(Style.ui.label(Text.label("lab_genes"), 28, Style.palette.accent))
+	# With nothing known at all, once is enough to say so.
+	var blank: bool = hides.is_valid() and (Genes.SLOTS + ["element"]).all(hides)
 	for slot: String in Genes.SLOTS + ["element"]:
 		var pair: Array = genome.element if slot == "element" else genome.slots[slot]
 		var names: Array = pair.map(func(id: String) -> String:
@@ -29,8 +35,9 @@ static func fill(into: VBoxContainer, genome: RefCounted) -> void:
 		elif origin.ends_with("acquired"):
 			row.add_child(Style.ui.label(Text.label("lab_acquired"), SMALL, Style.palette.accent))
 		into.add_child(row)
-		if names[0] != names[1]:
-			var hidden: Label = Style.ui.label(Text.format("lab_hidden", {"part": names[1]}), 18, Style.palette.muted)
+		var unknown: bool = hides.is_valid() and hides.call(slot)
+		if (unknown and not blank) or (not unknown and names[0] != names[1]):
+			var hidden: Label = Style.ui.label(Text.label("genes_unknown") if unknown else Text.format("lab_hidden", {"part": names[1]}), 18, Style.palette.muted)
 			hidden.custom_minimum_size.x = 356
 			hidden.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			var indent := MarginContainer.new()
@@ -38,12 +45,20 @@ static func fill(into: VBoxContainer, genome: RefCounted) -> void:
 			indent.add_child(hidden)
 			hidden.custom_minimum_size.x = 250
 			into.add_child(indent)
+	if blank:
+		var note: Label = Style.ui.wrapped(Text.label("genes_all_unknown"), SMALL, Style.palette.muted)
+		note.custom_minimum_size.x = 356
+		into.add_child(note)
 	into.add_child(Style.ui.label(Text.label("lab_potential"), 28, Style.palette.accent))
 	for stat in Genes.STATS:
 		var row: HBoxContainer = Style.ui.hbox(8)
 		var title: Label = Style.ui.label(Genes.data().stats[stat], SMALL, Style.palette.muted)
 		title.custom_minimum_size.x = 110
 		row.add_child(title)
+		if not measured:
+			row.add_child(Style.ui.label(Text.label(Knowledge.word(genome.potential[stat])), SMALL))
+			into.add_child(row)
+			continue
 		var meter: ProgressBar = Style.ui.meter(genome.potential[stat], 100, 190, Style.palette.accent)
 		meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(meter)

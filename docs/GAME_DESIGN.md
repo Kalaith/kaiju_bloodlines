@@ -33,7 +33,7 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 - Parents and their children may not breed, and neither may siblings, who share both
   parents. Half-siblings and cousins may, at no price. They are giant monsters; they will be fine.
 - A new game tells the player little. More is learned by raising kaiju, or by buying
-  machines for the lab, but dangers are always shown. (Not built yet.)
+  machines for the lab, but dangers are always shown.
 - The player runs a funded lab. The people who rebuild the city pay for the
   rampages, because they need a reason to rebuild it.
 - The paddock stays homely. Lab machines may stand in it, but it never becomes
@@ -124,6 +124,21 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
   But each time it hardens, until that element no longer beats it at all. Children
   inherit part of that too.
 - Later rivals and raiders can be compounds.
+
+## What is known
+
+Rules in `knowledge.gd`.
+
+- Always shown: name, species, age, what it can do now, tiredness, wounds, why
+  something is not allowed, and every danger, such as the risk of dying on watch.
+- Learned by playing, for free: whether a kaiju loves or dislikes a training, once it
+  has tried it (and only then what a day of it adds); what a form's ability does, once
+  seen in a fight; a hidden gene, once a child shows it.
+- Bought, for every kaiju from then on: **scales** show growth potential and
+  room for training in numbers rather than a word, the **essence meter** the exact
+  blend, strength and hardening, and the **gene scanner** hidden genes.
+- What it takes to evolve is never for sale. The lab on the title screen shows
+  everything.
 
 ## Leaving the paddock
 

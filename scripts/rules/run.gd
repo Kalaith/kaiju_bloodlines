@@ -14,6 +14,7 @@ const Rampage = preload("res://scripts/rules/rampage.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
+const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
@@ -30,6 +31,8 @@ var essence: Dictionary = {}
 var funds: int = 0
 ## What it bought so far (see machines.gd).
 var machines: Array[String] = []
+## The forms seen in a fight, whose abilities are known since.
+var seen: Array[String] = []
 ## {genome (a snapshot), parents, days (until it hatches)}
 var eggs: Array[Dictionary] = []
 ## Who goes into the city today, and which of the day's districts to. They
@@ -361,6 +364,7 @@ func fight(ids: Array[int]) -> RefCounted:
 		return null
 	team = ids.duplicate()
 	var battle: RefCounted = Battle.between(mine, rivals(), rng.randi())
+	Knowledge.watch(self, mine + rivals())
 	for kaiju: RefCounted in mine:
 		kaiju.fatigue += int(Battle.data().fatigue)
 		kaiju.learn(float(Raid.data().insight.fight))
@@ -415,6 +419,9 @@ func next_day() -> void:
 		child.blood = bloodline
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()})
+		for one: Dictionary in Knowledge.read_child(self, child):
+			_tell("news_carried", {"name": one.parent.genome.name, "child": child.genome.name,
+				"gene": Genes.element(one.gene).name if one.slot == "element" else "%s: %s" % [Genes.slot_name(one.slot), Genes.part_name(one.slot, one.gene)]})
 	eggs = waiting
 	if visitor != null:
 		visitor_days -= 1
@@ -433,6 +440,9 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 		var peaked: bool = kaiju.has_peaked()
 		kaiju.train(job, beside.worth)
 		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before}, kaiju.id)
+		var taste: String = Knowledge.try_out(kaiju, job)
+		if taste != "":
+			_tell("news_" + taste, {"name": kaiju.genome.name, "stat": Genes.data().stats[job]})
 		if kaiju.has_peaked() and not peaked:
 			_tell("news_peaked", {"name": kaiju.genome.name})
 		if beside.partner != null:
@@ -538,6 +548,7 @@ func _raid(guards: Array[RefCounted]) -> void:
 	if not guards.is_empty():
 		var battle: RefCounted = Battle.between(guards, against, rng.randi())
 		raid_report.battle = battle
+		Knowledge.watch(self, guards + against)
 		raid_report.won = battle.won
 		# As they went in, to watch it again.
 		raid_report.guards = guards.map(func(kaiju: RefCounted) -> RefCounted: return kaiju.from_snapshot(kaiju.snapshot()))
@@ -591,7 +602,7 @@ func _plunder() -> void:
 # --- the save ---
 
 func snapshot() -> Dictionary:
-	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(), "funds": funds, "machines": machines.duplicate(),
+	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(), "funds": funds, "machines": machines.duplicate(), "seen": seen.duplicate(),
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": eggs.duplicate(true), "party": party.duplicate(), "district": district,
 		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng),
@@ -606,6 +617,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.next_id = int(data.next_id)
 	run.funds = int(data.funds)
 	run.machines.assign(data.machines)
+	run.seen.assign(data.seen)
 	for element: String in data.essence:
 		run.essence[element] = int(data.essence[element])
 	for one: Dictionary in data.roster:
@@ -670,6 +682,8 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append_array(Genome.problems(egg.get("genome")))
 	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
 		errors.append("save: the machines are damaged")
+	if not data.get("seen") is Array or not data.seen.all(func(one: Variant) -> bool: return Genes.data().forms.has(one)):
+		errors.append("save: the forms seen are damaged")
 	if not data.get("firsts") is Array or not data.firsts.all(func(one: Variant) -> bool: return one is String):
 		errors.append("save: the firsts are damaged")
 	if not data.get("gone") is Array or not data.gone.all(func(one: Variant) -> bool:

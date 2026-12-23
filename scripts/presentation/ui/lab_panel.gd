@@ -7,7 +7,7 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 
 const SMALL: int = 20
-const WIDE: float = 560.0
+const WIDE: float = 780.0
 
 var screen: Control
 ## The training ground it is about, or "" for everything.
