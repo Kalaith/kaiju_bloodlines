@@ -1,57 +1,61 @@
 extends RefCounted
-## The game being played: everything a save must carry, and nothing about the
-## screen. Rules code: no scene tree, no Time, no OS, no global randi(); the
-## randomness is this run's own generator, so the same seed and the same
-## choices give the same game. Replace the example fields (day, steps, roll)
-## with the game's own, and keep `snapshot`, `from_snapshot` and `problems`
-## in step with them.
+## The lab's state: the kaiju on the stage, the two chosen parents and the
+## random generator. Rules code: no scene tree and no global randomness.
 const Det = preload("res://addons/hatchery/core/det.gd")
-const DataRules = preload("res://addons/hatchery/core/data_rules.gd")
+const Genome = preload("res://scripts/rules/genome.gd")
+const Kaiju = preload("res://scripts/rules/kaiju.gd")
 
-const MAX_COUNT: int = 100000000
+const KEYS: Array[String] = ["current", "parent_a", "parent_b"]
 
-var day: int = 1
-var steps: int = 0
-var roll: int = 0
+var current: RefCounted
+var parent_a: RefCounted
+var parent_b: RefCounted
 var rng := RandomNumberGenerator.new()
 
 
 static func new_game(seed_value: int) -> RefCounted:
 	var run: RefCounted = load("res://scripts/rules/run.gd").new()
 	run.rng.seed = seed_value
+	run.parent_a = run.discover()
+	run.parent_b = run.discover()
+	run.current = run.parent_a
 	return run
 
 
-## One step of play: the example rule. A new day every ten steps.
-func step() -> void:
-	steps += 1
-	roll = rng.randi_range(1, 6)
-	if steps % 10 == 0:
-		day += 1
+## A new wild adult.
+func discover() -> RefCounted:
+	return Kaiju.make(Genome.wild(rng))
 
 
-## JSON-safe state. The save adds its own schema_version.
+## A newborn of the two chosen parents, which becomes the current kaiju.
+func breed() -> RefCounted:
+	var child: RefCounted = Genome.breed(parent_a.genome, parent_b.genome,
+		parent_a.raised_fully(), parent_b.raised_fully(), rng)
+	current = Kaiju.make(child, 0.0)
+	return current
+
+
 func snapshot() -> Dictionary:
-	return {"day": day, "steps": steps, "roll": roll, "rng": Det.save_state(rng)}
+	return {"current": current.snapshot(), "parent_a": parent_a.snapshot(),
+		"parent_b": parent_b.snapshot(), "rng": Det.save_state(rng)}
 
 
-## A run from a snapshot that `problems` accepted.
 static func from_snapshot(data: Dictionary) -> RefCounted:
 	var run: RefCounted = load("res://scripts/rules/run.gd").new()
-	run.day = int(data.day)
-	run.steps = int(data.steps)
-	run.roll = int(data.roll)
+	for key in KEYS:
+		run.set(key, Kaiju.from_snapshot(data[key]))
+	# A parent on the stage is one kaiju, not two copies that drift apart.
+	for key: String in ["parent_a", "parent_b"]:
+		if data[key] == data.current:
+			run.set(key, run.current)
 	Det.load_state(run.rng, data.rng)
 	return run
 
 
-## Every shape problem in a snapshot; empty when it can be loaded.
 static func problems(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	var rules := DataRules.new(errors, "save")
-	rules.integer_between(data, "day", 1, MAX_COUNT)
-	rules.integer_between(data, "steps", 0, MAX_COUNT)
-	rules.integer_between(data, "roll", 0, 6)
+	for key in KEYS:
+		errors.append_array(Kaiju.problems(data.get(key)))
 	if not data.get("rng") is Dictionary or not Det.load_state(RandomNumberGenerator.new(), data.rng):
-		rules.fail("rng must be a saved generator state")
+		errors.append("save: rng must be a saved generator state")
 	return errors

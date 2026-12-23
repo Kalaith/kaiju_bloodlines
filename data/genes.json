@@ -1,0 +1,36 @@
+{
+	"schema_version": 1,
+	"frames": {
+		"tyrant": {"name": "Tyrant", "pitch": 62, "torso": 1.15, "chest": 0.50, "hips": 0.52, "neck": 0.42, "head": 1.0, "arm": 0.85, "arm_girth": 0.17, "leg": 1.15, "leg_girth": 0.34, "tail": 2.3, "tail_girth": 0.36, "plant": 0.0},
+		"brute": {"name": "Brute", "pitch": 48, "torso": 1.15, "chest": 0.68, "hips": 0.42, "neck": 0.22, "head": 0.95, "arm": 1.75, "arm_girth": 0.29, "leg": 0.80, "leg_girth": 0.28, "tail": 0.9, "tail_girth": 0.20, "plant": 1.0},
+		"crawler": {"name": "Crawler", "pitch": 8, "torso": 1.55, "chest": 0.54, "hips": 0.50, "neck": 0.50, "head": 1.05, "arm": 0.95, "arm_girth": 0.24, "leg": 0.90, "leg_girth": 0.27, "tail": 1.9, "tail_girth": 0.30, "plant": 1.0},
+		"stalker": {"name": "Stalker", "pitch": 24, "torso": 1.15, "chest": 0.42, "hips": 0.42, "neck": 0.85, "head": 0.88, "arm": 0.80, "arm_girth": 0.13, "leg": 1.45, "leg_girth": 0.26, "tail": 2.5, "tail_girth": 0.24, "plant": 0.0}
+	},
+	"slots": {
+		"head": {"name": "Head", "parts": {"saurian": "Saurian jaws", "beak": "Raptor beak", "maw": "Great maw", "mandible": "Mandibles", "hammer": "Hammer skull"}},
+		"horns": {"name": "Horns", "parts": {"none": "None", "brow": "Brow horns", "ram": "Ram curls", "nose": "Nose horn", "crown": "Crown", "antlers": "Antlers"}},
+		"arms": {"name": "Arms", "parts": {"claws": "Claws", "fists": "Crusher fists", "scythes": "Scythes", "pincers": "Pincers"}},
+		"back": {"name": "Back", "parts": {"plates": "Dorsal plates", "spikes": "Spike rows", "shell": "Shell", "wings": "Wings", "crystals": "Crystals", "sail": "Sail"}},
+		"tail": {"name": "Tail", "parts": {"whip": "Whip", "club": "Club", "thagomizer": "Spiked", "blade": "Blade"}},
+		"pattern": {"name": "Hide", "parts": {"stripes": "Striped", "spots": "Spotted", "scales": "Plated", "bands": "Banded"}}
+	},
+	"elements": {
+		"fire": {"name": "Fire", "hide": ["8c2f22", "5a2228", "b5532a"], "belly": "e3a765", "mark": "2b1618", "glow": "ff7a1f", "horn": "e8d3b0"},
+		"water": {"name": "Water", "hide": ["23607a", "2f8c8c", "2c4486"], "belly": "c3dcc4", "mark": "10283f", "glow": "4fe3ff", "horn": "dbe8e2"},
+		"electric": {"name": "Electric", "hide": ["b98a22", "3d3a63", "7a7f35"], "belly": "efe2a6", "mark": "231f30", "glow": "ffe94a", "horn": "f1ead2"},
+		"nature": {"name": "Nature", "hide": ["4d7a34", "6b6a35", "2f6148"], "belly": "d8cf93", "mark": "21331f", "glow": "a8ff4f", "horn": "cbb489"},
+		"ice": {"name": "Ice", "hide": ["8fb4cc", "6d84b8", "c2cfd8"], "belly": "eef5f7", "mark": "3d5a80", "glow": "9fe8ff", "horn": "e6f4ff"},
+		"void": {"name": "Void", "hide": ["3f2d5c", "2b2a3d", "5c2a55"], "belly": "9c86b0", "mark": "130f1f", "glow": "d15cff", "horn": "b9a9c9"}
+	},
+	"stats": {"power": "Power", "guard": "Guard", "reflex": "Reflex", "endurance": "Endurance"},
+	"forms": {"power": "Rampage", "guard": "Bulwark", "reflex": "Tempest", "endurance": "Titan"},
+	"breeding": {
+		"hidden_gene_chance": 0.3,
+		"mutation_chance": 0.06,
+		"shape_mutation": 0.07,
+		"potential_start": [35, 60],
+		"potential_better_parent": 0.75,
+		"potential_gain": [2, 9],
+		"raised_bonus": 6
+	}
+}

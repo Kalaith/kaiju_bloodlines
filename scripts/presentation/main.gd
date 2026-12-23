@@ -13,6 +13,7 @@ const SignalsClient = preload("res://addons/hatchery/telemetry/signals_client.gd
 const SignalsConfig = preload("res://addons/hatchery/telemetry/signals_config.gd")
 const Text = preload("res://scripts/core/text.gd")
 const SaveGame = preload("res://scripts/core/save_game.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const GameSettings = preload("res://scripts/presentation/game_settings.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
@@ -61,6 +62,7 @@ func _ready() -> void:
 static func validate_data() -> Array[String]:
 	var errors: Array[String] = []
 	errors.append_array(Text.problems())
+	errors.append_array(Genes.problems())
 	return errors
 
 

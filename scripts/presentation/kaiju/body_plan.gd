@@ -1,0 +1,342 @@
+extends RefCounted
+## Turns a kaiju (genes, age, upbringing) into a body: bones, and the round
+## muscles the skin is sculpted over. It faces +Z, stands on y = 0, and is
+## described for x >= 0 only; the other side is its mirror. Measurements are
+## those of an adult about 3 units tall; `scale` is how big it stands.
+const Genes = preload("res://scripts/rules/genes.gd")
+
+const TAIL_BONES: int = 5
+
+## {name, parent (index), at}
+var bones: Array[Dictionary] = []
+var bone_index: Dictionary = {}
+## Bone -> the same bone on the other side.
+var mirror: PackedInt32Array = []
+## {a, b, ra, rb, wide, blend, bone, belly, shell}
+var muscles: Array[Dictionary] = []
+## Head to tail tip along the spine: {at, bone, radius}
+var spine: Array[Dictionary] = []
+
+var genome: RefCounted
+var form: String = ""
+var growth: float = 1.0
+var raised: Dictionary = {}
+var scale: float = 1.0
+## Final measurements after age and upbringing.
+var m: Dictionary = {}
+var head_at := Vector3.ZERO
+var head_forward := Vector3.BACK
+var head_size: float = 1.0
+var hand_at := Vector3.ZERO
+var hand_forward := Vector3.DOWN
+var elbow_at := Vector3.ZERO
+var shoulder_at := Vector3.ZERO
+var knee_at := Vector3.ZERO
+var foot_at := Vector3.ZERO
+var eye_scale: float = 1.0
+## How grown the horns, plates and claws are, before upbringing.
+var ornament: float = 1.0
+
+
+static func of(kaiju: RefCounted) -> RefCounted:
+	var it: RefCounted = load("res://scripts/presentation/kaiju/body_plan.gd").new()
+	it.genome = kaiju.genome
+	it.growth = clampf(kaiju.growth, 0.0, 1.0)
+	it.form = kaiju.form()
+	for stat in Genes.STATS:
+		# Training shows as the body matures.
+		it.raised[stat] = clampf(kaiju.raised[stat], 0.0, 1.0) * lerpf(0.35, 1.0, it.growth)
+	it._measure()
+	it._build()
+	return it
+
+
+func planted() -> bool:
+	return m.plant > 0.5
+
+
+func _measure() -> void:
+	m = genome.shape.duplicate()
+	var g: float = growth
+	var power: float = raised.power
+	var guard: float = raised.guard
+	var reflex: float = raised.reflex
+	var endurance: float = raised.endurance
+	# Babies: big head and eyes, stubby limbs.
+	m.head *= lerpf(1.75, 1.0, g)
+	eye_scale = lerpf(1.4, 1.0, g)
+	ornament = lerpf(0.28, 1.0, g)
+	m.neck *= lerpf(0.55, 1.0, g)
+	m.tail *= lerpf(0.55, 1.0, g)
+	m.arm *= lerpf(0.72, 1.0, g)
+	m.leg *= lerpf(0.66, 1.0, g)
+	m.torso *= lerpf(0.78, 1.0, g)
+	# Upbringing.
+	m.arm_girth *= 1.0 + 0.55 * power - 0.12 * reflex + 0.1 * guard
+	m.chest *= 1.0 + 0.24 * power + 0.12 * guard - 0.08 * reflex + 0.1 * endurance
+	m.arm *= 1.0 + 0.12 * power
+	m.head *= 1.0 + 0.08 * power - 0.08 * endurance
+	m.leg *= 1.0 + 0.2 * reflex - 0.08 * guard
+	m.leg_girth *= 1.0 - 0.1 * reflex + 0.2 * endurance + 0.12 * guard
+	m.tail *= 1.0 + 0.22 * reflex
+	m.tail_girth *= 1.0 + 0.3 * endurance
+	m.hips *= 1.0 + 0.28 * endurance - 0.12 * reflex + 0.1 * guard
+	m.torso *= 1.0 + 0.1 * endurance
+	m.neck *= 1.0 + 0.12 * reflex
+	m.pitch *= 1.0 - 0.15 * reflex + 0.08 * power
+	var size: float = lerpf(0.3, 1.0, pow(g, 1.15)) * (1.0 + 0.12 * endurance)
+	scale = size * (1.18 if form != "" else 1.0) * (1.12 if form == "endurance" else 1.0)
+
+
+func bone(bone_name: String) -> int:
+	return bone_index[bone_name]
+
+
+func _add_bone(bone_name: String, parent: String, at: Vector3) -> void:
+	bone_index[bone_name] = bones.size()
+	bones.append({"name": bone_name, "parent": bone_index.get(parent, -1), "at": at})
+	mirror.append(bones.size() - 1)
+
+
+## A bone on the +X side (L) and its mirror (R). A parent on a side is given
+## without its suffix.
+func _add_pair(bone_name: String, parent: String, at: Vector3, paired_parent: bool) -> void:
+	var left: int = bones.size()
+	_add_bone(bone_name + "L", parent + ("L" if paired_parent else ""), at)
+	_add_bone(bone_name + "R", parent + ("R" if paired_parent else ""), at * Vector3(-1, 1, 1))
+	mirror[left] = left + 1
+	mirror[left + 1] = left
+
+
+func _muscle(a: Vector3, b: Vector3, ra: float, rb: float, on: String, blend: float = 0.12, wide: float = 1.0, belly: Vector3 = Vector3.ZERO, shell: float = 0.0) -> void:
+	muscles.append({"a": a, "b": b, "ra": ra, "rb": rb, "bone": bone(on), "blend": blend,
+		"wide": wide, "belly": belly, "shell": shell})
+
+
+func _build() -> void:
+	var pitch: float = deg_to_rad(clampf(m.pitch, 2.0, 80.0))
+	var pelvis := Vector3(0, m.leg * 0.97 + m.hips * 0.15, 0)
+	var along := Vector3(0, sin(pitch), cos(pitch))
+	var hump: Vector3 = Vector3(0, cos(pitch), -sin(pitch)) * 0.1 * m.torso
+	var middle: Vector3 = pelvis + along * m.torso * 0.5 + hump
+	var chest: Vector3 = pelvis + along * m.torso + hump * 0.4
+	var neck_pitch: float = lerpf(deg_to_rad(38), deg_to_rad(66), clampf(m.pitch / 60.0, 0.0, 1.0))
+	var neck_way := Vector3(0, sin(neck_pitch), cos(neck_pitch))
+	head_size = m.head * 0.95
+	head_at = chest + neck_way * (m.chest * 0.55 + m.neck + head_size * 0.1)
+	head_forward = Vector3(0, -0.16, 1).normalized()
+
+	_add_bone("pelvis", "", pelvis)
+	_add_bone("spine", "pelvis", middle)
+	_add_bone("chest", "spine", chest)
+	_add_bone("neck", "chest", chest + neck_way * m.chest * 0.4)
+	_add_bone("head", "neck", head_at)
+	_add_bone("jaw", "head", head_at + Vector3(0, -0.09, 0.02) * head_size)
+	_build_tail(pelvis, pitch)
+	_build_arms(chest)
+	_build_legs(pelvis, pitch)
+	_add_pair("wing", "chest", chest + Vector3(m.chest * 0.45, m.chest * 0.5, -m.chest * 0.45), false)
+
+	var front := Vector3(0, -cos(pitch), sin(pitch))
+	_muscle(pelvis, middle, m.hips * 0.82, lerpf(m.hips, m.chest, 0.5) * 0.92, "pelvis", 0.2, 1.12, front)
+	_muscle(middle, chest, lerpf(m.hips, m.chest, 0.5) * 0.92, m.chest * 0.86, "spine", 0.2, 1.16, front)
+	_muscle(chest, chest + neck_way * m.chest * 0.15, m.chest * 0.84, m.chest * 0.72, "chest", 0.2, 1.2, front)
+	# Pectorals and shoulder blades.
+	_muscle(chest + front * m.chest * 0.42 + Vector3(m.chest * 0.3, 0, 0),
+		chest + front * m.chest * 0.3 + Vector3(m.chest * 0.62, 0.02, 0), m.chest * 0.42, m.chest * 0.36, "chest", 0.1, 1.0, front)
+	var throat := Vector3(0, -neck_way.z, neck_way.y)
+	_muscle(chest + neck_way * m.chest * 0.4, head_at - head_forward * 0.08 * head_size,
+		m.chest * 0.56, 0.23 * head_size, "neck", 0.18, 1.0, throat)
+	if genome.part("back") == "shell":
+		var back: Vector3 = -front
+		var bulge: float = lerpf(0.6, 1.0, ornament) * (1.0 + 0.22 * raised.guard)
+		_muscle(pelvis + back * m.hips * 0.36 + along * 0.05, chest + back * m.chest * 0.36,
+			m.hips * 0.85 * bulge, m.chest * 0.88 * bulge, "spine", 0.03, 1.28, Vector3.ZERO, 1.0)
+	_build_head()
+
+	spine.append({"at": head_at, "bone": bone("head")})
+	spine.append({"at": chest + neck_way * m.chest * 0.4, "bone": bone("neck")})
+	spine.append({"at": chest, "bone": bone("chest")})
+	spine.append({"at": middle, "bone": bone("spine")})
+	spine.append({"at": pelvis, "bone": bone("pelvis")})
+	for i in range(1, TAIL_BONES + 1):
+		spine.append({"at": _tail[i], "bone": bone("tail%d" % mini(i, TAIL_BONES - 1))})
+
+
+var _tail: Array[Vector3] = []
+
+
+func _build_tail(pelvis: Vector3, pitch: float) -> void:
+	var length: float = m.tail / TAIL_BONES
+	var way := Vector3(0, -sin(pitch) * 0.75 - 0.12, -cos(pitch) - 0.25).normalized()
+	_tail = [pelvis + Vector3(0, -0.02, -m.hips * 0.3)]
+	for i in range(TAIL_BONES):
+		var next: Vector3 = _tail[i] + way * length
+		var radius: float = _tail_radius(i + 1)
+		if next.y < radius + 0.03:
+			next.y = radius + 0.03
+		_tail.append(next)
+		way = way.lerp(Vector3(0, 0.28 if i > 1 else -0.12, -1), 0.45).normalized()
+	for i in range(TAIL_BONES):
+		_add_bone("tail%d" % i, "pelvis" if i == 0 else "tail%d" % (i - 1), _tail[i])
+	for i in range(TAIL_BONES):
+		_muscle(_tail[i], _tail[i + 1], _tail_radius(i), _tail_radius(i + 1), "tail%d" % i, 0.1, 1.0, Vector3.DOWN)
+	if genome.part("tail") == "club":
+		var tip: Vector3 = _tail[TAIL_BONES]
+		var size: float = 0.27 * lerpf(0.6, 1.0, growth) * (1.0 + 0.4 * raised.power)
+		tip.y = maxf(tip.y, size * 0.95)
+		_muscle(tip, tip + Vector3(0, 0, -0.12), size, size * 0.85, "tail%d" % (TAIL_BONES - 1), 0.06, 1.25, Vector3.ZERO, 1.0)
+
+
+func _tail_radius(i: int) -> float:
+	return lerpf(m.tail_girth * 1.05, 0.045, pow(float(i) / TAIL_BONES, 0.8))
+
+
+func _build_arms(chest: Vector3) -> void:
+	var girth: float = m.arm_girth
+	shoulder_at = chest + Vector3(m.chest * 1.02, m.chest * 0.12, 0.03)
+	var upper: float = m.arm * 0.48
+	var lower: float = m.arm * 0.52
+	if planted():
+		hand_at = Vector3(shoulder_at.x * 1.12, girth * 0.75, shoulder_at.z + 0.12)
+		var reach: float = shoulder_at.distance_to(hand_at)
+		var stretch: float = maxf(1.0, reach * 1.04 / (upper + lower))
+		upper *= stretch
+		lower *= stretch
+		elbow_at = _bend(shoulder_at, hand_at, upper, lower, Vector3(0.55, 0, -1))
+		hand_forward = Vector3(0.1, -0.25, 1).normalized()
+	else:
+		elbow_at = shoulder_at + Vector3(0.38, -0.82, 0.12).normalized() * upper
+		hand_at = elbow_at + Vector3(-0.12, -0.18, 1).normalized() * lower
+		hand_forward = Vector3(-0.12, -0.45, 1).normalized()
+	_add_pair("arm", "chest", shoulder_at, false)
+	_add_pair("fore", "arm", elbow_at, true)
+	_add_pair("hand", "fore", hand_at, true)
+	_muscle(chest + Vector3(m.chest * 0.5, m.chest * 0.1, 0), shoulder_at, m.chest * 0.5, girth * 1.35, "chest", 0.14)
+	_muscle(shoulder_at, elbow_at, girth * 1.32, girth * 0.95, "armL", 0.07)
+	_muscle(elbow_at, elbow_at.lerp(hand_at, 0.4), girth * 0.92, girth * 1.12, "foreL", 0.06)
+	_muscle(elbow_at.lerp(hand_at, 0.4), hand_at, girth * 1.12, girth * 0.74, "foreL", 0.06)
+	var palm: float = girth * (1.4 if genome.part("arms") == "fists" else 0.9)
+	_muscle(hand_at, hand_at + hand_forward * palm * 0.7, palm * 0.95, palm * 0.8, "handL", 0.05, 1.0)
+
+
+func _build_legs(pelvis: Vector3, pitch: float) -> void:
+	var girth: float = m.leg_girth
+	var hip: Vector3 = pelvis + Vector3(m.hips * 0.72, -m.hips * 0.12, 0)
+	var forward: float = 0.0 if planted() else m.torso * cos(pitch) * 0.32
+	foot_at = Vector3(hip.x + girth * 0.35, 0.13, forward)
+	var length: float = hip.distance_to(foot_at)
+	knee_at = _bend(hip, foot_at, length * 0.54, length * 0.54, Vector3(0.3, 0, 1))
+	_add_pair("thigh", "pelvis", hip, false)
+	_add_pair("shin", "thigh", knee_at, true)
+	_add_pair("foot", "shin", foot_at, true)
+	_muscle(hip, knee_at, girth * 1.2, girth * 0.74, "thighL", 0.12)
+	_muscle(knee_at, foot_at + Vector3(0, 0.04, 0), girth * 0.72, girth * 0.52, "shinL", 0.07)
+	var sole: float = girth * 0.5
+	_muscle(foot_at + Vector3(0, sole * 0.6 - 0.13, -sole * 0.4), foot_at + Vector3(0, sole * 0.5 - 0.13, sole * 1.3), sole * 0.95, sole * 0.75, "footL", 0.06, 1.15)
+	for i in range(3):
+		var side: float = (i - 1) * 0.55
+		var toe: Vector3 = foot_at + Vector3(side * sole * 1.3, sole * 0.42 - 0.13, sole * 1.2)
+		_muscle(toe, toe + Vector3(side * 0.5, -0.02, 1).normalized() * sole * 1.0, sole * 0.46, sole * 0.38, "footL", 0.03)
+
+
+## The middle joint of a two-part limb, pushed toward `way`.
+static func _bend(from: Vector3, to: Vector3, upper: float, lower: float, way: Vector3) -> Vector3:
+	var line: Vector3 = to - from
+	var length: float = minf(line.length(), upper + lower - 0.001)
+	var direction: Vector3 = line.normalized()
+	var along: float = (upper * upper - lower * lower + length * length) / (2.0 * length)
+	var out: float = sqrt(maxf(upper * upper - along * along, 0.0))
+	var side: Vector3 = (way - direction * way.dot(direction)).normalized()
+	return from + direction * along + side * out
+
+
+## A point in head space: x out, y up, z forward, in head sizes.
+func head_point(x: float, y: float, z: float) -> Vector3:
+	var up: Vector3 = Vector3(0, head_forward.z, -head_forward.y)
+	return head_at + (Vector3(x, 0, 0) + up * y + head_forward * z) * head_size
+
+
+func _build_head() -> void:
+	var h: float = head_size
+	_muscle(head_point(0, 0.02, -0.05), head_point(0, 0.03, 0.1), 0.27 * h, 0.25 * h, "head", 0.08, 1.05)
+	match genome.part("head"):
+		"saurian":
+			_muscle(head_point(0, 0.01, 0.12), head_point(0, -0.03, 0.56), 0.2 * h, 0.115 * h, "head", 0.06, 1.15)
+			_muscle(head_point(0.07, 0.04, 0.54), head_point(0.07, 0.03, 0.58), 0.05 * h, 0.05 * h, "head", 0.03)
+			_jaw(0.0, 0.52, 0.12, 0.085, 1.15)
+		"beak":
+			_muscle(head_point(0, 0.02, 0.1), head_point(0, 0.0, 0.3), 0.2 * h, 0.13 * h, "head", 0.05, 0.95)
+			_jaw(0.0, 0.28, 0.1, 0.07, 0.95)
+		"maw":
+			_muscle(head_point(0, 0.03, 0.1), head_point(0, 0.02, 0.36), 0.24 * h, 0.19 * h, "head", 0.06, 1.4)
+			_jaw(-0.05, 0.46, 0.17, 0.15, 1.5)
+		"mandible":
+			_muscle(head_point(0, 0.0, 0.1), head_point(0, -0.04, 0.3), 0.23 * h, 0.15 * h, "head", 0.05, 1.1)
+			_jaw(0.03, 0.2, 0.09, 0.06, 0.9)
+		"hammer":
+			_muscle(head_point(0, 0.05, 0.12), head_point(0.5, 0.09, 0.1), 0.17 * h, 0.115 * h, "head", 0.07)
+			_muscle(head_point(0, 0.0, 0.1), head_point(0, -0.01, 0.36), 0.2 * h, 0.13 * h, "head", 0.06, 1.2)
+			_jaw(0.0, 0.34, 0.11, 0.08, 1.2)
+	if genome.part("head") != "hammer":
+		_muscle(head_point(0.1, 0.2, 0.06), head_point(0.17, 0.15, 0.24), 0.07 * h, 0.055 * h, "head", 0.05)
+
+
+## The lower jaw, hanging open a little.
+func _jaw(drop: float, length: float, ra: float, rb: float, wide: float) -> void:
+	_muscle(head_point(0, -0.17 + drop, 0.04), head_point(0, -0.31 + drop, length), ra * head_size, rb * head_size, "jaw", 0.025, wide, Vector3.DOWN)
+
+
+## Distance from the skin; negative inside.
+func distance(p: Vector3) -> float:
+	var at := Vector3(absf(p.x), p.y, p.z)
+	var d: float = 1000.0
+	for muscle in muscles:
+		var q := Vector3(at.x / muscle.wide, at.y, at.z)
+		var a := Vector3(muscle.a.x / muscle.wide, muscle.a.y, muscle.a.z)
+		var ab: Vector3 = Vector3(muscle.b.x / muscle.wide, muscle.b.y, muscle.b.z) - a
+		var t: float = clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.000001), 0.0, 1.0)
+		var near: float = (q - a - ab * t).length() - lerpf(muscle.ra, muscle.rb, t)
+		var k: float = muscle.blend
+		var h: float = maxf(k - absf(d - near), 0.0) / k
+		d = minf(d, near) - h * h * k * 0.25
+	return d
+
+
+## Where the skin is, going from `inside` toward `way`.
+func skin(inside: Vector3, way: Vector3) -> Vector3:
+	var out: Vector3 = way.normalized()
+	var t: float = 0.0
+	for i in range(28):
+		var d: float = distance(inside + out * t)
+		if d > -0.004:
+			break
+		t += maxf(-d * 0.85, 0.006)
+	return inside + out * t
+
+
+func skin_normal(p: Vector3) -> Vector3:
+	var e: float = 0.02
+	return Vector3(
+		distance(p + Vector3(e, 0, 0)) - distance(p - Vector3(e, 0, 0)),
+		distance(p + Vector3(0, e, 0)) - distance(p - Vector3(0, e, 0)),
+		distance(p + Vector3(0, 0, e)) - distance(p - Vector3(0, 0, e))).normalized()
+
+
+## A place on the spine, 0 at the head and 1 at the tail tip:
+## {at (inside), up (out of the back), along (toward the tail), bone}
+func dorsal(t: float) -> Dictionary:
+	var lengths: Array[float] = [0.0]
+	for i in range(1, spine.size()):
+		lengths.append(lengths[i - 1] + spine[i - 1].at.distance_to(spine[i].at))
+	var want: float = clampf(t, 0.0, 1.0) * lengths[-1]
+	var i: int = 1
+	while i < spine.size() - 1 and lengths[i] < want:
+		i += 1
+	var part: float = (want - lengths[i - 1]) / maxf(lengths[i] - lengths[i - 1], 0.0001)
+	var before: Vector3 = spine[maxi(i - 2, 0)].at
+	var after: Vector3 = spine[mini(i + 1, spine.size() - 1)].at
+	var here: Vector3 = (spine[i].at - spine[i - 1].at).normalized()
+	var way: Vector3 = here.lerp((after - before).normalized(), 0.5).normalized()
+	return {"at": spine[i - 1].at.lerp(spine[i].at, part), "along": way,
+		"up": Vector3(0, -way.z, way.y), "bone": spine[i - 1].bone if part < 0.5 or i >= spine.size() - 1 else spine[i].bone}

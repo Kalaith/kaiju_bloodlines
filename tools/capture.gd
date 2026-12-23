@@ -1,31 +1,58 @@
 extends "res://addons/hatchery/testing/capture_runner.gd"
-## Screens tour, played with real input (gamepad here): the title, a new game
-## after one step, the settings page over it, and back to the title with a
-## save to continue. Saving is off for the run (main turns it off under a
-## script), so the player's save is never touched.
+## The lab tour, played by clicking its buttons: the title, one kaiju, eight
+## wild ones, a family, a newborn raised to an evolved adult, and a roar.
+## Saving is off under a script, so the player's save is never touched.
 ## Run: .\tools\Capture.ps1
+const Run = preload("res://scripts/rules/run.gd")
+
+var play: Control
 
 
 func tour() -> void:
 	var main: Node = await open_scene("res://scenes/main.tscn")
 	await shot("title")
-	# No save yet, so focus starts on New game: A presses it.
-	await press_pad(JOY_BUTTON_A, 1, 4)
-	await press_action("interact", 1, 4)
-	await shot("play")
-	await press_pad(JOY_BUTTON_START, 1, 6)
-	await shot("settings")
-	await press_pad(JOY_BUTTON_START, 1, 4)
-	# B pauses rather than leaving; the menu's third button saves and leaves.
-	await press_pad(JOY_BUTTON_B, 1, 6)
-	if not main.pause.is_open():
-		push_error("B did not open the pause menu")
+	main._play(Run.new_game(42))
+	await frames(2)
+	play = main.screens.current
+	await sculpted("lab")
+	await tap_control(play.buttons.crowd)
+	await sculpted("crowd")
+	# A click on a kaiju in the crowd brings that one forward.
+	var wanted: RefCounted = play.crowd[2]
+	await click(play.stage.label_point(2) - Vector2(0, 120), 1, 4)
+	if play.mode != "one" or main.run.current != wanted:
+		push_error("Clicking a kaiju did not open it")
 		failed = true
-	await shot("pause")
-	await press_pad(JOY_BUTTON_DPAD_DOWN, 1, 2)
-	await press_pad(JOY_BUTTON_DPAD_DOWN, 1, 2)
-	await press_pad(JOY_BUTTON_A, 1, 6)
-	if main.run != null:
-		push_error("Save and quit did not leave the play screen")
+	await sculpted("picked")
+	play.stage.views[0].attack()
+	await seconds(0.5)
+	await shot("attack")
+	await tap_control(play.buttons.breed)
+	await sculpted("family")
+	play.show_one(main.run.current)
+	await sculpted("newborn")
+	await tap_control(play.buttons.futures)
+	await sculpted("futures")
+	play.show_one(main.run.current)
+	await sculpted("", 0.0)
+	play._sliders.growth.value = 100
+	play._sliders.power.value = 90
+	await seconds(0.6)
+	await sculpted("raised")
+	await tap_control(play._evolve)
+	await sculpted("", 0.0)
+	await seconds(0.9)
+	await shot("evolved_roar")
+
+
+func sculpted(label: String, rest: float = 0.4) -> void:
+	var waited: int = 0
+	while play.stage.is_sculpting() and waited < 1500:
+		await frames(1)
+		waited += 1
+	await seconds(rest)
+	if play.stage.is_sculpting():
+		push_error("Still sculpting: " + label)
 		failed = true
-	await shot("title_after_play")
+	if label != "":
+		await shot(label)

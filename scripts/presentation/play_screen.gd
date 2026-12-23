@@ -1,13 +1,41 @@
 extends Control
-## The placeholder play screen: it shows the run and takes a step on
-## Interact or the button, saving after each one. Replace it with the game.
-## Back (Esc, B) is handled by main: it opens the toolkit's pause menu.
+## The kaiju lab: one kaiju on the square with its genes on the left and its
+## upbringing on the right, eight wild ones to choose from, or two parents
+## with their newborn. Back (Esc, B) is handled by main.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+const LabStage = preload("res://scripts/presentation/kaiju/lab_stage.gd")
+const KaijuView = preload("res://scripts/presentation/kaiju/kaiju_view.gd")
+const Focus = preload("res://addons/hatchery/ui/focus.gd")
+
+const CROWD: int = 8
+const SMALL: int = 20
 
 var main: Node
-var _status: Label
+var stage: LabStage
+## "one", "crowd", "futures" or "family"
+var mode: String = "one"
+var crowd: Array = []
+## The current kaiju as four adults, each raised in one stat.
+var futures: Array = []
+var buttons: Dictionary = {}
+var _genes: VBoxContainer
+var _raise: VBoxContainer
+var _left: PanelContainer
+var _right: PanelContainer
+var _names: Array[Label] = []
 var _notice: Label
+var _pair: Label
+var _title: Label
+var _subtitle: Label
+var _calling: Label
+var _evolve: CheckButton
+var _sliders: Dictionary = {}
+var _dragging: bool = false
+var _moved: float = 0.0
+## Seconds until a dragged slider's quick body is sculpted finely.
+var _settle: float = 0.0
 
 
 func _init(owner_main: Node) -> void:
@@ -17,37 +45,328 @@ func _init(owner_main: Node) -> void:
 
 
 func _ready() -> void:
-	var column: VBoxContainer = Style.ui.vbox(24)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage = LabStage.new()
+	add_child(stage)
+	_build_heading()
+	_build_genes()
+	_build_raise()
+	_build_bar()
+	show_one(main.run.current)
+
+
+func _build_heading() -> void:
+	var column: VBoxContainer = Style.ui.vbox(0)
+	column.position = Vector2(40, 26)
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(column)
-	_status = Style.ui.heading("")
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_status)
-	var step: Button = Style.ui.button(Text.label("play_step"), _step, true)
-	step.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(step)
-	var hint: Label = Style.ui.utility(Text.label("play_hint"))
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(hint)
-	_notice = Style.ui.label("", -1, Style.palette.bad)
-	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(_notice)
-	_refresh()
+	_title = Style.ui.heading("", 56)
+	_subtitle = Style.ui.label("", 24, Style.palette.text)
+	for line: Label in [_title, _subtitle]:
+		line.add_theme_constant_override("outline_size", 10)
+		line.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08, 0.8))
+		column.add_child(line)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact"):
-		get_viewport().set_input_as_handled()
-		_step()
+func _build_genes() -> void:
+	_left = Style.ui.panel(0.84, 22)
+	_left.position = Vector2(40, 150)
+	_left.custom_minimum_size.x = 400
+	add_child(_left)
+	_genes = Style.ui.vbox(5)
+	_left.add_child(_genes)
 
 
-func _step() -> void:
-	main.run.step()
+func _build_raise() -> void:
+	_right = Style.ui.panel(0.84, 22)
+	_right.custom_minimum_size.x = 380
+	_right.position = Vector2(1920 - 40 - 380, 150)
+	add_child(_right)
+	_raise = Style.ui.vbox(4)
+	_right.add_child(_raise)
+	_raise.add_child(Style.ui.label(Text.label("lab_raise"), 28, Style.palette.accent))
+	_add_slider("growth", Text.label("lab_growth"))
+	for stat in Genes.STATS:
+		_add_slider(stat, Text.format("lab_train", {"stat": Genes.data().stats[stat]}))
+	_evolve = Style.ui.toggle(Text.label("lab_evolve"), _on_evolve)
+	_raise.add_child(_evolve)
+	_calling = Style.ui.wrapped("", SMALL, Style.palette.muted)
+	_calling.custom_minimum_size = Vector2(330, 84)
+	_raise.add_child(_calling)
+	var acts: HBoxContainer = Style.ui.hbox(8)
+	_raise.add_child(acts)
+	for act: Array in [["roar", func() -> void: stage.views[0].roar()], ["attack", func() -> void: stage.views[0].attack()],
+			["walk", func() -> void: stage.views[0].walking = not stage.views[0].walking]]:
+		var button: Button = Style.ui.button(Text.label("lab_" + act[0]), act[1], false, SMALL)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		acts.add_child(button)
+		buttons[act[0]] = button
+
+
+func _add_slider(key: String, label: String) -> void:
+	_raise.add_child(Style.ui.label(label, SMALL))
+	var slider: HSlider = Style.ui.slider(_on_slider.bind(key), 330)
+	slider.custom_minimum_size.y = 34
+	_raise.add_child(slider)
+	_sliders[key] = slider
+
+
+func _build_bar() -> void:
+	var bar: PanelContainer = Style.ui.panel(0.88, 14)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_left = 40
+	bar.offset_right = -40
+	bar.offset_top = -116
+	bar.offset_bottom = -26
+	add_child(bar)
+	var row: HBoxContainer = Style.ui.hbox(12)
+	bar.add_child(row)
+	_add_button(row, "new", _new_kaiju)
+	_add_button(row, "crowd", _new_crowd)
+	_add_button(row, "futures", show_futures)
+	row.add_child(Style.ui.spacer())
+	_pair = Style.ui.label("", SMALL, Style.palette.muted)
+	_pair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(_pair)
+	_add_button(row, "parent_a", func() -> void: _choose_parent("parent_a"))
+	_add_button(row, "parent_b", func() -> void: _choose_parent("parent_b"))
+	_add_button(row, "family", show_family)
+	_add_button(row, "breed", _breed, true)
+	_notice = Style.ui.label("", SMALL, Style.palette.bad)
+	_notice.position = Vector2(48, 928)
+	add_child(_notice)
+
+
+func _add_button(row: HBoxContainer, key: String, action: Callable, primary: bool = false) -> void:
+	var button: Button = Style.ui.button(Text.label("lab_" + key), action, primary, 22)
+	row.add_child(button)
+	buttons[key] = button
+
+
+func _save() -> void:
 	_notice.text = "" if main.save() else Text.format("play_save_failed", {"reason": main.save_error()})
+
+
+# --- views ---
+
+func show_one(kaiju: RefCounted) -> void:
+	mode = "one"
+	main.run.current = kaiju
+	stage.shift = 0.0
+	stage.present([kaiju])
 	_refresh()
 
+
+func _new_kaiju() -> void:
+	show_one(main.run.discover())
+	_save()
+
+
+func _new_crowd() -> void:
+	crowd.clear()
+	for i in range(CROWD):
+		crowd.append(main.run.discover())
+	mode = "crowd"
+	stage.present(crowd, 4, KaijuView.QUICK)
+	_refresh()
+	_save()
+
+
+func show_futures() -> void:
+	futures.clear()
+	for stat in Genes.STATS:
+		var one: RefCounted = main.run.current.from_snapshot(main.run.current.snapshot())
+		one.growth = 1.0
+		for other in Genes.STATS:
+			one.raised[other] = 1.0 if other == stat else 0.0
+		one.evolved = true
+		futures.append(one)
+	mode = "futures"
+	stage.present(futures, 4, 0.05)
+	_refresh()
+
+
+func show_family() -> void:
+	mode = "family"
+	var run: RefCounted = main.run
+	stage.present([run.parent_a, run.current, run.parent_b] if _has_child() else [run.parent_a, run.parent_b], 3, 0.05)
+	_refresh()
+
+
+func _has_child() -> bool:
+	return main.run.current != main.run.parent_a and main.run.current != main.run.parent_b
+
+
+func _breed() -> void:
+	main.run.breed()
+	show_family()
+	_save()
+
+
+func _choose_parent(key: String) -> void:
+	main.run.set(key, main.run.current)
+	_refresh()
+	_save()
+
+
+func _shown() -> Array:
+	match mode:
+		"crowd":
+			return crowd
+		"futures":
+			return futures
+		"family":
+			var run: RefCounted = main.run
+			return [run.parent_a, run.current, run.parent_b] if _has_child() else [run.parent_a, run.parent_b]
+	return [main.run.current]
+
+
+# --- panels ---
 
 func _refresh() -> void:
 	var run: RefCounted = main.run
-	_status.text = Text.format("play_status", {"day": run.day, "steps": run.steps, "roll": run.roll})
+	var kaiju: RefCounted = run.current
+	var alone: bool = mode == "one"
+	_left.visible = alone
+	_right.visible = alone
+	_title.text = kaiju.title() if alone else Text.label("lab_%s_title" % mode)
+	_subtitle.text = Text.format("lab_subtitle", {"generation": kaiju.genome.generation,
+		"element": Genes.element(kaiju.genome.element[0]).name, "frame": kaiju.genome.frame_name()}) if alone else Text.label("lab_%s_hint" % mode)
+	_pair.text = Text.format("lab_pair", {"a": run.parent_a.genome.name, "b": run.parent_b.genome.name})
+	buttons.parent_a.disabled = not alone or run.current == run.parent_a or run.current == run.parent_b
+	buttons.parent_b.disabled = buttons.parent_a.disabled
+	buttons.breed.disabled = run.parent_a == run.parent_b
+	for label in _names:
+		label.queue_free()
+	_names.clear()
+	if alone:
+		_fill_genes(kaiju)
+		_fill_raise(kaiju)
+	else:
+		for one: RefCounted in _shown():
+			var label: Label = Style.ui.label(one.title(), 24)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.size = Vector2(300, 34)
+			label.add_theme_constant_override("outline_size", 10)
+			label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08, 0.9))
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(label)
+			_names.append(label)
+
+
+func _fill_genes(kaiju: RefCounted) -> void:
+	for child in _genes.get_children():
+		_genes.remove_child(child)
+		child.queue_free()
+	var genome: RefCounted = kaiju.genome
+	_genes.add_child(Style.ui.label(Text.label("lab_genes"), 28, Style.palette.accent))
+	for slot: String in Genes.SLOTS + ["element"]:
+		var pair: Array = genome.element if slot == "element" else genome.slots[slot]
+		var names: Array = pair.map(func(id: String) -> String:
+			return Genes.element(id).name if slot == "element" else Genes.part_name(slot, id))
+		var row: HBoxContainer = Style.ui.hbox(8)
+		var title: Label = Style.ui.label(Text.label("lab_element") if slot == "element" else Genes.slot_name(slot), SMALL, Style.palette.muted)
+		title.custom_minimum_size.x = 92
+		row.add_child(title)
+		row.add_child(Style.ui.label(names[0], 22))
+		row.add_child(Style.ui.spacer())
+		var origin: String = genome.origins.get(slot, "")
+		if origin == "mutation" or origin.ends_with("hidden"):
+			row.add_child(Style.ui.label(Text.label("lab_mutation" if origin == "mutation" else "lab_throwback"), SMALL, Style.palette.good))
+		_genes.add_child(row)
+		if names[0] != names[1]:
+			var hidden: Label = Style.ui.label(Text.format("lab_hidden", {"part": names[1]}), 18, Style.palette.muted)
+			hidden.custom_minimum_size.x = 356
+			hidden.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var indent := MarginContainer.new()
+			indent.add_theme_constant_override("margin_left", 100)
+			indent.add_child(hidden)
+			hidden.custom_minimum_size.x = 250
+			_genes.add_child(indent)
+	_genes.add_child(Style.ui.label(Text.label("lab_potential"), 28, Style.palette.accent))
+	for stat in Genes.STATS:
+		var row: HBoxContainer = Style.ui.hbox(8)
+		var title: Label = Style.ui.label(Genes.data().stats[stat], SMALL, Style.palette.muted)
+		title.custom_minimum_size.x = 110
+		row.add_child(title)
+		var meter: ProgressBar = Style.ui.meter(genome.potential[stat], 100, 190, Style.palette.accent)
+		meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(meter)
+		row.add_child(Style.ui.label(str(genome.potential[stat]), SMALL))
+		_genes.add_child(row)
+	_left.reset_size()
+
+
+func _fill_raise(kaiju: RefCounted) -> void:
+	_sliders.growth.set_value_no_signal(kaiju.growth * 100.0)
+	for stat in Genes.STATS:
+		_sliders[stat].set_value_no_signal(kaiju.raised[stat] * 100.0)
+	_refresh_calling(kaiju)
+
+
+func _refresh_calling(kaiju: RefCounted) -> void:
+	_title.text = kaiju.title()
+	_evolve.disabled = not kaiju.can_evolve()
+	_evolve.set_pressed_no_signal(kaiju.form() != "")
+	if kaiju.growth < 1.0:
+		_calling.text = Text.label("lab_calling_young")
+	elif kaiju.calling() == "":
+		_calling.text = Text.label("lab_calling_none")
+	else:
+		_calling.text = Text.format("lab_calling", {"form": Genes.data().forms[kaiju.calling()], "stat": Genes.data().stats[kaiju.calling()]})
+
+
+func _on_slider(value: float, key: String) -> void:
+	var kaiju: RefCounted = main.run.current
+	if key == "growth":
+		kaiju.growth = value
+	else:
+		kaiju.raised[key] = value
+	if not kaiju.can_evolve():
+		kaiju.evolved = false
+	_refresh_calling(kaiju)
+	stage.views[0].show_kaiju(kaiju, KaijuView.QUICK)
+	_settle = 0.35
+
+
+func _on_evolve(on: bool) -> void:
+	var kaiju: RefCounted = main.run.current
+	kaiju.evolved = on
+	_refresh_calling(kaiju)
+	stage.views[0].show_kaiju(kaiju)
+	if on:
+		stage.views[0].sculpted.connect(stage.views[0].roar, CONNECT_ONE_SHOT)
+	_save()
+
+
+func _process(delta: float) -> void:
+	if _settle > 0.0:
+		_settle -= delta
+		if _settle <= 0.0 and mode == "one":
+			stage.views[0].show_kaiju(main.run.current)
+			_save()
+	for i in range(mini(_names.size(), stage.views.size())):
+		_names[i].position = stage.label_point(i) - Vector2(150, 0)
+
+
+## Drag turns the stage, the wheel zooms, and a click on one of several
+## kaiju brings it forward.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			stage.scroll(1.0)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			stage.scroll(-1.0)
+		elif event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_dragging = true
+				_moved = 0.0
+			elif _dragging:
+				_dragging = false
+				if _moved < 12.0 and mode != "one":
+					var index: int = stage.pick(event.position)
+					if index >= 0:
+						show_one(_shown()[index])
+						_save()
+	elif event is InputEventMouseMotion and _dragging:
+		_moved += event.relative.length()
+		stage.drag(event.relative)
