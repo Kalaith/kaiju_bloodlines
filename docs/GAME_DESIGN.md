@@ -30,7 +30,8 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 - When a child evolves, its parents' potential rises, so one that has peaked
   can grow again.
 - Offspring should be born weak, with higher growth potential than their parents.
-- Breeding close relatives has no price. They are giant monsters; they will be fine.
+- Parents and their children may not breed, and neither may siblings (siblings: not
+  built yet). Cousins may, at no price. They are giant monsters; they will be fine.
 - The player runs a funded lab. The people who rebuild the city pay for the
   rampages, because they need a reason to rebuild it.
 - The paddock stays homely. Lab machines may stand in it, but it never becomes

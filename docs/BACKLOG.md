@@ -57,7 +57,11 @@ helps with raising.
 ### F3. More to buy, later
 - Second tiers that each do something different, such as room for a third kaiju
   or better teaching. Then a softer bed, a warmer nest, paddock places and
-  defences for the watch. Nothing has a last level, so tiers live in `data/`.
+  defences for the watch.
+- **Seeing more.** A gene scanner for the nest and the young: first it shows a
+  sleeping power, then hidden genes, then who carries a species gene (L2). Until
+  bought, those are surprises.
+- Nothing has a last level, so tiers live in `data/`.
 
 ## Powers and elemental evolutions
 
@@ -113,8 +117,11 @@ compounds, without writing each one.
   Its own elemental evolution brings it to full.
 - By the present odds, a Drake and a pure Poison kaiju give a child that shows
   breath about 1 time in 3 and carries it hidden about as often, and shows
-  poison breath about 1 time in 6. Two breathing parents: about 2 in 3.
-- The genes page shows the power and where it came from. The first of each
+  poison breath about 1 time in 6, which is what we want. Two breathing parents: about 2 in 3.
+- **A sleeping power is a surprise.** Until the child is grown, neither its body
+  nor its genes page gives it away; the page says "not known yet". A lab
+  upgrade can change that (F3). Once grown, the page shows the power and where it
+  came from. The first of each
   power in each element is a First.
 - Changes the save, so raise `VERSION`.
 - *Done when* a check breeds many pairs and finds those odds, and a grandchild
@@ -122,7 +129,7 @@ compounds, without writing each one.
 
 ### P4. Powers show, on the body and in the fight
 - On the body: a glowing throat and vents for breath, in its element's colours,
-  smaller on a child that only inherited it. You should be able to spot a
+  smaller on one that only inherited it, and not there at all before it is grown. You should be able to spot a
   breather in the paddock.
 - In the fight: it rears back, the mouth opens (the roar already does this), and
   a cone of flame or gas crosses to the enemies. All heads of a Hydra breathe.
@@ -277,6 +284,20 @@ The base for B3, legends and the book, so it comes before them.
 - *Also touches:* code that looks up a parent in the paddock only, such as its
   potential rising when a child evolves; eggs still need a place there.
 
+### H4. Who may breed
+- Parent and child may not, as now. **Siblings may not either**, which is new.
+  Cousins and anyone further apart may, at no price. A small change to
+  `breeding_block` that needs nothing else here, so it can be done any time.
+- Siblings share *both* parents. Half-siblings may breed: with ten places and few
+  wild kaiju, barring them too would leave many paddocks stuck.
+- Wild kaiju have no known parents; that must not make them all siblings.
+- **A new game would get stuck:** all children of the first two are siblings, and
+  their parents are barred, so the second generation has nobody until a wild one
+  joins. So when no two in the paddock are far enough apart, the next rampage is
+  sure to bring a wild one home. A full paddock or sending it away is the
+  player's own choice.
+- The breeding page says why a pair is barred: "They are siblings."
+
 ## Legends and new species
 
 Called *legends*, since "breakthrough" already means entering a realm.
@@ -317,7 +338,9 @@ Called *legends*, since "breakthrough" already means entering a realm.
 - By the present rules a legend and an ordinary kaiju give a carrier 7 times in
   10. Two carriers, or a legend and a carrier, give the new species 1 time in 4
   and 1 in 3. So a species takes at least two more generations and some planning,
-  and siblings can do it: close relatives are no worse a match than others.
+  and as
+  siblings may not breed (H4), the two carriers must be half-siblings, cousins or
+  further apart: the legend needs children with more than one partner.
 - One born to it has its own body from birth, a fifth frame beside Tyrant, Brute,
   Crawler and Stalker, and keeps one feature through every form. It has part of
   the legend's ability, and evolves like any other.
@@ -395,8 +418,3 @@ in the game; the world around them lets them down.
   has not seen, and a line about it. Shows what is possible without explaining.
 - **Kaiju with character.** Playing, sulking, sleeping against a parent. Makes
   losing a guard hurt.
-
-## To decide
-
-- Should a sleeping power be visible before the child grows up, or a surprise?
-- Is 1 in 6 for poison breath right, with an egg every few days and ten places?
