@@ -4,15 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** more legends, G5, G6, G7, then the rest.
-
-## More legends
-
-Three legends and their species are built (see Legends in the design). A new one is
-a row in `data/legends.json` and a body in `legend_parts.gd`.
-
-- A **Chimera**, with all seven elements among its ancestors.
-- One that can only come from the last of a dying house.
+**Suggested order:** G5, G6, G7, then the rest.
 
 ## Graphics pass
 
@@ -39,9 +31,6 @@ in the game; the world around them lets them down.
 - Labels cover kaiju and each other ("City gate" and "Power" in
   `rampage_report.png`). Move them out of the way, and use a small icon for idle.
 - The title screen has no kaiju on it. Show one from the player's own paddock.
-- Portraits in the bloodline book: each body must be sculpted again, which is slow in
-  a browser, so make them one by one and keep them as pictures.
-- A dark outline in the book of each legend not yet found, above its verse.
 - Icons for elements, stats and powers in place of lists of words.
 - While watching a fight, the bottom bar is empty. Show each kaiju's power
   filling up there.

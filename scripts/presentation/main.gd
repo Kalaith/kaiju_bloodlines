@@ -27,6 +27,7 @@ const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const GameSettings = preload("res://scripts/presentation/game_settings.gd")
+const Portraits = preload("res://scripts/presentation/kaiju/portraits.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const TitleScreen = preload("res://scripts/presentation/ui/title_screen.gd")
 const PlayScreen = preload("res://scripts/presentation/play_screen.gd")
@@ -44,6 +45,8 @@ var settings: GameSettings
 var settings_host: SettingsHost
 var screens: ScreenSwitcher
 var pause: PauseMenu
+## Pictures of kaiju for any screen.
+var portraits: Portraits
 var analytics: SignalsClient
 ## The game being played, or null on the title.
 var run: RefCounted = null
@@ -65,6 +68,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	settings_host = SettingsHost.new(self)
 	screens = ScreenSwitcher.new(self)
+	portraits = Portraits.new()
+	add_child(portraits)
 	pause = PauseMenu.new()
 	pause.ui = Style.ui
 	pause.text = settings.text

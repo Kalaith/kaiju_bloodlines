@@ -88,6 +88,11 @@ static func suits(id: String, shown: String) -> bool:
 	return asked == "" or asked == shown or (shown != "" and asked in makeup(shown))
 
 
+## One that asks for a compound and a power, which nothing in the game lists.
+static func is_hidden(id: String) -> bool:
+	return form(id).has("element") and form(id).has("organs")
+
+
 ## Taken whenever it is open: it asks for an element or for organs as well.
 static func is_rare(id: String) -> bool:
 	return form(id).has("element") or form(id).has("organs")

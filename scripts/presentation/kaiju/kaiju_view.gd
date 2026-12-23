@@ -34,6 +34,8 @@ static var _made: Dictionary = {}
 static var _frame: int = -1
 static var _spent: int = 0
 
+## Whether its body is kept for the next time.
+var keeps: bool = true
 var _move: String = "swipe"
 var _blows: int = 0
 var _held: float = 0.0
@@ -75,11 +77,7 @@ func _start() -> void:
 	var kaiju: RefCounted = _waiting.kaiju
 	var cell: float = _waiting.cell
 	_waiting = {}
-	# Only what shows: strength and hardening change daily.
-	var born: Dictionary = kaiju.genome.snapshot()
-	for hidden: String in ["potential", "attuned", "resist"]:
-		born.erase(hidden)
-	_key = str([born, kaiju.growth, kaiju.raised, kaiju.forms, kaiju.element(), kaiju.manifest(), kaiju.realm, kaiju.grown, kaiju.woken, kaiju.legend, cell])
+	_key = key_of(kaiju, cell)
 	if _made.has(_key):
 		_result = _made[_key]
 		return
@@ -88,6 +86,24 @@ func _start() -> void:
 		_task = WorkerThreadPool.add_task(_run.bind(job))
 	else:
 		_job = job
+
+
+## Everything a body depends on. Only what shows: strength and hardening change
+## daily.
+static func key_of(kaiju: RefCounted, cell: float) -> String:
+	var born: Dictionary = kaiju.genome.snapshot()
+	for hidden: String in ["potential", "attuned", "resist"]:
+		born.erase(hidden)
+	return str([born, kaiju.growth, kaiju.raised, kaiju.forms, kaiju.element(), kaiju.manifest(), kaiju.realm, kaiju.grown, kaiju.woken, kaiju.legend, cell])
+
+
+## The room its body takes up, as it was sculpted.
+func room() -> AABB:
+	var whole := AABB()
+	for node: Node in _skeleton.get_children():
+		if node is MeshInstance3D:
+			whole = node.mesh.get_aabb() if whole.size == Vector3.ZERO else whole.merge(node.mesh.get_aabb())
+	return AABB(whole.position * plan.scale, whole.size * plan.scale)
 
 
 func _run(job: SculptJob) -> void:
@@ -177,7 +193,8 @@ func _embody(result: Dictionary) -> void:
 		var hard := ShaderMaterial.new()
 		hard.shader = HARD
 		result = {"plan": plan, "top": top, "skin_mesh": _mesh(result.skin, _skin_material()), "hard_mesh": _mesh(result.hard, hard)}
-	_keep(result)
+	if keeps:
+		_keep(result)
 	_add_mesh(result.skin_mesh)
 	_add_mesh(result.hard_mesh)
 

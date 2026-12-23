@@ -1,4 +1,5 @@
 extends RefCounted
+const Genes = preload("res://scripts/rules/genes.gd")
 ## What only a legend and its species have on them: `much` is 1 for the legend
 ## and less for one born of its line. `on` is the HardParts building the body.
 
@@ -12,6 +13,43 @@ static func grow(on: RefCounted) -> void:
 			_king(on, much)
 		"worldroot":
 			_worldroot(on, much)
+		"chimera":
+			_chimera(on, much)
+		"heir":
+			_heir(on, much)
+
+
+## A mane in all seven colours, and scales of each down its back.
+static func _chimera(on: RefCounted, much: float) -> void:
+	var plan: RefCounted = on.plan
+	var elements: Array = Genes.data().elements.keys()
+	for i in range(21):
+		var place: Dictionary = plan.dorsal(0.06 + 0.036 * i)
+		var colour := Color(Color(Genes.element(elements[i % 7]).glow), 0.35)
+		var root := Color(Color(Genes.element(elements[i % 7]).mark), 0.05)
+		for side: float in ([0.35, 0.95, 1.5] if i < 6 else [0.45, 1.0]):
+			var way: Vector3 = (place.up + Vector3(side, 0, 0) + place.along * 0.8).normalized()
+			var tall: float = (0.52 if i < 6 else 0.26) * much * (1.0 - 0.12 * side)
+			on.mesh.horn(plan.skin(place.at, way), way, tall, tall * 0.2, Vector3(0, -0.35, 0), root, colour, place.bone, true, 5)
+
+
+## A torn mantle from its shoulders, ash that still glows, and a lamp it carries.
+static func _heir(on: RefCounted, much: float) -> void:
+	var plan: RefCounted = on.plan
+	var chest: int = plan.bone("chest")
+	var ash := Color(0.2, 0.19, 0.21, 0.0)
+	var edge := Color(1.0, 0.5, 0.18, 0.8)
+	var strip: Array = [[-0.13, -0.05], [-0.15, 0.6], [-0.05, 0.86], [-0.08, 1.05], [0.05, 0.92], [0.12, 1.12], [0.15, 0.55], [0.13, -0.05]]
+	for i in range(5):
+		var place: Dictionary = plan.dorsal(0.2 + 0.012 * i)
+		var way: Vector3 = (place.up + Vector3(0.12 + 0.34 * i, 0.1, 0)).normalized()
+		var down := Vector3(0.1 + 0.09 * i, -1.0, -0.42 + 0.09 * i).normalized()
+		on.mesh.plate(plan.skin(place.at, way) + way * 0.05, Vector3(way.z + 0.6, 0, 0.35 - 0.2 * i).normalized(), down, strip, (1.75 - 0.12 * i) * much, 0.025, ash, edge, chest, true)
+	var hand: Vector3 = plan.hand_at + Vector3(0, -0.42, 0.08) * much
+	on.mesh.tube(PackedVector3Array([plan.hand_at, hand]), PackedFloat32Array([0.02 * much, 0.02 * much]), ash, ash, plan.bone("handL"), false, 5)
+	on.mesh.ball(hand, Vector3(0.14, 0.18, 0.14) * much, Color(1.0, 0.72, 0.3, 1.0), plan.bone("handL"), false)
+	for ring: float in [-0.17, 0.17]:
+		on.mesh.ball(hand + Vector3(0, ring, 0) * much, Vector3(0.13, 0.035, 0.13) * much, ash, plan.bone("handL"), false)
 
 
 ## A crest and a long train of burning plumes.

@@ -577,7 +577,7 @@ func _perhaps_evolve(kaiju: RefCounted) -> void:
 	if not rare.is_empty():
 		open = rare
 	# Nor one that asks for an element and a power to one that asks for less.
-	var hidden: Array[String] = open.filter(func(id: String) -> bool: return Genes.form(id).has("element") and Genes.form(id).has("organs"))
+	var hidden: Array[String] = open.filter(Genes.is_hidden)
 	if not hidden.is_empty():
 		open = hidden
 	evolve(kaiju, open[rng.randi_range(0, open.size() - 1)])

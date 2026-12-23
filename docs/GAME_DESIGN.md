@@ -168,8 +168,12 @@ the bar or a kaiju's card. It is worked out from the run each time and never sav
   either it is extinct, and the book says since when and who was last.
 - **Mutations** are named after whoever had them first and followed gene by gene through
   the family. Hidden carriers are listed only where the player already knows.
+- **Legends:** a dark outline and a verse for each, its picture and ability once found.
 - **Firsts:** forms, compounds, powers and the farthest realm, with a blank for each not
-  found yet.
+  found yet. The four compound forms are not even counted until one is found.
+- **Portraits** (`portraits.gd`) are sculpted one at a time while the page is open and
+  kept as pictures until the game closes. They are never saved. The smallest cards of
+  the tree have none.
 - **Titles** are earned by a life record ("of Six Raids"). Only the grandest shows.
 
 ## Essence
@@ -375,13 +379,16 @@ Rules in `legends.gd`, everything else in `data/legends.json`.
 | Harbour King | an unbroken line of 3 of Water, itself included | 10 rampages in the Harbour | grew limbs by itself | strikes every enemy in its fight |
 | Old Worldroot | both parents retired, generation 4 or later | 20 days beside others, never rampaged | 60 days old, no fight or raid lost | heals all allies, wherever they fight |
 
+| Chimera | all seven elements among it and its ancestors | rampages in 5 different districts | 2 parts it grew by itself | strong against every element, weak against none |
+| Last Heir | nobody else alive or in an egg has the blood of one of its founders, whose house once had 4 | 10 days on watch | 40 days old, 2 raids won | hits 15% harder and takes less while no ally stands |
+
 - A compound counts as both its elements. A parent in the meadow counts as retired.
 - Any line can reach a legend again. The first is a First worth 10%, where others
   are worth a few.
 - A legend beats its like without the legend about 7 to 9 times in 10 alone, and 5
   to 7 in 10 among three. Measured in `checks_legends.gd`.
 - **Hints:** nothing says what a legend asks. When two of the three are met the card
-  has a vague line, and the book has a line of verse for each.
+  has a vague line, and the book has a dark outline and a line of verse for each.
 
 **Species.** A legend's children may carry its species gene, which shows only when a
 child has it twice.
@@ -390,7 +397,7 @@ child has it twice.
   species 1 time in 4, a legend and a carrier 1 in 3, two of the species always. As
   siblings may not breed, the legend needs children with more than one partner.
 - One of a species has its own body from birth, keeps one feature through every form
-  (wings, extra arms or antlers) and has a small part of the legend's ability. It
+  (wings, extra arms, horns or antlers) and has a small part of the legend's ability. It
   evolves like any other. The first of each is a First worth 5%.
 - A carrier shows nothing. Only the species scanner, the tier after the deep scanner,
   tells, and says "something unknown" until the species has been born once.

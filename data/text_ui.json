@@ -96,6 +96,7 @@
 		"news_legend": "The {legend} has returned: {name} took its shape.",
 		"fight_rises": "rises again!",
 		"book_legends": "Legends",
+		"book_legend_does": "It {text}",
 		"book_species": "Founded the {species}.",
 		"genes_carries": "carries {species}",
 		"genes_unknown_species": "something unknown",

@@ -12,7 +12,7 @@ func tour() -> void:
 	play = main.screens.current
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var elements: Dictionary = {"phoenix": "fire", "king": "water", "worldroot": "nature"}
+	var elements: Dictionary = {"phoenix": "fire", "king": "water", "worldroot": "nature", "chimera": "poison", "heir": "void"}
 	var legends: Array = []
 	var born: Array = []
 	for id: String in elements:
@@ -20,7 +20,7 @@ func tour() -> void:
 		plain.genome.element = [elements[id], elements[id]]
 		plain.genome.attuned = 60.0
 		plain.blend = {elements[id]: 1.0}
-		var legend: RefCounted = plain.imagined({"phoenix": "overlord", "king": "hydra", "worldroot": "fortress"}[id])
+		var legend: RefCounted = plain.imagined({"phoenix": "overlord", "king": "hydra", "worldroot": "fortress", "chimera": "behemoth", "heir": "asura"}[id])
 		legend.realm = 1
 		Legends.become(legend, id)
 		legends.append(legend)
@@ -35,6 +35,6 @@ func tour() -> void:
 func _show(picture: String, crowd: Array) -> void:
 	play.crowd = crowd
 	play.mode = "crowd"
-	play.stage.present(play.crowd, 4, 0.05)
+	play.stage.present(play.crowd, 5, 0.05)
 	play._refresh()
 	await sculpted(picture, 0.8)

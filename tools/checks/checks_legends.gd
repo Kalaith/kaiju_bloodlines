@@ -46,6 +46,26 @@ func _made_for(id: String) -> Array:
 			it.forms.assign(["strider", "wyvern"])
 			it.life = {"rampage:harbour": 10}
 			it.grown.append({"slot": "limbs", "part": "arms", "stage": 2, "realm": 0})
+		"chimera":
+			var last: RefCounted = null
+			for element: String in Genes.data().elements:
+				var above: Array[int] = [1]
+				if last != null:
+					above = [last.id, 1]
+				last = _one(run, element, "asura", above)
+			it = last
+			it.life = {"rampage:a": 1, "rampage:b": 1, "rampage:c": 1, "rampage:d": 1, "rampage:e": 1}
+			for slot: String in ["back", "horns"]:
+				it.grown.append({"slot": slot, "part": {"back": "shell", "horns": "nose"}[slot], "stage": 2, "realm": 0})
+		"heir":
+			var founder: RefCounted = _one(run, "fire")
+			var a: RefCounted = _one(run, "ice", "asura", [founder.id, 1])
+			var b: RefCounted = _one(run, "ice", "asura", [founder.id, 1])
+			it = _one(run, "ice", "overlord", [a.id, 2])
+			it.life = {"day:watch": 10, "raids": 2, "raids_won": 2}
+			it.age = 40
+			for one: RefCounted in [founder, a, b]:
+				Leaving.fall(run, one)
 		"worldroot":
 			var a: RefCounted = _one(run, "nature")
 			var b: RefCounted = _one(run, "ice")
@@ -212,4 +232,21 @@ func check_who_can_see_a_species():
 	_check("the third is for sale then", "scanner3" in Machines.offered(run))
 	run.machines.append("scanner3")
 	_check("the third does", Knowledge.hidden_gene(run, it, "species"))
+	return verdict()
+
+
+func check_the_last_of_a_house():
+	var made: Array = _made_for("heir")
+	var run: RefCounted = made[0]
+	var it: RefCounted = made[1]
+	var meets := func() -> bool: return Legends._is_last(run, it, 4)
+	_check("it is the last", meets.call())
+	run.eggs.append({"genome": it.genome.snapshot(), "parents": [it.id, 1], "days": 2})
+	_check("not with an egg of its blood", not meets.call())
+	run.eggs.clear()
+	var other: RefCounted = _one(run, "ice", "asura", [it.parents[0], 1])
+	_check("nor with a sibling", not meets.call())
+	Leaving.fall(run, other)
+	_check("again once that is gone", meets.call())
+	_check("no small house counts", not Legends._is_last(run, it, 9))
 	return verdict()

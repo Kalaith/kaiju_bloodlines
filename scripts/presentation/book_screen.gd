@@ -9,7 +9,7 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Book = preload("res://scripts/rules/book.gd")
 
-const TABS: Array[String] = ["family", "houses", "mutations", "firsts"]
+const TABS: Array[String] = ["family", "houses", "mutations", "legends", "firsts"]
 const SMALL: int = 20
 const TOP: float = 112.0
 ## Generations above the one in the middle, nearest first: [width, height, step].
@@ -74,6 +74,8 @@ func open(which: String) -> void:
 			_fill_houses()
 		"mutations":
 			_fill_mutations()
+		"legends":
+			_fill_legends()
 		"firsts":
 			_fill_firsts()
 
@@ -102,7 +104,7 @@ func _card(id: int, size: Vector2, wordy: bool = true) -> Button:
 	var text: String = one.name
 	if wordy:
 		text += "\n" + one.kaiju.species()
-	var card: Button = Style.ui.button(text, go_to.bind(id), false, 19 if wordy else 15)
+	var card: Button = Style.ui.button(text, go_to.bind(id), false, (19 if size.x > 230.0 else 16) if wordy else 15)
 	card.clip_text = true
 	card.custom_minimum_size = size
 	var colour := Color(Genes.element(one.kaiju.element()).glow)
@@ -112,11 +114,22 @@ func _card(id: int, size: Vector2, wordy: bool = true) -> Button:
 		box.set_border_width_all(2)
 		box.border_width_left = 8
 		box.set_content_margin_all(4)
-		box.content_margin_left = 12
+		box.content_margin_left = 12.0 if size.y < 64.0 else size.y + 6.0
 		card.add_theme_stylebox_override(state, box)
 	if not book.is_living(id):
 		card.add_theme_color_override("font_color", Style.palette.muted)
 	card.size = size
+	if size.y >= 64.0:
+		var face := TextureRect.new()
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.position = Vector2(10, 3)
+		face.size = Vector2.ONE * (size.y - 6.0)
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not book.is_living(id):
+			face.modulate = Color(1, 1, 1, 0.5)
+		card.add_child(face)
+		main.portraits.ask(one.kaiju, face)
 	card.tooltip_text = "%s, %s. %s" % [one.name, one.kaiju.species(), _fate(one)]
 	buttons["go_%d" % id] = card
 	return card
@@ -275,13 +288,47 @@ func _fill_mutations() -> void:
 			row.add_child(Style.ui.label(Text.format("news_more", {"count": have.size() - 5}), 22, Style.palette.muted))
 
 
+## Every legend, as a dark outline until the first of it.
+func _fill_legends() -> void:
+	var found: Dictionary = book.discoveries()
+	var row: HBoxContainer = Style.ui.hbox(14)
+	row.position = Vector2(40, TOP)
+	_page.add_child(row)
+	for id: String in Legends.data().legends:
+		var known: bool = id in found.legends
+		var panel: PanelContainer = Style.ui.panel(0.92, 14)
+		panel.custom_minimum_size = Vector2(356, 760)
+		row.add_child(panel)
+		var box: VBoxContainer = Style.ui.vbox(8)
+		panel.add_child(box)
+		# Something for a dark outline to stand out from.
+		var ground := ColorRect.new()
+		ground.color = Color(0.36, 0.34, 0.5)
+		ground.custom_minimum_size = Vector2(328, 400)
+		box.add_child(ground)
+		var picture := TextureRect.new()
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		picture.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.09)
+		ground.add_child(picture)
+		main.portraits.ask(Legends.picture(id), picture, false)
+		box.add_child(Style.ui.label(Legends.one(id).name if known else Text.label("book_unknown"), 28, Style.palette.accent if known else Style.palette.muted))
+		_words(box, Legends.one(id).verse, Style.palette.text, 328)
+		if known:
+			_words(box, Text.format("book_legend_does", {"text": Legends.one(id).text}), Style.palette.good, 328)
+		if id in found.species:
+			_words(box, Text.format("book_species", {"species": Legends.one(id).species}), Style.palette.good, 328)
+
+
 func _fill_firsts() -> void:
 	var found: Dictionary = book.discoveries()
 	var row: HBoxContainer = Style.ui.hbox(16)
 	row.position = Vector2(40, TOP)
 	_page.add_child(row)
 	var elements: int = Genes.data().elements.size() + Genes.data().compounds.size()
-	var forms: Array = Genes.data().forms.keys()
+	# The hidden ones are not even counted until they are found.
+	var forms: Array = Genes.data().forms.keys().filter(func(id: String) -> bool: return found.forms.has(id) or not Genes.is_hidden(id))
 	_found(row, "book_forms", found.forms.size(), forms.size(), forms.map(func(id: String) -> Array:
 		return [Genes.form(id).name, Text.format("book_elements", {"count": found.forms[id], "of": elements})] if found.forms.has(id) else []))
 	var compounds: Array = Genes.data().compounds.keys()
@@ -290,13 +337,6 @@ func _fill_firsts() -> void:
 	var powers: Array = Powers.data().powers.keys()
 	var last: VBoxContainer = _found(row, "book_powers", found.powers.size(), powers.size(), powers.map(func(id: String) -> Array:
 		return [Powers.data().powers[id].name, ", ".join(found.powers[id].map(func(one: String) -> String: return Genes.element(one).name))] if found.powers.has(id) else []))
-	last.add_child(Style.ui.label("%s  %d / %d" % [Text.label("book_legends"), found.legends.size(), Legends.data().legends.size()], 26, Style.palette.accent))
-	for id: String in Legends.data().legends:
-		var known: bool = id in found.legends
-		last.add_child(Style.ui.label(Legends.one(id).name if known else Text.label("book_unknown"), 22, Style.palette.text if known else Style.palette.muted))
-		_words(last, Legends.one(id).verse)
-		if id in found.species:
-			_words(last, Text.format("book_species", {"species": Legends.one(id).species}), Style.palette.good)
 	last.add_child(Style.ui.label(Text.label("book_realms"), 26, Style.palette.accent))
 	_words(last, Text.format("book_realm", {"realm": found.realm}) if found.realm > 0 else Text.label("book_unknown"), Style.palette.text if found.realm > 0 else Style.palette.muted)
 	last.add_child(Style.ui.label(Text.label("book_worth"), 26, Style.palette.accent))
@@ -342,7 +382,7 @@ func _row(into: Container) -> HBoxContainer:
 	return row
 
 
-func _words(into: Container, text: String, colour: Variant = null) -> void:
+func _words(into: Container, text: String, colour: Variant = null, wide: float = 0.0) -> void:
 	var label: Label = Style.ui.wrapped(text, SMALL, Style.palette.muted if colour == null else colour)
-	label.custom_minimum_size.x = 520
+	label.custom_minimum_size.x = wide if wide > 0.0 else 520
 	into.add_child(label)

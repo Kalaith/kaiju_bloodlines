@@ -14,7 +14,8 @@ const TICK: float = 0.05
 const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1.0, "again": 0.0, "pierce": 0.0,
 	"shield": 0.0, "thorns": 0.0, "dodge": 0.0, "finish": 1.0, "all": 0.0, "dealt": 1.0, "scare": 1.0,
 	"sure": 0.0, "mend": 0.0, "survive": 0.0, "rise": 0.0, "tend": 0.0,
-	"twin": 0.0, "lasting": 0.0, "deep": 0.0, "kindle": 0.0, "dive": 0.0, "brand": 0.0, "cover": 1.0}
+	"twin": 0.0, "lasting": 0.0, "deep": 0.0, "kindle": 0.0, "dive": 0.0, "brand": 0.0, "cover": 1.0,
+	"every": 0.0, "alone": 0.0}
 ## These multiply when a kaiju has passed through several forms; the rest add.
 const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare", "cover"]
 
@@ -210,6 +211,10 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 		return 0.0
 	var rules: Dictionary = data()
 	var strong: float = match_up(one.element, foe.element, foe.resist)
+	if one.traits.every > 0.0:
+		strong = maxf(strong, minf(one.traits.every, 1.0))
+	if foe.traits.every > 0.0:
+		strong = minf(strong, 0.0)
 	var amount: float = one.power * worth * Powers.left(one, "weak") * one.traits.dealt * foe.traits.taken
 	amount *= 1.0 + _rng.randf_range(-1.0, 1.0) * float(rules.damage.spread)
 	amount *= 100.0 / (100.0 + foe.guard * Powers.left(foe, "guard") * float(rules.guard_worth) * (1.0 - one.traits.pierce))
@@ -221,6 +226,10 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 	for ally in standing(foe.side):
 		if ally != to:
 			amount *= fighters[ally].traits.cover
+	if one.traits.alone > 0.0 and standing(one.side).size() == 1:
+		amount *= 1.0 + one.traits.alone
+	if foe.traits.alone > 0.0 and standing(foe.side).size() == 1:
+		amount /= 1.0 + foe.traits.alone * 0.5
 	# Only the first blow falls from above.
 	amount *= 1.0 + one.traits.dive
 	one.traits.dive = 0.0

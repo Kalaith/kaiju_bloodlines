@@ -3,6 +3,7 @@
 	"species_first": 0.05,
 	"legends": {
 		"phoenix": {
+			"picture": ["fire", "overlord"],
 			"name": "Cinder Phoenix", "species": "Phoenix",
 			"text": "rises again, once a fight, after it is brought down.",
 			"verse": "One of fire fell keeping watch. Its child's child burned, and did not end.",
@@ -17,6 +18,7 @@
 			"shape": {"pitch": 52, "plant": 0, "torso": 1.2, "chest": 0.56, "hips": 0.42, "neck": 1.25, "head": 0.8, "arm": 0.7, "leg": 1.55, "leg_girth": 0.24, "tail": 3.0, "tail_girth": 0.22}
 		},
 		"king": {
+			"picture": ["water", "hydra"],
 			"name": "Harbour King", "species": "Tidekin",
 			"text": "strikes every enemy in its fight at once.",
 			"verse": "Three tides of one blood, and the ships learned to count its arms.",
@@ -30,7 +32,38 @@
 			"size": 1.65,
 			"shape": {"pitch": 56, "plant": 0, "torso": 1.35, "chest": 0.84, "hips": 0.62, "neck": 0.4, "head": 1.05, "arm": 1.3, "arm_girth": 0.27, "leg": 0.95, "leg_girth": 0.42, "tail": 2.2, "tail_girth": 0.46}
 		},
+		"chimera": {
+			"picture": ["poison", "behemoth"],
+			"name": "Chimera", "species": "Chimerid",
+			"text": "is strong against every element, and weak against none.",
+			"verse": "Seven rivers ran into one beast, and it drank in every street.",
+			"hint": "No two people agree on what colour it is.",
+			"trait": {"every": 1}, "inherits": {"every": 0.25},
+			"ancestry": [{"kind": "elements", "least": 7}],
+			"environment": [{"kind": "places", "least": 5}],
+			"experience": [{"kind": "grown", "least": 2}],
+			"parts": {"limbs": "heads", "back": "wings", "tail": "blade", "horns": "ram"},
+			"keeps": {"horns": "ram"},
+			"size": 1.6, "wings": 1.15,
+			"shape": {"pitch": 26, "plant": 1, "torso": 1.55, "chest": 0.82, "hips": 0.6, "neck": 0.95, "head": 1.05, "arm": 1.2, "arm_girth": 0.3, "leg": 1.05, "leg_girth": 0.38, "tail": 2.8, "tail_girth": 0.34}
+		},
+		"heir": {
+			"picture": ["void", "asura"],
+			"name": "Last Heir", "species": "Ashborn",
+			"text": "hits 15% harder and takes less damage while no ally of its own stands.",
+			"verse": "The house was gone but for one, who kept its door until it was many again.",
+			"hint": "It sits at the edge of the paddock, as if minding someone else's place.",
+			"trait": {"alone": 0.15}, "inherits": {"alone": 0.05},
+			"ancestry": [{"kind": "last_of_house", "members": 4}],
+			"environment": [{"kind": "life", "life": {"day:watch": 10}}],
+			"experience": [{"kind": "life", "life": {"raids_won": 2}}, {"kind": "age", "least": 40}],
+			"parts": {"horns": "crown", "arms": "claws"},
+			"keeps": {"horns": "crown"},
+			"size": 1.6,
+			"shape": {"pitch": 72, "plant": 0, "torso": 1.5, "chest": 0.7, "hips": 0.46, "neck": 0.8, "head": 0.95, "arm": 1.45, "arm_girth": 0.24, "leg": 1.5, "leg_girth": 0.32, "tail": 2.4, "tail_girth": 0.3}
+		},
 		"worldroot": {
+			"picture": ["nature", "fortress"],
 			"name": "Old Worldroot", "species": "Rootkin",
 			"text": "heals itself and all its allies, wherever they fight.",
 			"verse": "Born late, of two who left in peace. It never broke a wall, and nothing broke it.",

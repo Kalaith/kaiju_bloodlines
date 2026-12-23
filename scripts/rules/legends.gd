@@ -12,9 +12,11 @@ const PATH: String = "res://data/legends.json"
 ## The gene slot species are in.
 const SLOT: String = "species"
 const NONE: String = "none"
+## What one looks like, for a picture of it: element and form come from the data.
+const PICTURE_SEED: int = 5
 ## The three things a legend asks for.
 const ASKS: Array[String] = ["ancestry", "environment", "experience"]
-const KINDS: Array[String] = ["ancestor", "line", "retired_parents", "generation", "life", "never", "element", "part", "grew", "age", "unbeaten"]
+const KINDS: Array[String] = ["ancestor", "line", "retired_parents", "generation", "life", "never", "element", "part", "grew", "age", "unbeaten", "elements", "places", "grown", "last_of_house"]
 
 static var _data: Dictionary = {}
 
@@ -31,6 +33,19 @@ static func one(id: String) -> Dictionary:
 
 static func exists(id: String) -> bool:
 	return data().legends.has(id)
+
+
+## A legend of its kind for the book.
+static func picture(id: String) -> RefCounted:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = PICTURE_SEED
+	var it: RefCounted = load("res://scripts/rules/kaiju.gd").make(load("res://scripts/rules/genome.gd").wild(rng), 1.0)
+	it.genome.element = [one(id).picture[0], one(id).picture[0]]
+	it = it.imagined(one(id).picture[1])
+	it.turned = one(id).picture[0]
+	it.realm = 1
+	become(it, id)
+	return it
 
 
 ## The species two like genes make, or "".
@@ -112,9 +127,66 @@ static func _holds(run: RefCounted, kaiju: RefCounted, row: Dictionary) -> bool:
 			return kaiju.grown.any(func(part: Dictionary) -> bool: return part.slot == row.slot)
 		"age":
 			return kaiju.age >= int(row.least)
+		"elements":
+			var found: Dictionary = {}
+			for id: int in _above(_parentage(run), kaiju.id):
+				for element: String in _makeup(run, id):
+					found[element] = true
+			return found.size() >= int(row.least)
+		"places":
+			return kaiju.life.keys().filter(func(what: String) -> bool: return what.begins_with(Life.RAMPAGE)).size() >= int(row.least)
+		"grown":
+			return kaiju.grown.size() >= int(row.least)
+		"last_of_house":
+			return _is_last(run, kaiju, int(row.members))
 		"unbeaten":
 			return Life.of(kaiju, Life.FIGHTS) == Life.of(kaiju, Life.FIGHTS_WON) and Life.of(kaiju, Life.RAIDS) == Life.of(kaiju, Life.RAIDS_WON)
 	return false
+
+
+## id -> parents, of everyone who ever lived here.
+static func _parentage(run: RefCounted) -> Dictionary:
+	var found: Dictionary = {}
+	for page: Dictionary in run.gone:
+		found[page.id] = page.kaiju.parents
+	for one: RefCounted in run.breeders():
+		found[one.id] = one.parents
+	return found
+
+
+## Someone and all its ancestors.
+static func _above(parentage: Dictionary, id: int) -> Array:
+	var found: Dictionary = {id: true}
+	var open: Array = [id]
+	while not open.is_empty():
+		for parent: Variant in parentage.get(open.pop_back(), []):
+			if not found.has(int(parent)):
+				found[int(parent)] = true
+				open.append(int(parent))
+	return found.keys()
+
+
+## Whether nobody else alive, hatched or not, goes back to one of its founders,
+## whose house once had at least `members`.
+static func _is_last(run: RefCounted, kaiju: RefCounted, members: int) -> bool:
+	var parentage: Dictionary = _parentage(run)
+	var mine: Array = _above(parentage, kaiju.id).filter(func(id: int) -> bool: return id != kaiju.id and parentage.get(id, []).is_empty())
+	if mine.is_empty():
+		return false
+	var ever: Dictionary = {}
+	for id: int in parentage:
+		for founder: int in _above(parentage, id):
+			ever[founder] = ever.get(founder, 0) + 1
+	var others: Dictionary = {}
+	for one: RefCounted in run.breeders():
+		if one != kaiju:
+			for id: int in _above(parentage, one.id):
+				others[id] = true
+	for egg: Dictionary in run.eggs:
+		for parent: int in egg.parents:
+			for id: int in _above(parentage, parent):
+				others[id] = true
+	return mine.any(func(founder: int) -> bool: return not others.has(founder) and ever.get(founder, 0) >= members)
 
 
 ## Whether it and some unbroken line above it are all of an element.
@@ -162,7 +234,7 @@ static func problems(known: Array) -> Array[String]:
 	var errors: Array[String] = []
 	for id: String in parsed.legends:
 		var legend: Dictionary = parsed.legends[id]
-		if not legend.has_all(["name", "species", "text", "verse", "hint", "trait", "inherits", "parts", "keeps", "size", "shape"] + ASKS):
+		if not legend.has_all(["picture", "name", "species", "text", "verse", "hint", "trait", "inherits", "parts", "keeps", "size", "shape"] + ASKS):
 			errors.append("legends.json: %s is not complete" % id)
 			continue
 		if id not in Genes.parts(SLOT):

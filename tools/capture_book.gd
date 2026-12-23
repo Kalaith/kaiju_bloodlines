@@ -27,24 +27,32 @@ func tour() -> void:
 		if run.roster.size() > 9:
 			Leaving._go(run, run.roster[i % 4], ["retired", "fallen", "exiled"][i % 3])
 	run.selected = run.roster[-1].id
-	run.firsts.assign(["fire:ravager", "ice:ravager", "fire:drake", "element:steam", "element:storm", "power:breath:fire", "power:breath:ice", "realm:2"])
+	run.firsts.assign(["fire:ravager", "ice:ravager", "fire:drake", "element:steam", "element:storm", "power:breath:fire", "power:breath:ice", "realm:2", "legend:king", "species:king"])
 	var main: Node = await open_scene("res://scenes/main.tscn")
 	main._play(run)
 	await frames(2)
 	play = main.screens.current
 	await press("book")
 	play = main.screens.current
-	await seconds(0.4)
+	await drawn()
 	await shot("book_family")
 	await press("go_%d" % play.book.parents(play.centre)[0])
-	await seconds(0.2)
+	await drawn()
 	await shot("book_parent")
-	for page: String in ["houses", "mutations", "firsts"]:
+	for page: String in ["houses", "mutations", "legends", "firsts"]:
 		await press(page)
-		await seconds(0.2)
+		await drawn()
 		await shot("book_" + page)
 	await press("back")
 	await frames(2)
 	if main.screens.current.name != "PlayScreen":
 		push_error("Back did not lead to the paddock")
 		failed = true
+
+
+## Until every portrait on the page is made.
+func drawn() -> void:
+	await seconds(0.2)
+	while root.get_node("Main").portraits.is_busy():
+		await frames(1)
+	await frames(2)
