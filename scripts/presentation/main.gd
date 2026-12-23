@@ -48,6 +48,7 @@ func _ready() -> void:
 	# Checks and capture tours never read or write the player's save.
 	if GameSettings.is_scripted(get_tree()):
 		SaveGame.enabled = false
+	SaveGame.drop_unusable()
 	# Main keeps hearing Back and the settings key while play is paused.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	settings_host = SettingsHost.new(self)
@@ -91,8 +92,7 @@ func continue_game() -> void:
 
 func new_game() -> void:
 	if SaveGame.exists() and not SaveGame.start_over():
-		push_error(SaveGame.last_error())
-		return
+		push_warning(SaveGame.last_error())
 	_play(Run.new_game(randi()))
 	save()
 
@@ -117,27 +117,22 @@ func _play(next: RefCounted) -> void:
 		analytics.milestone_once("first_game_started")
 
 
-## Saves, then shows the title. A failed save stays on the play screen.
 func leave_to_title() -> void:
-	if save():
-		show_title()
-
-
-## Leaves play from the pause menu: "" when it left, else why it could not.
-func _leave_from_pause() -> String:
-	if not save():
-		return Text.format("play_save_failed", {"reason": save_error()})
+	save()
 	show_title()
+
+
+## Leaves play from the pause menu, which expects "" when it left.
+func _leave_from_pause() -> String:
+	leave_to_title()
 	return ""
 
 
-## True when the run was written (or there is none); see `save_error`.
-func save() -> bool:
-	return run == null or SaveGame.save_run(run)
-
-
-func save_error() -> String:
-	return SaveGame.last_error()
+## Saves the run, if there is one. A failure goes to the log, never to the
+## player; the next action saves again.
+func save() -> void:
+	if run != null and not SaveGame.save_run(run):
+		push_warning(SaveGame.last_error())
 
 
 func open_settings() -> void:

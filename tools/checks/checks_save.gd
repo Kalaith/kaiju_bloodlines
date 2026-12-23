@@ -64,19 +64,33 @@ func check_damaged_save_refused():
 	return verdict()
 
 
-## An old save is dropped, not fatal: it does not load, and a new game can
-## still take its place.
-func check_old_save_is_dropped():
-	var path: String = Expect.scratch_path("save_old.json")
-	AtomicFile.remove_all(path)
-	SaveGame.use_path(path)
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(JSON.stringify({SaveGame.KEY: 2, "current": {}, "parent_a": {}, "rng": {}}))
-	file.close()
-	_check("it does not load", SaveGame.load_run() == null)
-	_check("a new game can start over it", not SaveGame.exists() or SaveGame.start_over(), SaveGame.last_error())
-	_check("and saves", SaveGame.save_run(Run.new_game(5)), SaveGame.last_error())
-	_check("and loads", SaveGame.load_run() != null, SaveGame.last_error())
+## Every mix of unusable files, .corrupt leftovers included, gives way to a new
+## save, both when dropped at startup and when first met while saving.
+func check_bad_saves_never_block():
+	var path: String = Expect.scratch_path("save_bad.json")
+	var newer: String = JSON.stringify({SaveGame.KEY: SaveGame.VERSION + 1})
+	var old: String = JSON.stringify({SaveGame.KEY: 2, "current": {}, "parent_a": {}, "rng": {}})
+	for text: String in [old, newer, "not json at all", ""]:
+		for suffixes: Array in [[""], ["", ".corrupt"], [".bak"], ["", ".bak", ".corrupt", ".tmp", ".previous"]]:
+			for at_startup: bool in [true, false]:
+				var what: String = "%s in %s, startup %s" % [text.left(24), suffixes, at_startup]
+				AtomicFile.remove_all(path)
+				SaveGame.use_path(path)
+				for suffix: String in suffixes:
+					FileAccess.open(path + suffix, FileAccess.WRITE).store_string(text)
+				if at_startup:
+					SaveGame.drop_unusable()
+					_check("Continue is not offered: " + what, not SaveGame.exists())
+				else:
+					_check("it does not load: " + what, SaveGame.load_run() == null)
+				SaveGame.start_over()
+				_check("a new game saves: " + what, SaveGame.save_run(Run.new_game(5)), SaveGame.last_error())
+				_check("saves again: " + what, SaveGame.save_run(Run.new_game(6)), SaveGame.last_error())
+				_check("and loads: " + what, SaveGame.load_run() != null, SaveGame.last_error())
+	# A damaged file must not cost the good backup beside it.
+	FileAccess.open(path, FileAccess.WRITE).store_string("broken")
+	SaveGame.drop_unusable()
+	_check("a good backup survives", SaveGame.load_run() != null, SaveGame.last_error())
 	SaveGame.use_path()
 	AtomicFile.remove_all(path)
 	return verdict()

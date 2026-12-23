@@ -1,22 +1,18 @@
 extends RefCounted
 ## The one save file, through the toolkit's JsonSave: validated before and
-## after writing, staged, the previous file kept as .bak, a damaged file
-## preserved as .corrupt, a file from a newer version never overwritten. A
-## failed save never loses progress.
+## after writing, staged, the previous file kept as .bak.
 ##
-## When the snapshot changes shape: raise VERSION and add a step to STEPS
-## that turns the old shape into the next one (see the toolkit's
-## storage/migrations.gd), so older saves keep loading.
+## A save this version cannot use is deleted, never kept and never reported:
+## the player just starts a new game. When the snapshot changes shape, raise
+## VERSION; there are no migrations.
 const JsonSave = preload("res://addons/hatchery/storage/json_save.gd")
 const JsonIO = preload("res://addons/hatchery/core/json_io.gd")
-const Migrations = preload("res://addons/hatchery/storage/migrations.gd")
+const AtomicFile = preload("res://addons/hatchery/storage/atomic_file.gd")
 const Run = preload("res://scripts/rules/run.gd")
 
 const PATH: String = "user://save.json"
 const VERSION: int = 3
 const KEY: String = "schema_version"
-## schema -> Callable(data: Dictionary) -> Variant, upgrading it to schema + 1.
-const STEPS: Dictionary = {}
 
 ## Checks and captures set this false: nothing is read or written.
 static var enabled: bool = true
@@ -35,7 +31,6 @@ static func store() -> JsonSave:
 	if _store == null:
 		_store = JsonSave.new(_path, VERSION, valid)
 		_store.schema_key = KEY
-		_store.migrate = _migrate
 		_store.noun = "the saved game"
 	_store.enabled = enabled
 	return _store
@@ -54,10 +49,28 @@ static func load_run() -> RefCounted:
 	return Run.from_snapshot(JsonIO.whole_numbers(data))
 
 
-## True when the run was written; otherwise `last_error` says why.
+## Deletes every save file this version cannot use. Good ones stay.
+static func drop_unusable() -> void:
+	if not enabled:
+		return
+	for suffix: String in ["", AtomicFile.BAK]:
+		if FileAccess.file_exists(_path + suffix) and not store().accepts(JsonIO.read(_path + suffix)):
+			DirAccess.remove_absolute(_path + suffix)
+	for suffix: String in [AtomicFile.CORRUPT, AtomicFile.TMP]:
+		if FileAccess.file_exists(_path + suffix):
+			DirAccess.remove_absolute(_path + suffix)
+	# A fresh store forgets that it was guarding a bad file.
+	_store = null
+
+
+## True when the run was written. A bad file in the way is deleted and the
+## save tried again; after that `last_error` says why, for the log.
 static func save_run(run: RefCounted) -> bool:
 	var data: Dictionary = run.snapshot()
 	data[KEY] = VERSION
+	if store().save_data(data):
+		return true
+	drop_unusable()
 	return store().save_data(data)
 
 
@@ -73,6 +86,3 @@ static func start_over() -> bool:
 static func valid(data: Dictionary) -> bool:
 	return Run.problems(JsonIO.whole_numbers(data)).is_empty()
 
-
-static func _migrate(data: Dictionary) -> Dictionary:
-	return Migrations.run(data, STEPS, VERSION, KEY)

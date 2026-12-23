@@ -322,15 +322,12 @@ func _turn_page(by: int) -> void:
 ## Refreshed after the pressed button has finished its own signal. `focus`
 ## names the button to keep hold of, for keys and gamepad.
 func _done(focus: String) -> void:
-	var saved: bool = main.save()
-	_after.call_deferred(focus, "" if saved else Text.format("play_save_failed", {"reason": main.save_error()}))
+	main.save()
+	_after.call_deferred(focus)
 
 
-func _after(focus: String, problem: String) -> void:
+func _after(focus: String) -> void:
 	refresh()
-	if problem != "":
-		_note(_about, problem, Style.palette.bad)
-		_left.reset_size()
 	if buttons.has(focus) and not buttons[focus].disabled:
 		buttons[focus].grab_focus()
 	else:

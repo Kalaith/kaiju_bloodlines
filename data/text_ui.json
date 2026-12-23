@@ -11,7 +11,6 @@
 		"title_quit": "Quit",
 		"title_version": "Version {version}",
 		"title_data_errors": "The game data has problems, so play is shut:",
-		"play_save_failed": "Could not save: {reason}",
 		"pause_title": "Paused",
 		"pause_resume": "Resume",
 		"pause_settings": "Settings",
