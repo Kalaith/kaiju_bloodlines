@@ -1,6 +1,6 @@
 extends "res://tools/capture.gd"
-## The raising game, played by clicking: a first day, growing up under
-## training, evolving, breeding, and the hatchling.
+## The raising game, played by dragging and clicking: a first day, growing up
+## under training, evolving, breeding, and the hatchling.
 ## Run: .\tools\Capture.ps1 -Tour res://tools/capture_game.gd
 const Run = preload("res://scripts/rules/run.gd")
 
@@ -11,15 +11,14 @@ func tour() -> void:
 	await frames(2)
 	play = main.screens.current
 	await sculpted("game_first_day")
-	await press("kaiju_2")
-	await press("reflex")
-	await press("kaiju_1")
-	await press("power")
-	if main.run.current().job != "power":
-		push_error("Choosing a job did nothing")
+	await drag_to(2, "reflex")
+	await drag_to(1, "power")
+	if main.run.current().job != "power" or main.run.find(2).job != "reflex":
+		push_error("Dragging to a ground did nothing")
 		failed = true
+	await choose(1)
 	for i in range(40):
-		if play.buttons.has("evolve_ravager") and not play.buttons.evolve_ravager.disabled:
+		if play.buttons.has("evolve_ravager"):
 			break
 		await press("next")
 	await sculpted("game_grown")
@@ -32,7 +31,7 @@ func tour() -> void:
 	await press("rest")
 	await press("next")
 	await press("next")
-	await press("kaiju_2")
+	await choose(2)
 	await press("rest")
 	await press("next")
 	await press("next")
@@ -41,7 +40,7 @@ func tour() -> void:
 	await press("mate_1")
 	for i in range(3):
 		await press("next")
-	await press("kaiju_%d" % main.run.roster[-1].id)
+	await choose(main.run.roster[-1].id)
 	await sculpted("game_hatched")
 	await press("genes")
 	await sculpted("game_genes")
@@ -53,3 +52,32 @@ func press(key: String) -> void:
 		failed = true
 		return
 	await tap_control(play.buttons[key], 1, 2)
+
+
+## Steps through the card to one kaiju, opening the card if need be.
+func choose(id: int) -> void:
+	if not play.card.visible:
+		await press("card")
+	for i in range(play.main.run.roster.size()):
+		if play.main.run.selected == id:
+			return
+		await press("following")
+
+
+func body_point(id: int) -> Vector2:
+	return play.stage.label_point(id).lerp(play.stage.head_point(id), 0.45)
+
+
+## Drags a kaiju to a place, stopping over it for a picture if `label` is given.
+func drag_to(id: int, place: String, label: String = "") -> void:
+	var from: Vector2 = body_point(id)
+	var to: Vector2 = play.stage.sign_point(place) - Vector2(0, 40)
+	InputFeed.send(InputFeed.mouse_button(from, true))
+	await frames(1)
+	for i in range(1, 6):
+		InputFeed.send(InputFeed.mouse_motion(from.lerp(to, i / 5.0), (to - from) / 5.0, MOUSE_BUTTON_LEFT))
+		await frames(1)
+	if label != "":
+		await shot(label)
+	InputFeed.send(InputFeed.mouse_button(to, false))
+	await frames(3)

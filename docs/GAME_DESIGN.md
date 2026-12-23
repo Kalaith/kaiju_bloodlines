@@ -45,6 +45,9 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 
 - Each kaiju has one job a day: train a stat, search for essence, or rest.
   Work tires it, tired training gains less, and one too tired rests by itself.
+- Each stat has a training ground in the paddock with room for two. Two equals
+  there spar: both gain more and tire more. Beside one that has evolved
+  further, the other learns and gains more still.
 - Kaiju grow up in about ten days and train faster while young. Each loves one
   stat and dislikes another.
 - A form holds only so much training. At that peak, new training replaces old,
@@ -53,8 +56,9 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   element most often.
 - Two rested adults lay an egg that hatches in three days. Parent and child
   cannot breed.
-- The paddock is the home view: everyone is there at once, acting out its job,
-  and clicking one chooses it. A rested kaiju with no job is flagged as idle.
+- The paddock is the home view and the interface: dragging a kaiju to a place
+  gives it that job, and clicking it opens a card with everything else. The card
+  can do all that dragging does. A rested kaiju with no job is flagged as idle.
 - Wild kaiju never join by themselves. A searcher sometimes meets one, which
   waits three days for the player to welcome it or send it away.
 

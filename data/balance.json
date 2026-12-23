@@ -11,6 +11,7 @@
 		"tired_loss": 0.5,
 		"capacity": [1.2, 1.8, 2.4]
 	},
+	"ground": {"places": 2, "teach": 1.4, "spar": 1.2, "spar_fatigue": 8},
 	"fatigue": {"train": 26, "search": 18, "breed": 45, "rest": 65},
 	"search": {"from_growth": 0.4, "extra_chance": 0.4, "own_element": 0.5, "meet_chance": 0.12},
 	"feed_cost": 3,

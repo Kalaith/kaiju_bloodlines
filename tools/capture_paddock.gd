@@ -1,6 +1,6 @@
 extends "res://tools/capture_game.gd"
 ## A full paddock: ten kaiju of every kind and a wild visitor, chosen by
-## clicking on them in the paddock.
+## clicking on them and dragged about.
 ## Run: .\tools\Capture.ps1 -Tour res://tools/capture_paddock.gd
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
@@ -15,6 +15,8 @@ func tour() -> void:
 	var jobs: Array[String] = ["power", "guard", "reflex", "endurance", "search", "rest"]
 	for i in range(run.roster.size()):
 		run.roster[i].job = jobs[i % 6]
+	run.roster[4].job = "rest"
+	run.roster[6].job = "search"
 	run.visitor = Kaiju.make(Genome.wild(run.rng), 0.3)
 	run.visitor_days = 3
 	main._play(run)
@@ -22,12 +24,28 @@ func tour() -> void:
 	play = main.screens.current
 	await sculpted("paddock_full", 2.0)
 	for id: int in [3, 8]:
-		var at: Vector2 = play.stage.label_point(id) - Vector2(0, 50)
-		await click(at, 1, 2)
+		await click(body_point(id), 1, 2)
 		await frames(3)
-		if run.selected != id:
+		if run.selected != id or not play.card.visible:
 			push_error("Clicking kaiju %d chose %d" % [id, run.selected])
 			failed = true
+	await seconds(0.3)
+	await shot("paddock_card")
+	await press("card")
+	await drag_to(6, "power", "paddock_drag")
+	if run.roster[5].job != "power":
+		push_error("Dragging to a ground did nothing")
+		failed = true
+	await drag_to(3, "power")
+	if run.roster[2].job != "reflex":
+		push_error("A full ground took a third")
+		failed = true
+	run.set_job(run.roster[5], "rest")
+	play.refresh()
+	await frames(3)
+	await press("next")
+	await seconds(0.5)
+	await shot("paddock_morning")
 	await press("idle")
 	if not run.current().is_idle():
 		push_error("The idle button chose a busy kaiju")

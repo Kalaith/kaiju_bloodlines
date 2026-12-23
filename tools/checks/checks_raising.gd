@@ -119,3 +119,28 @@ func check_wild_kaiju_only_come_by_invitation():
 	data.erase("visitor_days")
 	_check("a save from before visitors still loads", Run.problems(data).is_empty() and Run.from_snapshot(data).visitor == null)
 	return verdict()
+
+
+func check_sharing_a_training_ground():
+	var run: RefCounted = Run.new_game(6)
+	run._join(run.roster[0].from_snapshot(run.roster[0].snapshot()))
+	var a: RefCounted = run.roster[0]
+	var b: RefCounted = run.roster[1]
+	_check("two fit on a ground", run.set_job(a, "guard") and run.set_job(b, "guard"))
+	_check("a third does not", not run.set_job(run.roster[2], "guard") and run.roster[2].job == "rest" and run.ground_block(run.roster[2], "guard") == "ground_full")
+	_check("everyone can rest", run.ground_block(run.roster[2], "rest") == "")
+	_check("equals spar", run.company(a, "guard").kind == "spar" and run.company(b, "guard").kind == "spar")
+	var alone: float = a.gain("guard")
+	run.next_day()
+	_check("sparring trains more", is_equal_approx(a.raised.guard, alone * 1.2), str(a.raised.guard))
+	_check("and tires more", a.fatigue == 34 and b.fatigue == 34, str(a.fatigue))
+	a.forms.append("bastion")
+	_check("the evolved teach", run.company(a, "guard").kind == "teach" and run.company(b, "guard").kind == "learn")
+	var before: float = b.raised.guard
+	alone = b.gain("guard")
+	run.next_day()
+	_check("learning trains more still", is_equal_approx(b.raised.guard, before + alone * 1.4), str(b.raised.guard))
+	_check("without tiring more", b.fatigue == 60, str(b.fatigue))
+	b.fatigue = 90
+	_check("the worn out are no company", run.company(a, "guard").kind == "" and run.company(b, "guard").kind == "")
+	return verdict()

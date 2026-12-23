@@ -9,6 +9,8 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
+## News of an ordinary day, shown over the kaiju itself and not written out.
+const DAILY: Array[String] = ["news_trained", "news_exhausted"]
 
 var day: int = 1
 var roster: Array[RefCounted] = []
@@ -28,7 +30,8 @@ var rank: int = 0
 var team: Array[int] = []
 var _rivals: Array[RefCounted] = []
 var _rivals_rank: int = -1
-## What happened last night: {text (a label key), args}
+## What happened last night: {text (a label key), args, id (whom it is about,
+## or 0)}
 var news: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 
@@ -49,8 +52,8 @@ func _join(kaiju: RefCounted) -> void:
 	roster.append(kaiju)
 
 
-func _tell(text: String, args: Dictionary) -> void:
-	news.append({"text": text, "args": args})
+func _tell(text: String, args: Dictionary, id: int = 0) -> void:
+	news.append({"text": text, "args": args, "id": id})
 
 
 func find(id: int) -> RefCounted:
@@ -66,9 +69,42 @@ func current() -> RefCounted:
 
 # --- choices ---
 
-func set_job(kaiju: RefCounted, job: String) -> void:
-	if job in Kaiju.JOBS and not kaiju.too_young_for(job):
-		kaiju.job = job
+## Gives it a job, which for a stat means a place on that training ground.
+## False when it cannot have it.
+func set_job(kaiju: RefCounted, job: String) -> bool:
+	if job not in Kaiju.JOBS or kaiju.too_young_for(job) or ground_block(kaiju, job) != "":
+		return false
+	kaiju.job = job
+	return true
+
+
+## "" when there is a place for it on that ground, or the label key that says
+## why not. A kaiju keeps its place while it rests from being worn out.
+func ground_block(kaiju: RefCounted, job: String) -> String:
+	if job not in Genes.STATS:
+		return ""
+	var taken: int = roster.filter(func(other: RefCounted) -> bool: return other != kaiju and other.job == job).size()
+	return "ground_full" if taken >= Balance.integer("ground.places") else ""
+
+
+## Whom it would work beside on a ground today, and what that does:
+## {kind ("", "spar", "learn" or "teach"), partner, worth, tires}. A partner
+## too tired to work today is no company.
+func company(kaiju: RefCounted, job: String) -> Dictionary:
+	var best: Dictionary = {"kind": "", "partner": null, "worth": 1.0, "tires": 0}
+	if job not in Genes.STATS or kaiju.too_tired_for(job):
+		return best
+	for other in roster:
+		if other == kaiju or other.job != job or other.too_tired_for(job):
+			continue
+		var found: Dictionary = {"kind": "spar", "partner": other, "worth": Balance.number("ground.spar"), "tires": Balance.integer("ground.spar_fatigue")}
+		if other.forms.size() > kaiju.forms.size():
+			found = {"kind": "learn", "partner": other, "worth": Balance.number("ground.teach"), "tires": 0}
+		elif other.forms.size() < kaiju.forms.size():
+			found = {"kind": "teach", "partner": other, "worth": 1.0, "tires": 0}
+		if best.partner == null or found.worth > best.worth:
+			best = found
+	return best
 
 
 func can_feed(kaiju: RefCounted, element: String) -> bool:
@@ -170,14 +206,14 @@ func fight(ids: Array[int]) -> RefCounted:
 	for kaiju: RefCounted in mine:
 		kaiju.fatigue += int(Battle.data().fatigue)
 	if not battle.won:
-		news.push_front({"text": "news_lost", "args": {"rank": rank + 1}})
+		news.push_front({"text": "news_lost", "args": {"rank": rank + 1}, "id": 0})
 		return battle
 	for kaiju: RefCounted in mine:
 		for stat in Genes.STATS:
 			kaiju.genome.potential[stat] = mini(kaiju.genome.potential[stat] + int(Battle.data().win_potential), 100)
 	var prize: String = prize_element()
 	essence[prize] = essence.get(prize, 0) + int(Battle.data().win_essence)
-	news.push_front({"text": "news_won", "args": {"rank": rank + 1, "amount": int(Battle.data().win_essence), "element": Genes.element(prize).name}})
+	news.push_front({"text": "news_won", "args": {"rank": rank + 1, "amount": int(Battle.data().win_essence), "element": Genes.element(prize).name}, "id": 0})
 	rank += 1
 	return battle
 
@@ -191,8 +227,10 @@ func prize_element() -> String:
 
 func next_day() -> void:
 	news.clear()
-	for kaiju in roster:
-		_spend_day(kaiju)
+	# Everyone's company is settled before anyone tires.
+	var together: Array = roster.map(func(kaiju: RefCounted) -> Dictionary: return company(kaiju, kaiju.job))
+	for i in range(roster.size()):
+		_spend_day(roster[i], together[i])
 	day += 1
 	var waiting: Array[Dictionary] = []
 	for egg in eggs:
@@ -210,26 +248,18 @@ func next_day() -> void:
 		if visitor_days <= 0:
 			_tell("news_left", {"name": visitor.genome.name})
 			visitor = null
-	_sort_news()
 
 
-## Growing, peaking, hatching and visitors, ahead of the daily training.
-func _sort_news() -> void:
-	var daily: Array[String] = ["news_trained", "news_exhausted"]
-	news = news.filter(func(one: Dictionary) -> bool: return one.text not in daily) \
-		+ news.filter(func(one: Dictionary) -> bool: return one.text in daily)
-
-
-func _spend_day(kaiju: RefCounted) -> void:
+func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 	var job: String = kaiju.job
 	if kaiju.too_tired_for(job):
-		_tell("news_exhausted", {"name": kaiju.genome.name})
+		_tell("news_exhausted", {"name": kaiju.genome.name}, kaiju.id)
 		job = "rest"
 	if job in Genes.STATS:
 		var before: int = kaiju.stat_value(job)
 		var peaked: bool = kaiju.has_peaked()
-		kaiju.train(job)
-		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before})
+		kaiju.train(job, beside.worth)
+		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before}, kaiju.id)
 		if kaiju.has_peaked() and not peaked:
 			_tell("news_peaked", {"name": kaiju.genome.name})
 	elif job == "search":
@@ -237,7 +267,7 @@ func _spend_day(kaiju: RefCounted) -> void:
 	if job == "rest":
 		kaiju.fatigue = maxi(kaiju.fatigue - Balance.integer("fatigue.rest"), 0)
 	else:
-		kaiju.fatigue += kaiju.cost_of(job)
+		kaiju.fatigue = mini(kaiju.fatigue + kaiju.cost_of(job) + int(beside.tires), 100)
 	kaiju.age += 1
 	if not kaiju.is_adult():
 		# Snapped, so ten tenths make exactly one.

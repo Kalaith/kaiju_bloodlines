@@ -169,11 +169,16 @@ func too_young_for(what: String) -> bool:
 	return what == "search" and growth < Balance.number("search.from_growth")
 
 
-## The share of a stat one day's training would add.
-func gain(stat: String) -> float:
-	var much: float = Balance.number("train.gain") * (1.0 - Balance.number("train.tired_loss") * fatigue / 100.0)
-	if not is_adult():
-		much *= Balance.number("train.young_bonus")
+## How readily it learns today: tiredness slows it, youth helps.
+func readiness() -> float:
+	var much: float = 1.0 - Balance.number("train.tired_loss") * fatigue / 100.0
+	return much if is_adult() else much * Balance.number("train.young_bonus")
+
+
+## The share of a stat one day's training would add. `company` is what
+## sharing the place with another multiplies it by (see `run.company`).
+func gain(stat: String, company: float = 1.0) -> float:
+	var much: float = Balance.number("train.gain") * readiness() * company
 	if stat == loves():
 		much *= Balance.number("train.loved")
 	elif stat == dislikes():
@@ -182,8 +187,8 @@ func gain(stat: String) -> float:
 
 
 ## One day's training. Past its peak, the other stats give way evenly.
-func train(stat: String) -> void:
-	raised[stat] += gain(stat)
+func train(stat: String, company: float = 1.0) -> void:
+	raised[stat] += gain(stat, company)
 	var over: float = training() - capacity()
 	var others: float = training() - raised[stat]
 	if over > 0.0 and others > 0.0:

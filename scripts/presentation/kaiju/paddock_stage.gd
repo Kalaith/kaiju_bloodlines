@@ -1,11 +1,15 @@
 extends "res://scripts/presentation/kaiju/lab_stage.gd"
-## The paddock: every kaiju at once, wandering its own patch and acting out
-## its job. The camera takes in everyone, or goes close to one of them.
-const CLEARING: float = 19.0
+## The paddock: every kaiju at once, each at the place its job gives it and
+## acting that out. The camera takes in everyone, or goes close to one.
+const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
+const CLEARING: float = 24.0
 const WALKING_JOBS: Array[String] = ["reflex", "endurance", "search"]
 ## The widest and tallest share of the camera's distance that panels leave clear.
-const CLEAR_WIDTH: float = 0.56
+const CLEAR_WIDTH: float = 0.9
 const CLEAR_HEIGHT: float = 0.47
+const TILT: float = 0.56
+## Room for a grown kaiju that has not evolved.
+const PATCH: float = 3.3
 
 ## The kaiju the camera is close to, or -1 for the whole paddock.
 var focus: int = -1
@@ -13,10 +17,7 @@ var selected: int = -1
 ## id -> {view, body, fine, home, goal, wait, job}
 var _living: Dictionary = {}
 var _patch: float = 4.0
-var _wide: float = 4.0
-var _deep: float = 0.0
-var _fence: Node3D
-var _fenced: float = 0.0
+var grounds: Grounds
 var _ring: MeshInstance3D
 var _seen_target: Vector3 = Vector3.ZERO
 var _seen_distance: float = 10.0
@@ -29,24 +30,17 @@ func _init() -> void:
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.93
 	torus.outer_radius = 1.0
-	torus.material = _plain(Color("ffd166"), true)
+	torus.material = Grounds.plain(Color("ffd166"), true)
 	_ring.mesh = torus
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_ring)
+	grounds = Grounds.new()
+	add_child(grounds)
 	overview()
 
 
 func _clearing() -> float:
 	return CLEARING
-
-
-static func _plain(colour: Color, lit: bool = false) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = colour
-	material.roughness = 1.0
-	if lit:
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	return material
 
 
 ## Shows exactly these kaiju. A body is sculpted again only when it changed.
@@ -70,77 +64,37 @@ func show_all(kaiju: Array) -> void:
 			life.view.show_kaiju(one, KaijuView.FINE if fine else KaijuView.QUICK)
 
 
-## Staggered rows, evolved bodies getting wider patches.
+## Everyone at its place, bigger bodies making the whole paddock roomier.
 func _lay_out(kaiju: Array) -> void:
-	var columns: int = clampi(ceili(sqrt(kaiju.size() * 1.2)), 1, 5)
-	var rows: int = ceili(float(kaiju.size()) / columns)
-	_patch = 4.1 * _room(kaiju)
-	_wide = columns * _patch
-	_deep = (rows - 1) * _patch * 1.15
-	for i in range(kaiju.size()):
-		var row: int = i / columns
-		var in_row: int = mini(columns, kaiju.size() - row * columns)
-		var home := Vector3((i % columns - (in_row - 1) * 0.5) * _patch, 0, _deep * 0.5 - row * _patch * 1.15)
-		var id: int = kaiju[i].id
-		if not _living.has(id):
-			var view := KaijuView.new()
-			add_child(view)
-			view.position = home
-			view.rotation.y = 0.5
-			views.append(view)
-			_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest"}
-		elif _living[id].home != home:
-			_living[id].home = home
-			_living[id].goal = home
-	_build_fence(maxf(Vector2(_wide, _deep + _patch).length() * 0.5 + 0.8, 5.0))
+	var most: float = 0.0
+	var crowd: Dictionary = {}
+	for one: RefCounted in kaiju:
+		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
+		var place: String = _place(one)
+		crowd[place] = crowd.get(place, []) + [one.id]
+	_patch = PATCH * snappedf(most, 0.1)
+	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())
+	for place: String in crowd:
+		for i in range(crowd[place].size()):
+			_settle(crowd[place][i], grounds.stand(place, i, crowd[place].size()))
 
 
-func _build_fence(radius: float) -> void:
-	if is_equal_approx(radius, _fenced):
-		return
-	_fenced = radius
-	if _fence != null:
-		_fence.queue_free()
-	_fence = Node3D.new()
-	add_child(_fence)
-	var grass := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = radius
-	disc.bottom_radius = radius
-	disc.height = 0.02
-	disc.radial_segments = 64
-	disc.material = _plain(Color("4c6b45"))
-	grass.mesh = disc
-	_fence.add_child(grass)
-	var posts: int = maxi(roundi(radius * 3.0), 12)
-	var post := BoxMesh.new()
-	post.size = Vector3(0.14, 0.8, 0.14)
-	post.material = _plain(Color("8d8798"))
-	var rail := BoxMesh.new()
-	rail.size = Vector3(TAU * radius / posts, 0.05, 0.05)
-	rail.material = _plain(Color("c9a45c"))
-	var post_places: Array[Transform3D] = []
-	var rail_places: Array[Transform3D] = []
-	for i in range(posts):
-		var angle: float = TAU * i / posts
-		post_places.append(Transform3D(Basis(Vector3.UP, angle), Vector3(sin(angle), 0, cos(angle)) * radius + Vector3(0, 0.4, 0)))
-		angle += PI / posts
-		for high: float in [0.35, 0.65]:
-			rail_places.append(Transform3D(Basis(Vector3.UP, angle), Vector3(sin(angle), 0, cos(angle)) * radius * cos(PI / posts) + Vector3(0, high, 0)))
-	_fence.add_child(_many(post, post_places))
-	_fence.add_child(_many(rail, rail_places))
+func _place(one: RefCounted) -> String:
+	return one.job if grounds.CORNERS.has(one.job) else Grounds.REST
 
 
-static func _many(mesh: Mesh, places: Array[Transform3D]) -> MultiMeshInstance3D:
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = mesh
-	many.instance_count = places.size()
-	for i in range(places.size()):
-		many.set_instance_transform(i, places[i])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = many
-	return node
+## A newcomer appears at its place; anyone else walks there.
+func _settle(id: int, home: Vector3) -> void:
+	if not _living.has(id):
+		var view := KaijuView.new()
+		add_child(view)
+		view.position = home
+		view.rotation.y = 0.5
+		views.append(view)
+		_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest"}
+	elif not _living[id].home.is_equal_approx(home):
+		_living[id].home = home
+		_living[id].goal = home
 
 
 func view_of(id: int) -> KaijuView:
@@ -150,7 +104,7 @@ func view_of(id: int) -> KaijuView:
 func overview() -> void:
 	focus = -1
 	turn = 0.0
-	tilt = 0.5
+	tilt = TILT
 	zoom = 1.0
 
 
@@ -187,7 +141,7 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 	elif life.goal.distance_to(view.position) > 0.08:
 		var way: Vector3 = life.goal - view.position
 		facing = atan2(way.x, way.z)
-		view.position += way.normalized() * minf(delta * (0.35 + 0.55 * view.plan.scale), way.length())
+		view.position += way.normalized() * minf(delta * (0.5 + 0.7 * view.plan.scale + (way.length() if way.length() > _patch * 0.4 else 0.0)), way.length())
 		view.walking = true
 	elif life.wait <= 0.0:
 		life.wait = _rng.randf_range(2.5, 6.0)
@@ -219,7 +173,7 @@ func _aim(delta: float) -> void:
 			if view.plan != null:
 				tall = maxf(tall, view.top * view.plan.scale)
 		target.y = tall * 0.3
-		distance = maxf(_wide / CLEAR_WIDTH, (_deep * sin(0.5) + tall) / CLEAR_HEIGHT) + _deep * 0.3
+		distance = maxf(grounds.half.x * 2.0 / CLEAR_WIDTH, (grounds.half.y * 2.0 * sin(TILT) + tall * 0.5) / CLEAR_HEIGHT)
 	distance *= zoom
 	var ease: float = 1.0 if _snap else minf(delta * 5.0, 1.0)
 	if not views.is_empty() and views[0].plan != null:
@@ -240,14 +194,16 @@ func _aim(delta: float) -> void:
 ## The id of the kaiju under a point on the screen, or -1.
 func pick(at: Vector2) -> int:
 	var best: int = -1
-	var nearest: float = 130.0
+	var nearest: float = INF
 	for id: int in _living:
 		var view: KaijuView = _living[id].view
 		if view.plan == null or not view.visible:
 			continue
 		var middle: Vector3 = view.global_position + Vector3(0, view.plan.head_at.y * view.plan.scale * 0.5, 0)
 		var away: float = _camera.unproject_position(middle).distance_to(at)
-		if away < nearest:
+		# Within its own size on the screen, but never too small to hit.
+		var reach: float = maxf(_camera.unproject_position(middle + Vector3(0, view.top * view.plan.scale * 0.6, 0)).distance_to(_camera.unproject_position(middle)), 60.0)
+		if away < reach and away < nearest:
 			nearest = away
 			best = id
 	return best
@@ -256,3 +212,21 @@ func pick(at: Vector2) -> int:
 ## Where a kaiju's feet are on the screen, for its label.
 func label_point(id: int) -> Vector2:
 	return _camera.unproject_position(_living[id].view.global_position + Vector3(0, 0, 0.9))
+
+
+## The place under a point on the screen: a job, or "" outside the fence.
+func place_at(at: Vector2) -> String:
+	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	return "" if hit == null else grounds.place_at(hit)
+
+
+## Where a training ground's sign goes on the screen.
+func sign_point(job: String) -> Vector2:
+	return _camera.unproject_position(grounds.sign_at(job))
+
+
+## Above a kaiju's head on the screen, for what it gained.
+func head_point(id: int) -> Vector2:
+	var view: KaijuView = _living[id].view
+	var tall: float = 1.0 if view.plan == null else view.top * view.plan.scale
+	return _camera.unproject_position(view.global_position + Vector3(0, tall, 0))
