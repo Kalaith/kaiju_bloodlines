@@ -244,6 +244,7 @@
 		"fight_joins": "{name} joins the fight against {others}!",
 		"fight_falls": "{name} is down!",
 		"fight_begins": "The fight is on!",
+		"fight_pulled": "{name} drags {other} into its fight!",
 		"fight_uses": "{name} uses {power}!",
 		"fight_stunned": "stunned",
 		"fight_miss": "dodged",

@@ -75,6 +75,12 @@
 			"parts": {
 				"none": "None",
 				"breath": "Breath",
+				"wave": "Wave",
+				"bolt": "Bolt",
+				"roots": "Roots",
+				"armour": "Armour",
+				"pull": "Pull",
+				"spit": "Spit",
 				"heart": "Second heart",
 				"ember": "Ember gland"
 			}
@@ -297,6 +303,12 @@
 		"endurance": "Endurance"
 	},
 	"forms": {
+		"leviathan": {"name": "Leviathan", "after": "colossus", "element": "water", "needs": {"endurance": 0.6, "guard": 0.6}, "shape": {"pitch": 14, "plant": 1, "torso": 1.9, "chest": 0.66, "hips": 0.5, "neck": 1.35, "head": 1.1, "arm": 0.7, "arm_girth": 0.2, "leg": 0.62, "leg_girth": 0.3, "tail": 3.4, "tail_girth": 0.42}, "parts": {"back": "sail", "tail": "whip", "horns": "brow", "organ": "wave"}, "size": 1.5},
+		"thunderbird": {"name": "Thunderbird", "after": "strider", "element": "electric", "needs": {"reflex": 0.6, "endurance": 0.6}, "shape": {"pitch": 46, "plant": 0, "torso": 1.1, "chest": 0.6, "hips": 0.4, "neck": 0.75, "head": 0.95, "arm": 0.5, "arm_girth": 0.12, "leg": 1.25, "leg_girth": 0.26, "tail": 1.2, "tail_girth": 0.2}, "parts": {"head": "beak", "back": "wings", "arms": "claws", "organ": "bolt"}, "size": 1.35, "wings": 1.7},
+		"greatwood": {"name": "Greatwood", "after": "bastion", "element": "nature", "needs": {"guard": 0.6, "reflex": 0.6}, "shape": {"pitch": 74, "plant": 0, "torso": 1.7, "chest": 0.6, "hips": 0.64, "neck": 0.5, "head": 0.85, "arm": 1.7, "arm_girth": 0.22, "leg": 1.05, "leg_girth": 0.44, "tail": 1.0, "tail_girth": 0.34}, "parts": {"horns": "antlers", "arms": "claws", "organ": "roots"}, "size": 1.5},
+		"frostmaw": {"name": "Frostmaw", "after": "bastion", "element": "ice", "needs": {"guard": 0.6, "reflex": 0.6}, "shape": {"pitch": 24, "plant": 1, "torso": 1.4, "chest": 0.86, "hips": 0.52, "neck": 0.35, "head": 1.45, "arm": 1.25, "arm_girth": 0.34, "leg": 0.9, "leg_girth": 0.34, "tail": 1.1, "tail_girth": 0.3}, "parts": {"head": "maw", "back": "crystals", "arms": "claws", "organ": "armour"}, "size": 1.4},
+		"maw": {"name": "Maw", "after": "ravager", "element": "void", "needs": {"power": 0.6, "endurance": 0.6}, "shape": {"pitch": 62, "plant": 0, "torso": 1.45, "chest": 0.95, "hips": 0.7, "neck": 0.2, "head": 0.9, "arm": 1.6, "arm_girth": 0.22, "leg": 0.8, "leg_girth": 0.42, "tail": 1.6, "tail_girth": 0.4}, "parts": {"head": "mandible", "horns": "none", "arms": "scythes", "organ": "pull"}, "size": 1.45},
+		"basilisk": {"name": "Basilisk", "after": "strider", "element": "poison", "needs": {"reflex": 0.6, "endurance": 0.6}, "shape": {"pitch": 8, "plant": 1, "torso": 1.7, "chest": 0.42, "hips": 0.4, "neck": 1.7, "head": 1.0, "arm": 0.6, "arm_girth": 0.15, "leg": 0.6, "leg_girth": 0.2, "tail": 3.6, "tail_girth": 0.3}, "parts": {"head": "saurian", "back": "spikes", "tail": "whip", "organ": "spit"}, "size": 1.4},
 		"titan": {"name": "Titan", "after": "colossus", "organs": ["heart", "heart"], "needs": {"endurance": 0.6, "guard": 0.6}, "shape": {"pitch": 66, "plant": 0, "torso": 1.6, "chest": 0.86, "hips": 0.8, "neck": 0.45, "head": 0.8, "arm": 1.35, "arm_girth": 0.34, "leg": 1.15, "leg_girth": 0.52, "tail": 2.0, "tail_girth": 0.5}, "parts": {"arms": "fists", "back": "plates"}, "size": 1.75},
 		"ravager": {
 			"name": "Ravager",

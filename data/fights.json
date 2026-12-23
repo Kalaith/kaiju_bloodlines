@@ -36,6 +36,12 @@
 		"hydra": {"text": "strikes every enemy in its fight at once, a little harder, and has 22% more health.", "all": 1, "dealt": 1.06, "health": 1.22},
 		"overlord": {"text": "makes every enemy in its fight hit 20% weaker.", "scare": 0.8},
 		"drake": {"text": "has 4% more health, and breathes its element.", "health": 1.04},
+		"leviathan": {"text": "throws up waves, but hits 7% weaker.", "dealt": 0.93},
+		"thunderbird": {"text": "dodges 4% more blows, and its lightning leaps between enemies.", "dodge": 0.04},
+		"greatwood": {"text": "takes 24% less damage, and its roots hold enemies and heal allies.", "taken": 0.76},
+		"frostmaw": {"text": "has 32% more health, and grows a shell that bursts.", "health": 1.32},
+		"maw": {"text": "drags enemies in from other fights, but hits 10% weaker.", "dealt": 0.9},
+		"basilisk": {"text": "spits through any guard, but strikes 8% less often.", "haste": 0.92},
 		"titan": {"text": "survives, once a fight, a blow that would bring it down.", "survive": 1}
 	},
 	"rivals": {

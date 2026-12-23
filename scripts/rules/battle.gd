@@ -177,17 +177,22 @@ func _act(i: int) -> void:
 			if one.health > 0.0:
 				strike(i, foe)
 		return
-	# It keeps at the same enemy until that falls, unless another steps in.
+	var at: int = target(i, foes)
+	strike(i, at)
+	if _rng.randf() < one.traits.again and fighters[at].health > 0.0 and one.health > 0.0:
+		strike(i, at)
+
+
+## Whom it goes for. It keeps at the same enemy until that falls, unless
+## another steps in.
+func target(by: int, foes: Array[int]) -> int:
+	var one: Dictionary = fighters[by]
 	if one.foe not in foes:
 		one.foe = foes[_rng.randi_range(0, foes.size() - 1)]
-	var target: int = one.foe
 	for foe in foes:
 		if fighters[foe].traits.shield > 0.0:
-			target = foe
-			break
-	strike(i, target)
-	if _rng.randf() < one.traits.again and fighters[target].health > 0.0 and one.health > 0.0:
-		strike(i, target)
+			return foe
+	return one.foe
 
 
 ## One blow, or one hit of a power, worth so many times a blow. Returns the
@@ -210,7 +215,9 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 		amount *= one.traits.finish
 	for scary in standing(foe.side, one.lane):
 		amount *= fighters[scary].traits.scare
+	amount = Powers.behind_shell(self, to, amount)
 	hurt("hit", by, to, amount, int(signf(strong)), special)
+	Powers.burst(self, to)
 	if foe.traits.thorns > 0.0 and not special:
 		hurt("thorns", to, by, amount * foe.traits.thorns, 0)
 	return amount

@@ -97,11 +97,19 @@ func check_no_form_rules_alone():
 
 
 func check_no_form_rules_teams_first():
-	return _forms_against_all(3, 0, 2)
+	return _forms_against_all(3, 0, 4)
 
 
 func check_no_form_rules_teams_second():
-	return _forms_against_all(3, 1, 2)
+	return _forms_against_all(3, 1, 4)
+
+
+func check_no_form_rules_teams_third():
+	return _forms_against_all(3, 2, 4)
+
+
+func check_no_form_rules_teams_fourth():
+	return _forms_against_all(3, 3, 4)
 
 
 ## Every `parts`th final form from `part` on, against all the others.

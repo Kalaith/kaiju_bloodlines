@@ -4,29 +4,13 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** P5, P6, P7, more legends, G5, G6, G7, then the rest.
+**Suggested order:** P6, P7, more legends, G5, G6, G7, then the rest.
 
 ## Powers and elemental evolutions
 
-The Drake, breath, inheritance and all seven element effects are built (see Powers
+All seven elemental forms, their powers, inheritance and the element effects are built (see Powers
 in the design). A power is a gene and takes the element of whoever has it, so 7
 powers and 7 effects make 49 combinations without writing each one.
-
-### P5. A form and a power for every element
-Each has a first form it follows, a body of its own and one power. No
-existing final form follows the same first form with the same pair. Names and pairs are open to change.
-
-| Form | Element | After, and trains | Power it founds | What its element leaves behind |
-|---|---|---|---|---|
-| Leviathan | Water | Colossus, Endurance + Guard | **Wave:** pushes enemies back, delaying their next blow | Soaked: strikes less often |
-| Thunderbird | Electric | Strider, Reflex + Endurance | **Bolt:** leaps on to a second enemy, even in another fight | Shocked: may lose a turn |
-| Greatwood | Nature | Bastion, Guard + Reflex | **Roots:** holds an enemy and heals allies | Drained: some damage returns as health |
-| Frostmaw | Ice | Bastion, Guard + Reflex | **Armour:** a shell that takes the next blows and bursts | Brittle: guard counts for less |
-| Maw | Void | Ravager, Power + Endurance | **Pull:** drags in an enemy from another fight | Faded: hits weaker |
-| Basilisk | Poison | Strider, Reflex + Endurance | **Spit:** one enemy, hard, ignoring guard | Poisoned: weak damage that stacks and lasts |
-
-Build one at a time, each with its body, power and a side-by-side capture. The effects
-are already in `data/powers.json`.
 
 ### P6. Upgrades that fit the kaiju
 - Realm gifts are 11 small bonuses picked blindly. Make some specific: only for

@@ -3,6 +3,7 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## player's kaiju on the left and the rivals on the right. It only shows what
 ## it is told (`strike`, `struck`, `fall`, `join`); the battle is rules code.
 const Genes = preload("res://scripts/rules/genes.gd")
+const PowerFx = preload("res://scripts/presentation/kaiju/power_fx.gd")
 const ElementFx = preload("res://scripts/presentation/kaiju/element_fx.gd")
 const TILT: float = 0.52
 ## Shares of the camera's distance that stay clear of panels.
@@ -195,6 +196,67 @@ func strike(by: int, to: int) -> void:
 	create_tween().tween_method(lean, 0.0, 0.55, 0.16).set_delay(0.26)
 
 
+## The start of a power on its way to these enemies, about 0.4 seconds before it
+## reaches them.
+func cast(by: int, foes: Array, elements: Array, power: String) -> void:
+	if power == "breath":
+		breathe(by, foes, elements)
+		return
+	var actor: Dictionary = actors[by]
+	if actor.down or actor.view.plan == null or foes.is_empty():
+		return
+	if power != "armour" and actors[foes[0]].lane == actor.lane:
+		actor.foe = foes[0]
+	actor.view.breathe()
+	create_tween().tween_callback(_let_go.bind(by, foes, elements, power)).set_delay(KaijuView.BREATH - 0.05)
+
+
+func _let_go(by: int, foes: Array, elements: Array, power: String) -> void:
+	var actor: Dictionary = actors[by]
+	if actor.down:
+		return
+	var from: Vector3 = actor.view.mouths()[0]
+	var big: float = 0.8 + 0.3 * actor.view.plan.scale
+	for i in range(elements.size()):
+		var element: String = elements[i]
+		match power:
+			"wave":
+				var middle := Vector3.ZERO
+				for foe: int in foes:
+					middle += actors[foe].view.position / foes.size()
+				PowerFx.wave(self, actor.view.position, middle, element, 1.1 + 0.8 * foes.size())
+				_shake = maxf(_shake, 0.5)
+			"bolt":
+				var points: Array[Vector3] = [from]
+				for foe: int in foes:
+					points.append(_middle(foe))
+				PowerFx.bolt(self, points, element)
+			"roots":
+				PowerFx.roots(self, actors[foes[0]].view.position, element, (0.75 + 0.15 * i) * actors[foes[0]].view.plan.scale + 0.3, 1.6)
+			"armour":
+				if i == 0:
+					_drop_shell(actor)
+					actor["on_shell"] = PowerFx.shell(actor.view, actor.view.plan.head_at.y * actor.view.plan.scale, element)
+			"pull":
+				ElementFx.stream(self, _middle(foes[0]), _middle(by), element, 0.7, 1.4 * big)
+			"spit":
+				PowerFx.spit(self, from, _middle(foes[0]), element, big * (1.0 - 0.3 * i))
+
+
+func _drop_shell(actor: Dictionary) -> void:
+	if is_instance_valid(actor.get("on_shell")):
+		actor.on_shell.queue_free()
+	actor.erase("on_shell")
+
+
+## Its shell flies apart.
+func shatter(who: int, elements: Array) -> void:
+	_drop_shell(actors[who])
+	_shake = maxf(_shake, 0.6)
+	for element: String in elements:
+		ElementFx.burst(self, _middle(who), element, true, 3.0)
+
+
 ## The start of a breath over all these enemies, which reaches them about 0.4
 ## seconds later. A compound blows both its elements at once.
 func breathe(by: int, foes: Array, elements: Array) -> void:
@@ -263,7 +325,10 @@ func fall(who: int) -> void:
 	create_tween().tween_callback(_land.bind(actors[who])).set_delay(0.6)
 	for key: String in actors[who]:
 		if key.begins_with("on_") and is_instance_valid(actors[who][key]):
-			actors[who][key].emitting = false
+			if key == "on_shell":
+				actors[who][key].queue_free()
+			else:
+				actors[who][key].emitting = false
 	for actor in actors:
 		if actor.foe == who:
 			actor.foe = -1

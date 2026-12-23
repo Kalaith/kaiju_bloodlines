@@ -421,7 +421,7 @@ func _process(delta: float) -> void:
 	while _blown < battle.log.size() and battle.log[_blown].t <= _clock + BREATH:
 		var next: Dictionary = battle.log[_blown]
 		if next.kind == "power":
-			stage.breathe(next.by, next.foes, Genes.makeup(next.element))
+			stage.cast(next.by, next.foes, Genes.makeup(next.element), next.power)
 			_call.text = Text.format("fight_uses", {"name": _name(next.by), "power": Powers.title(next.power, next.element)})
 		_blown += 1
 	while _told < battle.log.size() and battle.log[_told].t <= _clock:
@@ -455,6 +455,11 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 		if not quiet:
 			_float(one.who, Text.label("fight_rises"), Style.palette.accent)
 			stage.rise(one.who)
+	elif one.kind == "burst" and not quiet:
+		stage.shatter(one.who, Genes.makeup(one.element))
+	elif one.kind == "pulled":
+		stage.join(one.who, one.lane)
+		_call.text = Text.format("fight_pulled", {"name": _name(one.by), "other": _name(one.who)})
 	elif one.kind == "miss" and not quiet:
 		_float(one.to, Text.label("fight_miss"), Style.palette.muted)
 	elif one.kind == "down":

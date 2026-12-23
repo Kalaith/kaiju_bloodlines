@@ -24,6 +24,8 @@ var _flat: SkinMesher.Muscles
 var genome: RefCounted
 ## The form's data from genes.json, or empty before it evolves.
 var form: Dictionary = {}
+## Its id.
+var last_form: String = ""
 var realm: int = 0
 ## What its realms did to its proportions (see `Realm.stretch`).
 var _stretch: Dictionary = {}
@@ -82,6 +84,7 @@ static func of(kaiju: RefCounted) -> RefCounted:
 	for id: String in kaiju.forms:
 		it._forms.append(Genes.form(id))
 		it.form = Genes.form(id)
+		it.last_form = id
 	if kaiju.legend != "":
 		it.legend_share = 1.0
 		it.form = it.form.merged(Legends.one(kaiju.legend), true)

@@ -220,9 +220,21 @@ Numbers are in `data/powers.json`; rules in `powers.gd`.
   body, turned into or strong enough in its own; half of a compound will do. If it
   is open it is always the one taken. Rivals and exiles keep to this too. A kaiju
   close to it gets a vague line on its card.
-- The first is the **Drake**: Fire, after Ravager, with Power and Endurance. It is a
-  final form beside the others. One that later turns to ice stays a Drake and
-  breathes ice.
+- Each element has one, a final form beside the others with a body of its own. One
+  that later turns to another element keeps its form and uses its power in the new one.
+
+| Form | Element | After, and trains | Power | What the power does |
+|---|---|---|---|---|
+| Drake | Fire | Ravager, Power + Endurance | Breath | hits everyone in its fight |
+| Leviathan | Water | Colossus, Endurance + Guard | Wave | hits everyone in its fight, a little less, and puts off their next blows |
+| Thunderbird | Electric | Strider, Reflex + Endurance | Bolt | hits one and leaps to another, even in another fight |
+| Greatwood | Nature | Bastion, Guard + Reflex | Roots | hits one, puts off its next blow and heals all allies |
+| Frostmaw | Ice | Bastion, Guard + Reflex | Armour | halves the next two blows, then bursts over everyone in its fight |
+| Maw | Void | Ravager, Power + Endurance | Pull | drags the weakest enemy of another fight into its own and hits it; alone, hits hard |
+| Basilisk | Poison | Strider, Reflex + Endurance | Spit | hits one straight through its guard |
+
+- A compound of Nature and Ice, or of Electric and Poison, fits two of these after
+  the same training. Which it becomes is chance.
 - An elemental form founds a **power**, an organ, which is a gene with a shown and a
   hidden half like any other. Wild kaiju have none and mutation never gives one.
   A child of a Drake breathes about 1 time in 3 and carries it hidden as often.
@@ -239,8 +251,11 @@ Numbers are in `data/powers.json`; rules in `powers.gd`.
   counts for less), Faded (hits weaker).
 - Essence of its own element strengthens a power exactly as much as it does every
   other blow, not more.
-- An inherited breath wins 57 to 79 of 100 fights against the same kaiju without it.
-- It shows on the body as a glowing throat and vents, smaller if only inherited. In
+- An inherited power wins 56 to 89 of 100 fights against the same kaiju without it,
+  alone or among three. Every final form wins between 23 and 76 of 100 against the
+  others. Both are kept in bounds by checks.
+- It shows on the body, smaller if only inherited: a glowing throat, gills, coils, roots
+  round the arms, slabs on the shoulders, a hole over the back or sacs at the jaw. In
   a fight the kaiju steps back, rears up and blows from every head, and whoever
   suffers from it looks it until it ends.
 

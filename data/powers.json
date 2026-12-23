@@ -3,7 +3,13 @@
 	"compound": 0.5,
 	"first_blow": 2,
 	"powers": {
-		"breath": {"name": "Breath", "text": "hits everyone in its fight.", "every": 3, "worth": 1.24}
+		"breath": {"name": "Breath", "text": "hits everyone in its fight.", "every": 3, "worth": 1.24},
+		"wave": {"name": "Wave", "text": "strikes everyone in its fight and throws them back, so that they strike later.", "every": 3, "worth": 0.9, "delay": 0.3},
+		"bolt": {"name": "Bolt", "text": "strikes one enemy and leaps on to another, even in another fight.", "every": 3, "worth": 1.2, "leap": 0.45},
+		"roots": {"name": "Roots", "text": "holds one enemy fast and heals all its allies.", "every": 3, "worth": 0.8, "delay": 0.4, "heal": 0.025},
+		"armour": {"name": "Armour", "text": "grows a shell that takes most of the next two blows, then bursts over everyone in its fight.", "every": 3, "worth": 0.9, "blows": 2, "holds": 0.5},
+		"pull": {"name": "Pull", "text": "drags in the weakest enemy of another fight, or strikes hard at one here.", "every": 3, "worth": 1.35, "delay": 1.5},
+		"spit": {"name": "Spit", "text": "strikes one enemy hard, straight through its guard.", "every": 3, "worth": 1.2}
 	},
 	"effects": {
 		"fire": {"name": "Burning", "seconds": 3.0, "tick": 1.0, "hurt": 0.16},

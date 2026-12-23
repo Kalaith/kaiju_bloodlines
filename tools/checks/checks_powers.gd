@@ -7,6 +7,7 @@ const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
+const KaijuView = preload("res://scripts/presentation/kaiju/kaiju_view.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
@@ -136,4 +137,76 @@ func check_breath_in_battle():
 		if entry.kind == "effect":
 			ids[entry.id] = true
 	_check("a compound leaves both", ids.has("fire") and ids.has("poison"), str(ids))
+	return verdict()
+
+
+## Each power, as born with, against a twin without: alone and among three.
+func check_every_power_helps_without_deciding():
+	var told: Array[String] = []
+	for power: String in Powers.data().powers:
+		var won: Array[int] = [0, 0]
+		for i in range(70):
+			var element: String = Genes.data().elements.keys()[i % 7]
+			var plain: RefCounted = _pure(element, i)
+			won[0] += int(Battle.between([_pure(element, i, power)], [plain], i * 31).won)
+			var beside: Array = [_pure("ice", i + 1), _pure("fire", i + 2)]
+			won[1] += int(Battle.between([_pure(element, i, power)] + beside, [plain] + beside, i * 31).won)
+		told.append("%s %.2f and %.2f" % [power, won[0] / 70.0, won[1] / 70.0])
+		_check("%s helps" % power, won[0] + won[1] > 77, told[-1])
+		_check("%s does not decide all" % power, won[0] < 63 and won[1] < 63, told[-1])
+	print("    inherited powers alone and among three: " + ", ".join(told))
+	return verdict()
+
+
+func check_what_each_power_does():
+	var plain: RefCounted = _pure("ice", 7)
+	var tough: RefCounted = _pure("ice", 7)
+	tough.raised.endurance = 1.0
+	for element: String in ["electric", "nature"]:
+		var bolt: RefCounted = Battle.between([_pure(element, 5, "bolt"), plain], [plain, plain], 4)
+		_check("a bolt leaps, also elsewhere", _uses(bolt)[0].foes.size() == 2 and bolt.fighters[_uses(bolt)[0].foes[0]].side == 1)
+	_check("not alone", _uses(Battle.between([_pure("fire", 5, "bolt")], [plain], 4))[0].foes.size() == 1)
+	_check("a wave hits all", _uses(Battle.between([_pure("fire", 5, "wave")], [plain, plain, plain], 4))[0].foes.size() == 3)
+	_check("spit hits one", _uses(Battle.between([_pure("fire", 5, "spit")], [plain, plain, plain], 4))[0].foes.size() == 1)
+	var healed: int = 0
+	var pulled: int = 0
+	var bursts: int = 0
+	for i in range(12):
+		for entry: Dictionary in Battle.between([_pure("fire", 5, "roots"), plain], [tough, tough], i).log:
+			healed += int(entry.kind == "heal" and entry.to == 1)
+		var pull: RefCounted = Battle.between([_pure("fire", 5, "pull"), plain], [tough, tough], i)
+		for entry: Dictionary in pull.log:
+			if entry.kind == "pulled":
+				pulled += 1
+				_check("only from another fight", entry.who == 3 or entry.t > 5.0)
+		var shell: Array[Dictionary] = Battle.between([_pure("fire", 5, "armour")], [tough], i).log
+		for k in range(shell.size()):
+			if shell[k].kind == "burst":
+				bursts += 1
+	_check("roots heal an ally elsewhere", healed > 6, str(healed))
+	_check("a pull drags someone over", pulled >= 12, str(pulled))
+	_check("shells burst", bursts >= 12, str(bursts))
+	return verdict()
+
+
+func _uses(battle: RefCounted) -> Array:
+	return battle.log.filter(func(entry: Dictionary) -> bool: return entry.kind == "power")
+
+
+func check_every_element_founds_a_power():
+	var founds: Dictionary = {}
+	for id: String in Genes.data().forms:
+		var form: Dictionary = Genes.form(id)
+		if form.has("element"):
+			founds[form.element] = form.parts.organ
+			var kaiju: RefCounted = _pure(form.element)
+			kaiju.genome.attuned = 40.0
+			kaiju.forms.assign([form.after])
+			for stat: String in form.needs:
+				kaiju.raised[stat] = 0.7
+			_check("%s can be reached" % id, kaiju.can_evolve(id) and kaiju.imagined(id).power() == form.parts.organ)
+			_check("%s sculpts" % id, KaijuView.sculpt(kaiju.imagined(id), 0.12).has("skin"))
+	_check("seven elements, seven powers", founds.size() == 7 and founds.values().size() == Powers.data().powers.size(), str(founds))
+	for power: String in founds.values():
+		_check("%s shows on whoever inherits it" % power, KaijuView.sculpt(_pure("fire", 5, power), 0.12).has("skin"))
 	return verdict()

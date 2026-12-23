@@ -49,22 +49,107 @@ static func use(battle: RefCounted, by: int, foes: Array[int]) -> bool:
 	own.used += 1
 	var how: Dictionary = data().powers[now.organ]
 	own.turn = own.blows + maxi(int(how.every) - int(own.sooner), 1)
-	battle.log.append({"t": battle.time, "kind": "power", "power": now.organ, "by": by, "foes": foes.duplicate(), "element": battle.fighters[by].element})
+	var aimed: Array[int] = _aim(battle, by, foes, now.organ)
+	battle.log.append({"t": battle.time, "kind": "power", "power": now.organ, "by": by, "foes": aimed.duplicate(), "element": battle.fighters[by].element})
+	var worth: float = float(how.worth) * now.strength
 	match now.organ:
 		"breath":
-			for foe in foes:
-				_hit(battle, by, foe, float(how.worth) * now.strength)
+			for foe in aimed:
+				_hit(battle, by, foe, worth)
+		"wave":
+			for foe in aimed:
+				if _hit(battle, by, foe, worth):
+					_hold(battle, foe, float(how.delay) * now.strength)
+		"bolt":
+			for i in range(aimed.size()):
+				_hit(battle, by, aimed[i], worth * (1.0 if i == 0 else float(how.leap)))
+		"roots":
+			if _hit(battle, by, aimed[0], worth):
+				_hold(battle, aimed[0], float(how.delay) * now.strength)
+			for ally in battle.standing(battle.fighters[by].side):
+				battle.heal(ally, battle.fighters[ally].most * float(how.heal) * now.strength)
+		"armour":
+			battle.fighters[by].shell = {"blows": int(how.blows), "holds": float(how.holds) * now.strength, "worth": worth}
+		"pull":
+			_drag(battle, by, aimed[0], float(how.delay))
+			_hit(battle, by, aimed[0], worth)
+		"spit":
+			var pierce: float = battle.fighters[by].traits.pierce
+			battle.fighters[by].traits.pierce = 1.0
+			_hit(battle, by, aimed[0], worth)
+			battle.fighters[by].traits.pierce = pierce
 	return true
 
 
-## A power's hit on one enemy, and what its element leaves there.
-static func _hit(battle: RefCounted, by: int, to: int, worth: float) -> void:
+## Whom a power is meant for: everyone in the fight, or the one it is fighting
+## already (or who shields that one), and for some another elsewhere.
+static func _aim(battle: RefCounted, by: int, foes: Array[int], organ: String) -> Array[int]:
+	if organ in ["breath", "wave", "armour"]:
+		return foes.duplicate()
+	var target: int = battle.target(by, foes)
+	var others: Array[int] = battle.standing(1 - battle.fighters[by].side).filter(func(foe: int) -> bool: return foe != target and battle.time >= battle.fighters[foe].here)
+	if organ == "bolt" and not others.is_empty():
+		var near: Array[int] = others.filter(func(foe: int) -> bool: return foe in foes)
+		return [target, (others if near.is_empty() else near)[0]]
+	if organ == "pull":
+		var away: Array[int] = others.filter(func(foe: int) -> bool: return foe not in foes)
+		away.sort_custom(func(a: int, b: int) -> bool: return battle.fighters[a].health < battle.fighters[b].health)
+		if not away.is_empty():
+			return [away[0]]
+	return [target]
+
+
+## Puts off someone's next blow by a share of its wait.
+static func _hold(battle: RefCounted, who: int, share: float) -> void:
+	battle.fighters[who].next += battle.fighters[who].wait * share
+
+
+## Into the fight of whoever pulls, if it was in another.
+static func _drag(battle: RefCounted, by: int, who: int, share: float) -> void:
+	var foe: Dictionary = battle.fighters[who]
+	if foe.lane == battle.fighters[by].lane:
+		return
+	foe.lane = battle.fighters[by].lane
+	foe.foe = -1
+	_hold(battle, who, share)
+	battle.log.append({"t": battle.time, "kind": "pulled", "who": who, "by": by, "lane": foe.lane})
+
+
+## What a shell lets through of a blow. The last blow it takes breaks it, and
+## it bursts over everyone in the fight.
+static func behind_shell(battle: RefCounted, who: int, amount: float) -> float:
+	var shell: Dictionary = battle.fighters[who].get("shell", {})
+	if shell.is_empty():
+		return amount
+	shell.blows -= 1
+	if shell.blows <= 0:
+		battle.fighters[who].erase("shell")
+		battle.fighters[who].bursting = shell.worth
+	return amount * (1.0 - shell.holds)
+
+
+## After the blow that broke its shell has landed.
+static func burst(battle: RefCounted, who: int) -> void:
+	var one: Dictionary = battle.fighters[who]
+	if not one.has("bursting"):
+		return
+	var worth: float = one.bursting
+	one.erase("bursting")
+	battle.log.append({"t": battle.time, "kind": "burst", "who": who, "element": one.element})
+	if one.health > 0.0:
+		for foe: int in battle.standing(1 - one.side, one.lane):
+			_hit(battle, who, foe, worth)
+
+
+## A power's hit on one enemy, and what its element leaves there. False when dodged.
+static func _hit(battle: RefCounted, by: int, to: int, worth: float) -> bool:
 	var dealt: float = battle.strike(by, to, worth, true)
 	if dealt <= 0.0:
-		return
+		return false
 	var parts: Array = Genes.makeup(battle.fighters[by].element)
 	for element: String in parts:
 		_leave(battle, by, to, element, dealt, 1.0 if parts.size() == 1 else float(data().compound))
+	return true
 
 
 static func _leave(battle: RefCounted, by: int, to: int, element: String, dealt: float, share: float) -> void:

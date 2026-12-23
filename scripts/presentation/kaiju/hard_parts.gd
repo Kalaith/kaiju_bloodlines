@@ -6,6 +6,7 @@ const HardMesh = preload("res://scripts/presentation/kaiju/hard_mesh.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const PowerParts = preload("res://scripts/presentation/kaiju/power_parts.gd")
 const SenseParts = preload("res://scripts/presentation/kaiju/sense_parts.gd")
+const FormParts = preload("res://scripts/presentation/kaiju/form_parts.gd")
 const LegendParts = preload("res://scripts/presentation/kaiju/legend_parts.gd")
 const ElementParts = preload("res://scripts/presentation/kaiju/element_parts.gd")
 
@@ -50,6 +51,7 @@ static func build(body_plan: RefCounted) -> Array:
 	it._upbringing()
 	ElementParts.grow(it)
 	PowerParts.grow(it)
+	FormParts.grow(it)
 	LegendParts.grow(it)
 	return it.mesh.arrays()
 

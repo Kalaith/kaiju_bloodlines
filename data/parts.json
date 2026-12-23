@@ -48,6 +48,12 @@
 	"organ": {
 		"none": {"text": ""},
 		"breath": {"text": ""},
+		"wave": {"text": ""},
+		"bolt": {"text": ""},
+		"roots": {"text": ""},
+		"armour": {"text": ""},
+		"pull": {"text": ""},
+		"spit": {"text": ""},
 		"heart": {"text": "Slowly heals in a fight, and rests faster.", "mend": 0.006, "rest": 1.2},
 		"ember": {"text": "Whatever essence it meets counts for more.", "absorb": 1.5}
 	}
