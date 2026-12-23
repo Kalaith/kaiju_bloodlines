@@ -16,6 +16,7 @@ const Raid = preload("res://scripts/rules/raid.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
@@ -466,7 +467,7 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 			kaiju.learn(float(Raid.data().insight.watch))
 			_tell("news_watched", {"name": kaiju.genome.name}, kaiju.id)
 	elif job == "rest":
-		kaiju.fatigue = maxi(kaiju.fatigue - Balance.integer("fatigue.rest"), 0)
+		kaiju.fatigue = maxi(kaiju.fatigue - roundi(Balance.number("fatigue.rest") * Parts.worth(kaiju.parts(), "rest")), 0)
 	else:
 		kaiju.fatigue = mini(kaiju.fatigue + cost_of(kaiju, job) + int(beside.tires), 100)
 
@@ -540,7 +541,7 @@ func _rampage() -> void:
 		report.paid += Rampage.pay(kaiju, where.id)
 		_expose(kaiju, where.element, Balance.number("essence.from.rampage"))
 		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) else 1
-		kaiju.fatigue = mini(kaiju.fatigue + int(Rampage.district(where.id).fatigue), 100)
+		kaiju.fatigue = mini(kaiju.fatigue + roundi(float(Rampage.district(where.id).fatigue) * Parts.worth(kaiju.parts(), "rampage")), 100)
 		if visitor == null and (rng.randf() < float(Rampage.data().meet_chance) or is_all_kin()):
 			visitor = Kaiju.make(Genome.wild(rng), 0.3)
 			# One more, as tonight counts too.

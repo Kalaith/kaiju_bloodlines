@@ -5,6 +5,7 @@ extends RefCounted
 ## every few turns. A compound leaves both its elements' effects, each weaker.
 ## Rules code: every roll uses the battle's generator.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 const PATH: String = "res://data/powers.json"
 ## The gene slot powers are in, and having none.
 const SLOT: String = "organ"
@@ -32,7 +33,8 @@ static func title(organ: String, element: String) -> String:
 ## none, 1 for full). Its blows already carry how strong its element is in it.
 static func ready(kaiju: RefCounted) -> Dictionary:
 	var organ: String = kaiju.power()
-	return {"organ": organ, "strength": kaiju.power_strength(), "turn": int(data().first_blow), "blows": 0}
+	return {"organ": organ, "strength": kaiju.power_strength(), "turn": int(data().first_blow), "blows": 0,
+		"sooner": int(Parts.worth(kaiju.parts(), "sooner")) if organ != "" else 0}
 
 
 ## Its turn to act: true when it used its power instead of a blow.
@@ -44,7 +46,7 @@ static func use(battle: RefCounted, by: int, foes: Array[int]) -> bool:
 	if own.blows < own.turn:
 		return false
 	var how: Dictionary = data().powers[own.organ]
-	own.turn = own.blows + int(how.every)
+	own.turn = own.blows + maxi(int(how.every) - int(own.sooner), 1)
 	battle.log.append({"t": battle.time, "kind": "power", "power": own.organ, "by": by, "foes": foes.duplicate(), "element": battle.fighters[by].element})
 	match own.organ:
 		"breath":

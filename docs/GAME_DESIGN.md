@@ -135,6 +135,19 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
   inherit part of that too.
 - Later rivals and raiders can be compounds.
 
+## Body parts
+
+Numbers are in `data/parts.json`; rules in `parts.gd`.
+
+- Every part of the head, horns, arms, back and tail does one small thing, in the
+  same words as the abilities of forms: wings dodge but cost health, a shell is
+  strong but slow, spikes hurt back, crystals bring a power sooner, a sail rests
+  faster. No part wins more than 62 of 100 fights against the others of its slot.
+- What counts is the part it has now, not the one it was born with. The drawing and
+  the fights ask the same function (`Kaiju.parts`).
+- Rivals and raiders have it too. What a part does is known once seen in a fight,
+  and then stands on the genes page.
+
 ## Powers
 
 Numbers are in `data/powers.json`; rules in `powers.gd`.
@@ -162,7 +175,7 @@ Numbers are in `data/powers.json`; rules in `powers.gd`.
   counts for less), Faded (hits weaker).
 - Essence of its own element strengthens a power exactly as much as it does every
   other blow, not more.
-- An inherited breath wins 57 to 77 of 100 fights against the same kaiju without it.
+- An inherited breath wins 57 to 79 of 100 fights against the same kaiju without it.
 - It shows on the body as a glowing throat and vents, smaller if only inherited. In
   a fight the kaiju steps back, rears up and blows from every head, and whoever
   suffers from it looks it until it ends.
@@ -270,5 +283,5 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 - Is losing a guard for good fair, and does it make children feel precious?
 - Losing a guard at the wrong moment can set a small paddock back weeks. Too much?
 - Are the kaiju interesting and varied enough to collect?
-- Forms and elements change how a kaiju fights. Single body parts will too
-  (backlog, B1). How much, before bodies stop being chosen for their looks?
+- Body parts change how a kaiju fights, a little. How much more could they, before
+  bodies stop being chosen for their looks?

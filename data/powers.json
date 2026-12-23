@@ -3,12 +3,12 @@
 	"compound": 0.5,
 	"first_blow": 2,
 	"powers": {
-		"breath": {"name": "Breath", "text": "hits everyone in its fight.", "every": 3, "worth": 1.12}
+		"breath": {"name": "Breath", "text": "hits everyone in its fight.", "every": 3, "worth": 1.24}
 	},
 	"effects": {
 		"fire": {"name": "Burning", "seconds": 3.0, "tick": 1.0, "hurt": 0.16},
-		"poison": {"name": "Poisoned", "seconds": 12.0, "tick": 2.0, "hurt": 0.08, "stacks": true},
-		"water": {"name": "Soaked", "seconds": 6.0, "slow": 0.08},
+		"poison": {"name": "Poisoned", "seconds": 12.0, "tick": 2.0, "hurt": 0.09, "stacks": true},
+		"water": {"name": "Soaked", "seconds": 6.0, "slow": 0.1},
 		"electric": {"name": "Shocked", "seconds": 5.0, "stun": 0.12},
 		"nature": {"name": "Drained", "seconds": 1.5, "drain": 0.45},
 		"ice": {"name": "Brittle", "seconds": 7.0, "guard": 0.4},

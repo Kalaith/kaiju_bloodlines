@@ -5,6 +5,7 @@ const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 
+const Parts = preload("res://scripts/rules/parts.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
 const SMALL: int = 20
@@ -12,7 +13,10 @@ const SMALL: int = 20
 
 ## `hides` says of a slot whether its hidden gene is unknown; `measured` whether
 ## potential is known in numbers, `awake` whether what is inside it is known.
-static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Callable(), measured: bool = true, awake: bool = true) -> void:
+## `now` is what it has in each slot today, and `seen` what has been seen in a
+## fight, without which nobody knows what a part does (null: everything).
+static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Callable(), measured: bool = true, awake: bool = true,
+		now: Dictionary = {}, seen: Variant = null) -> void:
 	for child in into.get_children():
 		into.remove_child(child)
 		child.queue_free()
@@ -39,6 +43,7 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 		elif origin.ends_with("acquired"):
 			row.add_child(Style.ui.label(Text.label("lab_acquired"), SMALL, Style.palette.accent))
 		into.add_child(row)
+		_tell_effect(into, slot, genome, now, seen)
 		var unknown: bool = hides.is_valid() and hides.call(slot)
 		if (unknown and not blank) or (not unknown and names[0] != names[1]):
 			var hidden: Label = Style.ui.label(Text.label("genes_unknown") if unknown else Text.format("lab_hidden", {"part": names[1]}), 18, Style.palette.muted)
@@ -68,3 +73,20 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 		row.add_child(meter)
 		row.add_child(Style.ui.label(str(genome.potential[stat]), SMALL))
 		into.add_child(row)
+
+
+## What the part in a slot does, or the one that has taken its place since.
+static func _tell_effect(into: VBoxContainer, slot: String, genome: RefCounted, now: Dictionary, seen: Variant) -> void:
+	if not Parts.data().has(slot):
+		return
+	var part: String = now.get(slot, genome.part(slot))
+	var known: bool = seen == null or Knowledge.part_key(slot, part) in seen
+	var told: String = Parts.one(slot, part).text if known else ""
+	if part != genome.part(slot):
+		told = Text.format("genes_now", {"part": Genes.part_name(slot, part), "text": told}).strip_edges()
+	if told == "":
+		return
+	var line: Label = Style.ui.wrapped(told, 18, Style.palette.text)
+	# Wide enough for one line, as the page is as tall as the screen allows.
+	line.custom_minimum_size.x = 500
+	into.add_child(line)

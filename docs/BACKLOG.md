@@ -4,7 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** B1, H1, B2, B3, H2, H3, L1, L2:
+**Suggested order:** H1, B2, B3, H2, H3, L1, L2:
 bodies and memory first, as legends are made of both. The rest as it appeals.
 
 ## Funding and lab upgrades
@@ -61,31 +61,8 @@ are already in `data/powers.json`.
 **The idea.** Wings, armour, extra limbs, organs and senses grow from how a kaiju
 lives, can be seen, and matter. Half of this exists: horns, arms, back and tail
 have 19 parts between them, passed on and changed by forms and realms, and forms
-can add arms and heads. But no part does anything, and a realm picks its new
-part blindly.
-
-### B1. Every part does something
-- Each part gets a small effect and, where it is strong, a price. `battle.gd`
-  already adds up traits from forms and gifts; parts become a third source, in
-  the same words, so most of this is data.
-- First move "which part does it have now" out of `body_plan.gd`, where only the
-  drawing can see it, into `kaiju.gd`, so what is drawn and what fights agree.
-- Rivals and raiders get this too, so the ladder needs a fresh look.
-- First guesses:
-
-| Part | In a fight | Elsewhere |
-|---|---|---|
-| Wings | dodges more, less health | tires less on rampages |
-| Plates, shell | takes less damage, strikes less often | |
-| Spikes | returns some damage | |
-| Crystals | its power comes sooner | |
-| Sail | | heals and rests faster |
-| Fists, claws, pincers, scythes | ignore guard, strike twice, hit harder, finish the wounded | |
-| Club, spiked, blade, whip | one small effect each | |
-
-- Wings and plates share the back, so a kaiju has one or the other. That is a
-  good choice to have to make, and it keeps bodies readable.
-- *Done when* no part wins clearly more than the rest between equal kaiju.
+can add arms and heads. Each does a small thing in a fight, but a realm picks its
+new part blindly.
 
 ### B2. Limbs, organs and senses
 Three new gene slots, inherited like horns. "None" is what wild kaiju have, and

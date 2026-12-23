@@ -34,7 +34,7 @@ func fill(kaiju: RefCounted) -> void:
 		child.queue_free()
 	if page == "genes":
 		var run: RefCounted = screen.main.run
-		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines, Knowledge.organ(run, kaiju))
+		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines, Knowledge.organ(run, kaiju), kaiju.parts(), run.seen)
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "essence":
 		_fill_heading(kaiju)

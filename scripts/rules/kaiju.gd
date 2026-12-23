@@ -5,6 +5,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 
@@ -198,19 +199,28 @@ func forms_fit() -> bool:
 	return forms.all(func(id: String) -> bool: return not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element()))
 
 
+## The part it has in every slot now: what its forms and realms gave it, over
+## what it was born with.
+func parts() -> Dictionary:
+	var found: Dictionary = {}
+	for slot: String in genome.slots:
+		found[slot] = genome.part(slot)
+	for id in forms:
+		found.merge(Genes.form(id).parts, true)
+	found.merge(Realm.body(genome, realm).parts, true)
+	return found
+
+
 ## The genome it passes on: what it turned into and its forms' parts come first,
 ## ahead of the two genes it was born with. For breeding only, never saved.
 func heritage() -> RefCounted:
 	var it: RefCounted = Genome.from_snapshot(genome.snapshot())
 	if turned != "":
 		it.element.push_front(turned)
-	var parts: Dictionary = {}
-	for id in forms:
-		parts.merge(Genes.form(id).parts, true)
-	parts.merge(Realm.body(genome, realm).parts, true)
-	for slot: String in parts:
-		if parts[slot] != genome.part(slot):
-			it.slots[slot].push_front(parts[slot])
+	var now: Dictionary = parts()
+	for slot: String in now:
+		if now[slot] != genome.part(slot):
+			it.slots[slot].push_front(now[slot])
 	return it
 
 

@@ -5,6 +5,7 @@ extends RefCounted
 ## one where its side is doing worst. `log` tells it in order for the screen.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const PATH: String = "res://data/fights.json"
@@ -108,11 +109,11 @@ func _enter(team: Array, side: int, other_size: int) -> void:
 static func traits_of(kaiju: RefCounted) -> Dictionary:
 	var total: Dictionary = TRAITS.duplicate()
 	for trait_data: Dictionary in kaiju.forms.map(func(form: String) -> Dictionary: return data().traits[form]) \
-			+ kaiju.gifts.map(func(gift: String) -> Dictionary: return Realm.data().gifts[gift]):
+			+ kaiju.gifts.map(func(gift: String) -> Dictionary: return Realm.data().gifts[gift]) + Parts.traits(kaiju.parts()):
 		for key: String in trait_data:
 			if key in FACTORS:
 				total[key] *= float(trait_data[key])
-			elif key not in ["text", "name"]:
+			elif TRAITS.has(key):
 				total[key] += float(trait_data[key])
 	# Gifts add up without end, but nobody has less than no guard.
 	total.pierce = minf(total.pierce, 1.0)

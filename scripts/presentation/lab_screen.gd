@@ -243,7 +243,7 @@ func _refresh() -> void:
 		label.queue_free()
 	_names.clear()
 	if alone:
-		GenesList.fill(_genes, kaiju.genome)
+		GenesList.fill(_genes, kaiju.genome, Callable(), true, true, kaiju.parts())
 		_left.reset_size()
 		_fill_raise(kaiju)
 	else:

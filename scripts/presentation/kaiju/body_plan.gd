@@ -69,10 +69,9 @@ static func of(kaiju: RefCounted) -> RefCounted:
 	for id: String in kaiju.forms:
 		it._forms.append(Genes.form(id))
 		it.form = Genes.form(id)
-		it._parts.merge(it.form.parts, true)
 	it.realm = kaiju.realm
 	it._beyond = Realm.body(kaiju.genome, kaiju.realm)
-	it._parts.merge(it._beyond.parts, true)
+	it._parts = kaiju.parts()
 	if it._beyond.arms2 or it._beyond.heads:
 		it.form = it.form.duplicate()
 		for limbs: String in ["arms2", "heads"]:
@@ -87,7 +86,7 @@ static func of(kaiju: RefCounted) -> RefCounted:
 
 ## The part in a slot: a form can replace what the kaiju was born with.
 func part(slot: String) -> String:
-	return _parts.get(slot, genome.part(slot))
+	return _parts[slot]
 
 
 func planted() -> bool:

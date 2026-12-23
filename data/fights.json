@@ -28,14 +28,14 @@
 		"strider": {"text": "strikes 12% more often.", "haste": 1.12},
 		"colossus": {"text": "has 14% more health.", "health": 1.14},
 		"asura": {"text": "has a 25% chance to strike twice.", "again": 0.25},
-		"juggernaut": {"text": "ignores half of an enemy's guard.", "pierce": 0.5},
+		"juggernaut": {"text": "ignores 40% of an enemy's guard.", "pierce": 0.4},
 		"fortress": {"text": "takes every blow aimed at its allies in the same fight, and 25% less damage.", "shield": 1, "taken": 0.75},
 		"behemoth": {"text": "returns 30% of the damage it takes.", "thorns": 0.3},
 		"wyvern": {"text": "dodges 18% more blows.", "dodge": 0.18},
 		"reaper": {"text": "hits 60% harder once an enemy is below half health.", "finish": 1.6},
-		"hydra": {"text": "strikes every enemy in its fight at once, and has 15% more health.", "all": 1, "dealt": 1.0, "health": 1.15},
+		"hydra": {"text": "strikes every enemy in its fight at once, a little harder, and has 22% more health.", "all": 1, "dealt": 1.06, "health": 1.22},
 		"overlord": {"text": "makes every enemy in its fight hit 20% weaker.", "scare": 0.8},
-		"drake": {"text": "has 8% more health, and breathes its element.", "health": 1.08}
+		"drake": {"text": "has 4% more health, and breathes its element.", "health": 1.04}
 	},
 	"rivals": {
 		"sizes": [1, 1, 2, 2, 3],

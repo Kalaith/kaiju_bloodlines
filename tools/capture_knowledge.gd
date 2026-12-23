@@ -4,6 +4,7 @@ extends "res://tools/capture_game.gd"
 ## Run: .\tools\Capture.ps1 -Tour res://tools/capture_knowledge.gd
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
+const Parts = preload("res://scripts/rules/parts.gd")
 
 
 func tour() -> void:
@@ -30,7 +31,11 @@ func tour() -> void:
 	await frames(3)
 	play = main.screens.current
 	run.find(3).known.assign([run.find(3).loves(), run.find(3).dislikes()])
-	run.machines.assign(["press", "scales", "meter", "scanner"])
+	run.machines.assign(["press", "scales", "meter", "scanner", "scanner2"])
+	# Every part seen at work: as long as the genes page gets.
+	for slot: String in Parts.data():
+		for part: String in Parts.data()[slot]:
+			run.seen.append("part:%s:%s" % [slot, part])
 	run.selected = 3
 	await sculpted("", 0.5)
 	await press("card")

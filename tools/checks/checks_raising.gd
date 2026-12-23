@@ -167,6 +167,8 @@ func check_rampages():
 	_check("and tired", a.fatigue == int(Rampage.district(where.id).fatigue), str(a.fatigue))
 	_check("it is back at its place", run.party.is_empty() and a.job == "power" and run.company(b, "power").kind == "spar")
 	a.fatigue = 60
+	# A back that changes nothing about resting.
+	a.genome.slots.back[0] = "spikes"
 	_check("the tired stay home", run.rampage_block(a) == "rampage_tired")
 	a.fatigue = 0
 	run.join_party(a)
