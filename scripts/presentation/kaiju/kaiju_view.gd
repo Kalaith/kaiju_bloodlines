@@ -1,12 +1,12 @@
 extends Node3D
 ## One living kaiju on the stage. `show_kaiju` sculpts its body on a worker
-## thread and swaps it in when ready, so dragging a slider never freezes the
-## screen; asking again while one is being sculpted keeps only the newest.
+## thread, or a little every frame where there are none (browsers), and swaps it
+## in when ready, so the screen never freezes; asking again while one is being
+## sculpted keeps only the newest. Recent bodies are kept, so showing one again,
+## as when coming back to the paddock, costs nothing.
 signal sculpted
 
-const BodyPlan = preload("res://scripts/presentation/kaiju/body_plan.gd")
-const SkinMesher = preload("res://scripts/presentation/kaiju/skin_mesher.gd")
-const HardParts = preload("res://scripts/presentation/kaiju/hard_parts.gd")
+const SculptJob = preload("res://scripts/presentation/kaiju/sculpt_job.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
@@ -16,6 +16,18 @@ const PATTERNS: Array[String] = ["stripes", "spots", "scales", "bands"]
 const FED: Array[String] = ["fire", "water", "electric", "nature", "ice", "void", "poison"]
 const FINE: float = 0.036
 const QUICK: float = 0.07
+## How many finished bodies are kept.
+const KEPT: int = 24
+## Without threads, the microseconds of each frame that sculpting may take,
+## shared by every view: more while its kaiju is not on the stage at all.
+const SHARE: int = 10000
+const FIRST_SHARE: int = 25000
+
+static var threaded: bool = OS.has_feature("threads")
+## What a body depends on -> {plan, top, skin_mesh, hard_mesh}, oldest first.
+static var _made: Dictionary = {}
+static var _frame: int = -1
+static var _spent: int = 0
 
 var plan: RefCounted
 ## Its highest point, horns and wings included, before `plan.scale`.
@@ -23,6 +35,9 @@ var top: float = 0.0
 var walking: bool = false
 var _skeleton: Skeleton3D
 var _task: int = -1
+var _job: SculptJob
+## Which entry of `_made` is being sculpted.
+var _key: String = ""
 var _result: Dictionary = {}
 var _waiting: Dictionary = {}
 var _clock: float = 0.0
@@ -39,30 +54,37 @@ func show_kaiju(kaiju: RefCounted, cell: float = FINE) -> void:
 
 
 func is_sculpting() -> bool:
-	return _task != -1 or not _waiting.is_empty()
+	return _is_busy() or not _waiting.is_empty()
+
+
+func _is_busy() -> bool:
+	return _task != -1 or _job != null or not _result.is_empty()
 
 
 func _start() -> void:
-	if _task != -1 or _waiting.is_empty():
+	if _is_busy() or _waiting.is_empty():
 		return
-	var job: Dictionary = _waiting
+	var kaiju: RefCounted = _waiting.kaiju
+	var cell: float = _waiting.cell
 	_waiting = {}
-	_result = {}
-	_task = WorkerThreadPool.add_task(_sculpt.bind(job))
+	_key = str([kaiju.genome.snapshot(), kaiju.growth, kaiju.raised, kaiju.forms, kaiju.fed, cell])
+	if _made.has(_key):
+		_result = _made[_key]
+		return
+	var job := SculptJob.new(kaiju, cell)
+	if threaded:
+		_task = WorkerThreadPool.add_task(_run.bind(job))
+	else:
+		_job = job
 
 
-func _sculpt(job: Dictionary) -> void:
-	_result = sculpt(job.kaiju, job.cell)
+func _run(job: SculptJob) -> void:
+	_result = job.finish()
 
 
 ## The whole body as mesh arrays. No nodes, so checks can call it too.
 static func sculpt(kaiju: RefCounted, cell: float) -> Dictionary:
-	var body: RefCounted = BodyPlan.of(kaiju)
-	var hard: Array = HardParts.build(body)
-	var top: float = body.head_at.y
-	for point: Vector3 in hard[Mesh.ARRAY_VERTEX]:
-		top = maxf(top, point.y)
-	return {"plan": body, "skin": SkinMesher.new(body, cell).build(), "hard": hard, "top": top}
+	return SculptJob.new(kaiju, cell).finish()
 
 
 func _exit_tree() -> void:
@@ -71,17 +93,55 @@ func _exit_tree() -> void:
 		_task = -1
 
 
-func _process(delta: float) -> void:
-	if _task != -1 and WorkerThreadPool.is_task_completed(_task):
+## True when `_result` holds a body to put on the stage.
+func _is_done() -> bool:
+	if _task != -1:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return false
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		_embody(_result)
+	elif _job != null:
+		if not _work():
+			return false
+		_result = _job.result
+		_job = null
+	return not _result.is_empty()
+
+
+## Sculpts for what is left of this frame's share. True once finished.
+func _work() -> bool:
+	if _frame != Engine.get_process_frames():
+		_frame = Engine.get_process_frames()
+		_spent = 0
+	var share: int = SHARE if _skeleton != null else FIRST_SHARE
+	while _spent < share:
+		var began: int = Time.get_ticks_usec()
+		var finished: bool = _job.step()
+		_spent += Time.get_ticks_usec() - began
+		if finished:
+			return true
+	return false
+
+
+func _process(delta: float) -> void:
+	if _is_done():
+		var body: Dictionary = _result
+		_result = {}
+		_embody(body)
 		_start()
-		if _task == -1:
+		if not _is_busy():
 			sculpted.emit()
 	if _skeleton != null:
 		_clock += delta
 		_pose(delta)
+
+
+## Moves this body to the newest end of those kept, dropping the oldest.
+func _keep(body: Dictionary) -> void:
+	_made.erase(_key)
+	_made[_key] = body
+	if _made.size() > KEPT:
+		_made.erase(_made.keys()[0])
 
 
 func _embody(result: Dictionary) -> void:
@@ -100,16 +160,23 @@ func _embody(result: Dictionary) -> void:
 		_skeleton.set_bone_rest(i, Transform3D(Basis.IDENTITY, plan.bones[i].at - from))
 	_skeleton.reset_bone_poses()
 	_skeleton.scale = Vector3.ONE * plan.scale
-	_add_mesh(result.skin, _skin_material())
-	var hard := ShaderMaterial.new()
-	hard.shader = HARD
-	_add_mesh(result.hard, hard)
+	if not result.has("skin_mesh"):
+		var hard := ShaderMaterial.new()
+		hard.shader = HARD
+		result = {"plan": plan, "top": top, "skin_mesh": _mesh(result.skin, _skin_material()), "hard_mesh": _mesh(result.hard, hard)}
+	_keep(result)
+	_add_mesh(result.skin_mesh)
+	_add_mesh(result.hard_mesh)
 
 
-func _add_mesh(arrays: Array, material: Material) -> void:
+static func _mesh(arrays: Array, material: Material) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.surface_set_material(0, material)
+	return mesh
+
+
+func _add_mesh(mesh: ArrayMesh) -> void:
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.custom_aabb = AABB(Vector3(-5, -1, -6), Vector3(10, 8, 12))

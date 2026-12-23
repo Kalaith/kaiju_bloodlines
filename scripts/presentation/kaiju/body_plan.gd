@@ -4,6 +4,7 @@ extends RefCounted
 ## described for x >= 0 only; the other side is its mirror. Measurements are
 ## those of an adult about 3 units tall; `scale` is how big it stands.
 const Genes = preload("res://scripts/rules/genes.gd")
+const SkinMesher = preload("res://scripts/presentation/kaiju/skin_mesher.gd")
 
 const TAIL_BONES: int = 5
 
@@ -16,6 +17,7 @@ var mirror: PackedInt32Array = []
 var muscles: Array[Dictionary] = []
 ## Head to tail tip along the spine: {at, bone, radius}
 var spine: Array[Dictionary] = []
+var _flat: SkinMesher.Muscles
 
 var genome: RefCounted
 ## The form's data from genes.json, or empty before it evolves.
@@ -372,18 +374,21 @@ func _jaw(drop: float, length: float, ra: float, rb: float, wide: float) -> void
 
 ## Distance from the skin; negative inside.
 func distance(p: Vector3) -> float:
-	var at := Vector3(absf(p.x), p.y, p.z)
+	var on: SkinMesher.Muscles = flat()
+	var gaps: PackedFloat32Array = on.distances(Vector3(absf(p.x), p.y, p.z))
 	var d: float = 1000.0
-	for muscle in muscles:
-		var q := Vector3(at.x / muscle.wide, at.y, at.z)
-		var a := Vector3(muscle.a.x / muscle.wide, muscle.a.y, muscle.a.z)
-		var ab: Vector3 = Vector3(muscle.b.x / muscle.wide, muscle.b.y, muscle.b.z) - a
-		var t: float = clampf((q - a).dot(ab) / maxf(ab.length_squared(), 0.000001), 0.0, 1.0)
-		var near: float = (q - a - ab * t).length() - lerpf(muscle.ra, muscle.rb, t)
-		var k: float = muscle.blend
-		var h: float = maxf(k - absf(d - near), 0.0) / k
-		d = minf(d, near) - h * h * k * 0.25
+	for i in range(gaps.size()):
+		var k: float = on.blend[i]
+		var h: float = maxf(k - absf(d - gaps[i]), 0.0)
+		d = minf(d, gaps[i]) - h * h * 0.25 / k
 	return d
+
+
+## The finished body's muscles, laid out for fast sums.
+func flat() -> SkinMesher.Muscles:
+	if _flat == null:
+		_flat = SkinMesher.Muscles.of(muscles)
+	return _flat
 
 
 ## Where the skin is, going from `inside` toward `way`.
