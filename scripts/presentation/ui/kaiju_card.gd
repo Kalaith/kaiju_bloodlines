@@ -9,6 +9,7 @@ const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
+const Book = preload("res://scripts/rules/book.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
@@ -83,6 +84,8 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	row.add_child(title)
 	_add("following", ">", screen.step_choice.bind(1), false, row)
 	_note(Text.format("play_subtitle", {"species": kaiju.species(), "generation": kaiju.genome.generation, "age": kaiju.age}), Style.palette.text)
+	if Book.title(kaiju) != "":
+		_note("%s %s" % [kaiju.genome.name, Book.title(kaiju)], Style.palette.good)
 	_note(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), Style.palette.accent)
 
 
@@ -256,6 +259,7 @@ func _fill_actions(kaiju: RefCounted) -> void:
 	row = Style.ui.hbox(4)
 	_box.add_child(row)
 	_add("essence", Text.label("play_essence"), screen.show_page.bind("essence"), false, row).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_add("family", Text.label("book_family"), screen.main.open_book, false, row).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add("leave", Text.label("play_leave"), screen.show_page.bind("leave"), false, row).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 

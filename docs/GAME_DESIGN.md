@@ -147,6 +147,22 @@ Rules in `life.gd`.
   bloodline can be followed back to the first two.
 - A gene notes where it came from, whether it shows or not.
 
+## The bloodline book
+
+Rules in `book.gd`, titles in `data/titles.json`, screen in `book_screen.gd`. Opened from
+the bar or a kaiju's card. It is worked out from the run each time and never saved.
+
+- **Family:** one kaiju in the middle, up to four generations above it and its children
+  below. Everyone is a button that puts them in the middle.
+- **Houses:** each wild kaiju that joined founded one. Its strength is its share of the
+  blood of all living. Exiles still out there and eggs keep a house alive; without
+  either it is extinct, and the book says since when and who was last.
+- **Mutations** are named after whoever had them first and followed gene by gene through
+  the family. Hidden carriers are listed only where the player already knows.
+- **Firsts:** forms, compounds, powers and the farthest realm, with a blank for each not
+  found yet.
+- **Titles** are earned by a life record ("of Six Raids"). Only the grandest shows.
+
 ## Essence
 
 Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.

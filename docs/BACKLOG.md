@@ -4,7 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** H2, H3, L1, L2:
+**Suggested order:** H3, L1, L2:
 memory first, as legends are made of it. The rest as it appeals.
 
 ## Funding and lab upgrades
@@ -57,24 +57,6 @@ are already in `data/powers.json`.
 - Three or four good ones, not all 21.
 
 ## The bloodline remembered
-
-### H2. The bloodline book
-- **Family tree:** one kaiju in the middle, up to four generations of ancestors
-  above and its children below; click anyone to go to them. Not everybody at once:
-  everyone breeds with everyone, and one big tree is a knot within ten
-  generations.
-- **Houses:** each wild kaiju that joined founds one. A house is as alive as the
-  share of its blood in those living, and **extinct** when none is left. The book
-  keeps its page, with when it ended and who was last. Exiles still count: a
-  house can live on in the wild.
-- **Mutations** carry the name of whoever had them first, "Vulnak's antlers", and
-  the book shows who has them now. Both origins are noted in the genome.
-- **Achievements:** Firsts get a home here, with blanks for what is unfound. A kaiju
-  can earn a title from its record, such as "Six Raids", shown by its name.
-- Start with names, colours and element icons. Portraits later: each body must be
-  sculpted again, which is slow in a browser, so make them one by one and keep
-  them as pictures.
-- A new screen in its own file; `play_screen.gd` has little room left.
 
 ### H3. Retired kaiju as prized breeders
 - A retiring kaiju can move to a **meadow** behind the paddock. It takes none of
@@ -166,6 +148,8 @@ in the game; the world around them lets them down.
 - Labels cover kaiju and each other ("City gate" and "Power" in
   `rampage_report.png`). Move them out of the way, and use a small icon for idle.
 - The title screen has no kaiju on it. Show one from the player's own paddock.
+- Portraits in the bloodline book: each body must be sculpted again, which is slow in
+  a browser, so make them one by one and keep them as pictures.
 - Icons for elements, stats and powers in place of lists of words.
 - While watching a fight, the bottom bar is empty. Show each kaiju's power
   filling up there.

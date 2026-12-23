@@ -1,0 +1,340 @@
+extends Control
+## The bloodline book: a family tree around one kaiju, the houses, mutations and
+## firsts. Everyone on a page is a button that goes to their place in the tree.
+const Text = preload("res://scripts/core/text.gd")
+const Style = preload("res://scripts/presentation/ui/style.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+const Life = preload("res://scripts/rules/life.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
+const Book = preload("res://scripts/rules/book.gd")
+
+const TABS: Array[String] = ["family", "houses", "mutations", "firsts"]
+const SMALL: int = 20
+const TOP: float = 112.0
+## Generations above the one in the middle, nearest first: [width, height, step].
+const ROWS: Array = [[360.0, 84.0, 640.0], [300.0, 84.0, 460.0], [222.0, 84.0, 234.0], [112.0, 46.0, 117.0]]
+const LINE: Color = Color(0.91, 0.76, 0.44, 0.45)
+
+var main: Node
+var book: RefCounted
+var tab: String = "family"
+## Who is in the middle of the tree.
+var centre: int = 0
+var buttons: Dictionary = {}
+var _page: Control
+var _tabs: HBoxContainer
+## Pairs of points to draw between, below the cards.
+var _lines: Array[PackedVector2Array] = []
+
+
+func _init(owner_main: Node, id: int) -> void:
+	main = owner_main
+	centre = id
+	name = "BookScreen"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func _ready() -> void:
+	Style.ui.backdrop(self)
+	book = Book.of(main.run)
+	var row: HBoxContainer = Style.ui.hbox(10)
+	row.position = Vector2(40, 24)
+	row.size.x = 1840
+	add_child(row)
+	row.add_child(Style.ui.label(Text.label("book_title"), 40, Style.palette.accent))
+	row.add_child(Style.ui.spacer())
+	_tabs = Style.ui.hbox(10)
+	row.add_child(_tabs)
+	open(tab)
+
+
+func open(which: String) -> void:
+	tab = which
+	buttons.clear()
+	for child in _tabs.get_children():
+		_tabs.remove_child(child)
+		child.queue_free()
+	for one: String in TABS:
+		_register(one, _tabs, Style.ui.button(Text.label("book_" + one), open.bind(one), one == tab, 22))
+	_register("back", _tabs, Style.ui.button(Text.label("book_back"), main.open_paddock, false, 22))
+	if _page != null:
+		remove_child(_page)
+		_page.queue_free()
+	_page = Control.new()
+	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_page)
+	_lines.clear()
+	_page.draw.connect(_draw_lines)
+	match tab:
+		"family":
+			_fill_family()
+		"houses":
+			_fill_houses()
+		"mutations":
+			_fill_mutations()
+		"firsts":
+			_fill_firsts()
+
+
+func go_to(id: int) -> void:
+	centre = id
+	open("family")
+
+
+func _register(key: String, into: Control, button: Button) -> Button:
+	into.add_child(button)
+	buttons[key] = button
+	return button
+
+
+func _draw_lines() -> void:
+	for line in _lines:
+		_page.draw_polyline(line, LINE, 3.0, true)
+
+
+# --- family ---
+
+## One of the family as a button in its element's colour, dim once it is gone.
+func _card(id: int, size: Vector2, wordy: bool = true) -> Button:
+	var one: Dictionary = book.pages[id]
+	var text: String = one.name
+	if wordy:
+		text += "\n" + one.kaiju.species()
+	var card: Button = Style.ui.button(text, go_to.bind(id), false, 19 if wordy else 15)
+	card.clip_text = true
+	card.custom_minimum_size = size
+	var colour := Color(Genes.element(one.kaiju.element()).glow)
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var box: StyleBoxFlat = Style.ui.button_box(state, false)
+		box.border_color = colour if book.is_living(id) else Color(colour, 0.35)
+		box.set_border_width_all(2)
+		box.border_width_left = 8
+		box.set_content_margin_all(4)
+		box.content_margin_left = 12
+		card.add_theme_stylebox_override(state, box)
+	if not book.is_living(id):
+		card.add_theme_color_override("font_color", Style.palette.muted)
+	card.size = size
+	card.tooltip_text = "%s, %s. %s" % [one.name, one.kaiju.species(), _fate(one)]
+	buttons["go_%d" % id] = card
+	return card
+
+
+func _fill_family() -> void:
+	# From the oldest generation down, only as many as there are.
+	var above: Array = [[centre]]
+	while above.size() <= ROWS.size():
+		var next: Array = []
+		for id: int in above[-1]:
+			var pair: Array = [] if id == 0 else book.parents(id)
+			next.append_array(pair if pair.size() == 2 else [0, 0])
+		if next.all(func(id: int) -> bool: return id == 0):
+			break
+		above.append(next)
+	var y: float = TOP
+	var middles: Dictionary = {}
+	for level in range(above.size() - 1, 0, -1):
+		var row: Array = ROWS[level - 1]
+		for i in range(above[level].size()):
+			var x: float = 960.0 + (i - (above[level].size() - 1) * 0.5) * row[2]
+			middles[[level, i]] = Vector2(x, y)
+			if above[level][i] != 0:
+				var card: Button = _card(above[level][i], Vector2(row[0], row[1]), level < 4)
+				card.position = Vector2(x - row[0] * 0.5, y)
+				_page.add_child(card)
+		y += row[1] + 28.0
+	middles[[0, 0]] = Vector2(960.0, y)
+	for level in range(1, above.size()):
+		for i in range(above[level].size()):
+			if above[level][i] != 0:
+				_join(middles[[level, i]] + Vector2(0, ROWS[level - 1][1]), middles[[level - 1, i / 2]])
+	_fill_middle(y)
+
+
+## A line from someone's lower edge to a child's upper one.
+func _join(from: Vector2, to: Vector2) -> void:
+	var half: float = to.y - 14.0
+	_lines.append(PackedVector2Array([from, Vector2(from.x, half), Vector2(to.x, half), to]))
+
+
+func _fill_middle(y: float) -> void:
+	var one: Dictionary = book.pages[centre]
+	var card: Button = _card(centre, Vector2(440, 84))
+	card.position = Vector2(740, y)
+	card.add_theme_font_size_override("font_size", 25)
+	card.add_theme_color_override("font_color", Style.palette.accent)
+	_page.add_child(card)
+	var living: Array = book.pages.keys().filter(func(id: int) -> bool: return book.pages[id].how == Book.HERE)
+	var at: int = living.find(centre)
+	for way: int in [-1, 1]:
+		var turn: Button = _register("previous" if way < 0 else "next", _page, Style.ui.button("<" if way < 0 else ">", go_to.bind(living[posmod(at + way if at >= 0 else 0, living.size())]), false, 24))
+		turn.position = Vector2(960.0 + way * 260.0 - 24.0, y + 14.0)
+		turn.size = Vector2(48, 56)
+		turn.tooltip_text = Text.label("book_living")
+	_fill_life(one, y + 110.0)
+	_fill_children(one, y + 84.0)
+
+
+## The life of whoever is in the middle, in a panel on the left.
+func _fill_life(one: Dictionary, y: float) -> void:
+	var panel: PanelContainer = Style.ui.panel(0.92, 16)
+	panel.position = Vector2(40, y)
+	panel.custom_minimum_size.x = 560
+	_page.add_child(panel)
+	var box: VBoxContainer = Style.ui.vbox(5)
+	panel.add_child(box)
+	var kaiju: RefCounted = one.kaiju
+	var title: String = Book.title(kaiju)
+	box.add_child(Style.ui.label(one.name + ("" if title == "" else " " + title), 28, Style.palette.accent))
+	_words(box, Text.format("book_life", {"generation": kaiju.genome.generation, "age": kaiju.age, "fate": _fate(one)}), Style.palette.text)
+	var roots: Array = book.blood(one.id).keys()
+	roots.sort_custom(func(a: int, b: int) -> bool: return book.blood(one.id)[a] > book.blood(one.id)[b])
+	if kaiju.parents.is_empty():
+		_words(box, Text.label("book_founder"))
+	else:
+		_words(box, Text.format("book_blood", {"list": ", ".join(roots.slice(0, 5).map(func(id: int) -> String:
+			return "%s %s" % [book.pages[id].name, Style.percent(book.blood(one.id)[id])]))}))
+	var told: Array[String] = []
+	for what: Array in [["trained", Life.all_of(kaiju, Life.DAY) - Life.of(kaiju, "day:rest") - Life.of(kaiju, "day:watch")], ["watched", Life.of(kaiju, "day:watch")],
+			["rampaged", Life.all_of(kaiju, Life.RAMPAGE)], ["fought", [Life.of(kaiju, Life.FIGHTS_WON), Life.of(kaiju, Life.FIGHTS)]],
+			["raided", [Life.of(kaiju, Life.RAIDS_WON), Life.of(kaiju, Life.RAIDS)]], ["fell", Life.of(kaiju, Life.DOWNS) + Life.of(kaiju, Life.RAID_DOWNS)], ["blows", Life.of(kaiju, Life.BLOWS)]]:
+		var some: int = what[1][1] if what[1] is Array else what[1]
+		if some > 0:
+			told.append(Text.format("book_" + what[0], {"count": some, "won": what[1][0] if what[1] is Array else 0}))
+	_words(box, Text.label("book_quiet_life") if told.is_empty() else "\n".join(told), Style.palette.text)
+	for house: Dictionary in book.houses() if kaiju.parents.is_empty() else []:
+		if house.founder == one.id:
+			_words(box, _house_state(house), Style.palette.good if house.living > 0 else Style.palette.muted)
+
+
+func _fill_children(one: Dictionary, y: float) -> void:
+	if one.children.is_empty():
+		return
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(640, y + 34.0)
+	scroll.size = Vector2(1250, 1060.0 - y - 34.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	scroll.add_child(grid)
+	for id: int in one.children:
+		grid.add_child(_card(id, Vector2(234, 64)))
+	for i in range(mini(one.children.size(), 5)):
+		_join(Vector2(960, y), Vector2(757.0 + 246.0 * i, y + 34.0))
+
+
+func _fate(one: Dictionary) -> String:
+	return Text.format("book_" + one.how, {"day": one.day})
+
+
+# --- the other pages ---
+
+func _fill_houses() -> void:
+	var list: VBoxContainer = _list(Text.label("book_houses_hint"))
+	for house: Dictionary in book.houses():
+		var row: HBoxContainer = _row(list)
+		row.add_child(_card(house.founder, Vector2(320, 64)))
+		var meter: ProgressBar = Style.ui.meter(house.share, 1.0, 420, Color(Genes.element(book.pages[house.founder].kaiju.element()).glow))
+		meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(meter)
+		row.add_child(Style.ui.label(_house_state(house), 22, Style.palette.muted if Book.is_extinct(house) else (Style.palette.warn if house.living <= 1 else Style.palette.text)))
+		if Book.is_extinct(house) and house.last != house.founder:
+			row.add_child(_card(house.last, Vector2(280, 64)))
+
+
+func _house_state(house: Dictionary) -> String:
+	if house.living > 0:
+		return Text.format("book_house_one" if house.living == 1 else "book_house", {"share": Style.percent(house.share), "count": house.living})
+	return Text.label("book_house_egg") if house.waits else Text.format("book_extinct" if house.last == house.founder else "book_extinct_last", {"day": house.day})
+
+
+func _fill_mutations() -> void:
+	var all: Array[Dictionary] = book.mutations()
+	var list: VBoxContainer = _list(Text.label("book_mutations_hint" if not all.is_empty() else "book_no_mutations"))
+	for one: Dictionary in all:
+		var row: HBoxContainer = _row(list)
+		row.add_child(_card(one.first, Vector2(280, 64)))
+		var title: Label = Style.ui.label(Text.format("book_mutation", {"name": book.pages[one.first].name, "what": one.name if one.slot not in ["pattern", "element"] else Text.format("book_" + one.slot, {"what": one.name})}), 24, Style.palette.accent)
+		title.custom_minimum_size.x = 420
+		row.add_child(title)
+		var have: Array = one.shown + one.carried
+		if have.is_empty():
+			row.add_child(Style.ui.label(Text.label("book_lost"), 22, Style.palette.muted))
+		for id: int in have.slice(0, 5):
+			var card: Button = _card(id, Vector2(180, 64), false)
+			card.add_theme_font_size_override("font_size", 19)
+			if id in one.carried:
+				card.text += "\n" + Text.label("book_carried")
+			row.add_child(card)
+		if have.size() > 5:
+			row.add_child(Style.ui.label(Text.format("news_more", {"count": have.size() - 5}), 22, Style.palette.muted))
+
+
+func _fill_firsts() -> void:
+	var found: Dictionary = book.discoveries()
+	var row: HBoxContainer = Style.ui.hbox(16)
+	row.position = Vector2(40, TOP)
+	_page.add_child(row)
+	var elements: int = Genes.data().elements.size() + Genes.data().compounds.size()
+	var forms: Array = Genes.data().forms.keys()
+	_found(row, "book_forms", found.forms.size(), forms.size(), forms.map(func(id: String) -> Array:
+		return [Genes.form(id).name, Text.format("book_elements", {"count": found.forms[id], "of": elements})] if found.forms.has(id) else []))
+	var compounds: Array = Genes.data().compounds.keys()
+	_found(row, "book_compounds", found.compounds.size(), compounds.size(), compounds.map(func(id: String) -> Array:
+		return [Genes.element(id).name, ""] if id in found.compounds else []))
+	var powers: Array = Powers.data().powers.keys()
+	var last: VBoxContainer = _found(row, "book_powers", found.powers.size(), powers.size(), powers.map(func(id: String) -> Array:
+		return [Powers.data().powers[id].name, ", ".join(found.powers[id].map(func(one: String) -> String: return Genes.element(one).name))] if found.powers.has(id) else []))
+	last.add_child(Style.ui.label(Text.label("book_realms"), 26, Style.palette.accent))
+	_words(last, Text.format("book_realm", {"realm": found.realm}) if found.realm > 0 else Text.label("book_unknown"), Style.palette.text if found.realm > 0 else Style.palette.muted)
+	last.add_child(Style.ui.label(Text.label("book_worth"), 26, Style.palette.accent))
+	_words(last, Text.format("book_worth_text", {"worth": Style.percent(main.run.bloodline - 1.0)}), Style.palette.text)
+
+
+## A column of what has been found, with a blank for each that has not.
+func _found(into: Container, title: String, count: int, most: int, lines: Array) -> VBoxContainer:
+	var panel: PanelContainer = Style.ui.panel(0.92, 18)
+	panel.custom_minimum_size.x = 600
+	into.add_child(panel)
+	var box: VBoxContainer = Style.ui.vbox(6)
+	panel.add_child(box)
+	box.add_child(Style.ui.label("%s  %d / %d" % [Text.label(title), count, most], 26, Style.palette.accent))
+	for line: Array in lines:
+		var row: HBoxContainer = Style.ui.hbox(10)
+		box.add_child(row)
+		row.add_child(Style.ui.label(Text.label("book_unknown") if line.is_empty() else line[0], 22, Style.palette.muted if line.is_empty() else Style.palette.text))
+		if not line.is_empty() and line[1] != "":
+			var note: Label = Style.ui.wrapped(line[1], SMALL, Style.palette.muted)
+			note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(note)
+	return box
+
+
+func _list(hint: String) -> VBoxContainer:
+	var text: Label = Style.ui.label(hint, 22, Style.palette.muted)
+	text.position = Vector2(44, TOP - 6.0)
+	_page.add_child(text)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(40, TOP + 34.0)
+	scroll.size = Vector2(1840, 1060.0 - TOP - 34.0)
+	_page.add_child(scroll)
+	var list: VBoxContainer = Style.ui.vbox(10)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	return list
+
+
+func _row(into: Container) -> HBoxContainer:
+	var row: HBoxContainer = Style.ui.hbox(18)
+	into.add_child(row)
+	return row
+
+
+func _words(into: Container, text: String, colour: Variant = null) -> void:
+	var label: Label = Style.ui.wrapped(text, SMALL, Style.palette.muted if colour == null else colour)
+	label.custom_minimum_size.x = 520
+	into.add_child(label)

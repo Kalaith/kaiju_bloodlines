@@ -273,6 +273,7 @@ func _fill_bar() -> void:
 		_bar_button("idle", Text.format("play_idle", {"count": idle}), _on_idle).add_theme_color_override("font_color", Style.palette.warn)
 	_bar_button("card", Text.label("play_hide_card" if card.visible else "play_card"), _toggle_card)
 	_bar_button("pair", Text.label("lab_breed"), _on_breed)
+	_bar_button("book", Text.label("book_open"), main.open_book)
 	_bar_button("machines", Text.label("play_machines"), _toggle_machines)
 	_bar_button("fight", Text.label("play_fight"), main.open_fight)
 	_bar_button("next", Text.label("play_next_day"), _on_next_day, true)

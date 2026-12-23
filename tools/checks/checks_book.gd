@@ -1,0 +1,116 @@
+extends "res://addons/hatchery/testing/check_module.gd"
+## The bloodline book: ancestry, houses and their end, where mutations began,
+## titles, and finding one's way in it.
+const Run = preload("res://scripts/rules/run.gd")
+const Book = preload("res://scripts/rules/book.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+const Kaiju = preload("res://scripts/rules/kaiju.gd")
+const Genome = preload("res://scripts/rules/genome.gd")
+const Leaving = preload("res://scripts/rules/leaving.gd")
+
+
+func _child(run: RefCounted, a: RefCounted, b: RefCounted) -> RefCounted:
+	var it: RefCounted = Kaiju.make(Genome.breed(a.heritage(), b.heritage(), 1.0, 1.0, run.rng), 1.0)
+	it.parents.assign([a.id, b.id])
+	run._join(it)
+	return it
+
+
+func _wild(run: RefCounted) -> RefCounted:
+	run._join(Kaiju.make(Genome.wild(run.rng), 1.0))
+	return run.roster[-1]
+
+
+func check_houses_live_on_in_their_blood():
+	var run: RefCounted = Run.new_game(5)
+	var a: RefCounted = run.roster[0]
+	var b: RefCounted = run.roster[1]
+	var c: RefCounted = _wild(run)
+	var child: RefCounted = _child(run, a, b)
+	var grandchild: RefCounted = _child(run, child, c)
+	var book: RefCounted = Book.of(run)
+	_check("blood halves", is_equal_approx(book.blood(grandchild.id)[a.id], 0.25) and is_equal_approx(book.blood(grandchild.id)[c.id], 0.5))
+	_check("children are found", book.pages[a.id].children == [child.id] and book.parents(grandchild.id) == [child.id, c.id])
+	var houses: Array[Dictionary] = book.houses()
+	var total: float = 0.0
+	for house in houses:
+		total += house.share
+	_check("three houses share all blood", houses.size() == 3 and is_equal_approx(total, 1.0), str(houses))
+	Leaving.fall(run, c)
+	_check("a founder may die", not Book.is_extinct(_house(run, c.id)))
+	run.day = 9
+	Leaving.exile(run, grandchild)
+	_check("a house lives on in the wild", not Book.is_extinct(_house(run, c.id)) and Book.of(run).pages[grandchild.id].how == Book.WILD)
+	run.exiles.clear()
+	var ended: Dictionary = _house(run, c.id)
+	_check("and ends with its last", Book.is_extinct(ended) and ended.last == grandchild.id and ended.day == 9, str(ended))
+	run.eggs.append({"genome": child.genome.snapshot(), "parents": [grandchild.id, a.id], "days": 2})
+	_check("unless one waits in an egg", not Book.is_extinct(_house(run, c.id)))
+	return verdict()
+
+
+func _house(run: RefCounted, founder: int) -> Dictionary:
+	return Book.of(run).houses().filter(func(one: Dictionary) -> bool: return one.founder == founder)[0]
+
+
+func check_mutations_keep_their_name():
+	var run: RefCounted = Run.new_game(6)
+	var first: RefCounted = _child(run, run.roster[0], run.roster[1])
+	for slot: String in Genes.SLOTS + ["element"]:
+		first.genome.origins[slot] = "A"
+	first.genome.slots.horns = ["antlers", "none"]
+	first.genome.origins.horns = "mutation"
+	var line: Array[RefCounted] = []
+	for i in range(30):
+		line.append(_child(run, first, _wild(run)))
+	var book: RefCounted = Book.of(run)
+	var followed: int = 0
+	for one in line:
+		for index in range(2):
+			var from: String = (one.genome.origins if index == 0 else one.genome.hidden_origins).horns
+			var began: int = book.began_in(one.id, "horns", index)
+			if from == "A":
+				followed += 1
+				_check("followed back", began == first.id and one.genome.slots.horns[index] == "antlers", from)
+			elif from != "mutation":
+				_check("nothing else is", began == 0, from)
+	_check("it was passed on", followed > 10, str(followed))
+	var told: Array = book.mutations().filter(func(one: Dictionary) -> bool: return one.first == first.id)
+	_check("told once, under its first name", told.size() == 1 and told[0].slot == "horns" and told[0].name == "Antlers", str(told))
+	_check("no hidden gene is given away", told[0].carried.is_empty() and told[0].shown.size() > 3, str(told[0]))
+	run.machines.append("scanner")
+	told = Book.of(run).mutations().filter(func(one: Dictionary) -> bool: return one.first == first.id)
+	_check("until it is scanned", told[0].carried.size() > 3)
+	return verdict()
+
+
+func check_titles_and_firsts():
+	var run: RefCounted = Run.new_game(7)
+	var kaiju: RefCounted = run.roster[0]
+	_check("nobody starts with a title", Book.title(kaiju) == "")
+	kaiju.life = {"raids_won": 6, "fights_won": 5}
+	_check("the grandest counts", Book.title(kaiju) == "of Six Raids", Book.title(kaiju))
+	kaiju.growth = 1.0
+	kaiju.raised.power = 0.9
+	run.evolve(kaiju, "ravager")
+	run.firsts.append_array(["element:steam", "power:breath:fire", "power:breath:ice", "realm:3", "fire:asura:3"])
+	var found: Dictionary = Book.of(run).discoveries()
+	_check("firsts are sorted", found.forms == {"ravager": 1} and found.compounds == ["steam"] and found.powers == {"breath": ["fire", "ice"]} and found.realm == 3, str(found))
+	return verdict()
+
+
+func check_a_long_line_opens_fast():
+	var run: RefCounted = Run.new_game(8)
+	for i in range(300):
+		_child(run, run.roster[-1], run.roster[-2])
+		if run.roster.size() > 8:
+			Leaving._go(run, run.roster[0], "retired")
+	var began: int = Time.get_ticks_usec()
+	var book: RefCounted = Book.of(run)
+	var houses: int = book.houses().size()
+	book.mutations()
+	var took: float = (Time.get_ticks_usec() - began) / 1000.0
+	print("    a book of %d opens in %.0f ms" % [book.pages.size(), took])
+	_check("two houses after 300 births", houses == 2)
+	_check("quickly", took < 1500.0, "%.0f ms" % took)
+	return verdict()
