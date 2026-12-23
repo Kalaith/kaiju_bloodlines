@@ -60,6 +60,8 @@ func tour() -> void:
 		failed = true
 	await shot("rampage_report")
 	await press("report")
+	await seconds(1.0)
+	await shot("rampage_smoke")
 	await press("idle")
 	if not run.current().is_idle():
 		push_error("The idle button chose a busy kaiju")

@@ -1,15 +1,16 @@
 shader_type spatial;
-// Toy tower blocks with lit windows; INSTANCE_CUSTOM.x picks which are lit.
+// Buildings with lit windows. COLOR is the wall. INSTANCE_CUSTOM: x picks which
+// windows are lit, y is 1 for parts without any, z is 1 for round ones.
 varying vec3 size;
 varying vec3 local;
-varying float pick;
+varying vec3 pick;
 varying vec3 face;
 
 void vertex() {
 	size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	local = VERTEX * size;
 	face = NORMAL;
-	pick = INSTANCE_CUSTOM.x;
+	pick = INSTANCE_CUSTOM.xyz;
 }
 
 float hash(vec2 p) {
@@ -18,13 +19,21 @@ float hash(vec2 p) {
 
 void fragment() {
 	vec2 wall = abs(face.x) > 0.5 ? local.zy : local.xy;
-	vec2 grid = wall * vec2(9.0, 8.0);
+	if (pick.z > 0.5) {
+		wall.x = atan(local.x, local.z) * size.x * 0.5;
+	}
+	// Some have small windows, others long bands of glass.
+	vec2 grid = wall * mix(vec2(9.0, 8.0), vec2(3.0, 7.0), step(0.72, pick.x));
 	vec2 id = floor(grid);
 	vec2 f = fract(grid);
-	float window = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.75) * step(abs(face.y), 0.5);
-	float lit = step(0.62, hash(id + pick * 91.0 + face.xz * 7.0));
-	vec3 wall_colour = mix(vec3(0.10, 0.11, 0.16), vec3(0.20, 0.18, 0.22), pick);
-	ALBEDO = mix(wall_colour, vec3(0.05, 0.06, 0.1), window);
-	ROUGHNESS = 0.85;
-	EMISSION = vec3(1.0, 0.72, 0.38) * window * lit * 0.85;
+	float slim = mix(0.25, 0.08, step(0.72, pick.x));
+	float window = step(slim, f.x) * step(f.x, 1.0 - slim) * step(0.3, f.y) * step(f.y, 0.75) * step(abs(face.y), 0.5) * (1.0 - pick.y);
+	float lit = step(0.66, hash(id + pick.x * 91.0 + floor(face.xz * 2.0) * 7.0));
+	vec3 colour = COLOR.rgb * mix(0.55, 0.8, clamp(local.y + 0.5, 0.0, 1.0));
+	// A ledge under the roof, and gravel on top.
+	colour *= 1.0 + 0.35 * step(size.y * 0.5 - 0.035, local.y) * step(abs(face.y), 0.5) * (1.0 - pick.y);
+	colour *= mix(1.0, 0.75, step(0.5, face.y) * (1.0 - pick.y));
+	ALBEDO = mix(colour, vec3(0.04, 0.055, 0.09), window);
+	ROUGHNESS = mix(0.9, 0.35, window);
+	EMISSION = mix(vec3(1.0, 0.72, 0.38), vec3(0.75, 0.88, 1.0), step(0.85, hash(id.yx + pick.x * 13.0))) * window * lit * 0.8;
 }

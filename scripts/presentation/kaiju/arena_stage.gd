@@ -28,6 +28,17 @@ func _clearing() -> float:
 	return 18.5
 
 
+## The city comes close behind the fights, so that they can break it.
+func _is_free(at: Vector3) -> bool:
+	return Vector2(at.x / 17.0, at.z / (9.5 if at.z < 0.0 else 18.5)).length() < 1.0
+
+
+## Which district this battle is in.
+func go_to(district: String) -> void:
+	city.build(district)
+	city.add_landmark(district, Vector3(0, 0, -14.0), 1.7)
+
+
 ## Shows these two teams, each kaiju in its lane. Bodies already here stay.
 func show_teams(mine: Array, theirs: Array, my_lanes: Array[int], their_lanes: Array[int]) -> void:
 	var before: Dictionary = {}
@@ -218,12 +229,16 @@ func struck(by: int, to: int, hard: bool) -> void:
 	actor.push = way * (0.6 if hard else 0.32)
 	if actor.foe == -1:
 		actor.foe = by
+	if hard:
+		city.shock(actor.view.position, 13.0, 1)
 	_burst(_middle(to) - way * 0.5, actors[by].colour, 26 if hard else 14)
 
 
 func fall(who: int) -> void:
 	actors[who].down = true
 	actors[who].view.walking = false
+	city.shock(actors[who].view.position, 15.0, 4)
+	tracks.puff(actors[who].view.position, 2.2)
 	for key: String in actors[who]:
 		if key.begins_with("on_") and is_instance_valid(actors[who][key]):
 			actors[who][key].emitting = false

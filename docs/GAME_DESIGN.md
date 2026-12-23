@@ -52,6 +52,10 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 - **Surroundings** stay cool and dark so that the kaiju stand out (`daylight.gd`).
   Haze starts only behind whoever is looked at. Mornings and evenings take turns, and
   the sky turns red the day before a raid. Heavy kaiju leave footprints and dust.
+- **The city** (`city.gd`) has a look and a landmark for each district, and traffic.
+  Every challenge is fought in one of them, taking turns. Hard blows and falls bring
+  down buildings nearby. All landmarks stand beyond the paddock's gate, and the
+  district of last night's rampage smokes until the next morning.
 - **Upbringing**: Power thickens arms and lengthens claws, Guard adds armour,
   Reflex gives longer legs and fins, Endurance adds bulk.
 - **Forms** (`forms` in `data/genes.json`): one trained stat opens a first form

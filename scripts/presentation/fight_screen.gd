@@ -7,6 +7,7 @@ const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
+const Rampage = preload("res://scripts/rules/rampage.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const ArenaStage = preload("res://scripts/presentation/kaiju/arena_stage.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
@@ -32,6 +33,8 @@ var battle: RefCounted
 ## A raid already fought (`run.raid_report`), played back; empty for a challenge.
 var replay: Dictionary = {}
 var _rank: int = 0
+## Where in the city this is.
+var _district: String = ""
 var _prize: String = ""
 var _clock: float = 0.0
 var _told: int = 0
@@ -124,6 +127,8 @@ func _ready() -> void:
 	theirs = main.run.rivals()
 	_rank = main.run.rank + 1
 	_prize = main.run.prize_element()
+	_district = Rampage.data().districts.keys()[_rank % Rampage.data().districts.size()]
+	stage.go_to(_district)
 	_choose()
 
 
@@ -150,7 +155,7 @@ static func _clear(box: Node) -> void:
 func _choose(focus: String = "start") -> void:
 	buttons.clear()
 	mine = team.map(main.run.find)
-	_title.text = Text.format("fight_title", {"rank": _rank})
+	_title.text = Text.format("fight_title", {"rank": _rank, "place": Rampage.district(_district).name})
 	_subtitle.text = Text.format("fight_choose", {"most": int(Battle.data().team_size)})
 	stage.show_teams(mine, theirs, Battle.lanes(mine.size(), theirs.size()) if not mine.is_empty() else ([] as Array[int]),
 		Battle.lanes(theirs.size(), maxi(mine.size(), 1)))

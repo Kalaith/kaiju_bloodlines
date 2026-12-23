@@ -150,7 +150,7 @@
 		"play_fight": "Fight",
 		"fight_young": "Not grown yet",
 		"fight_tired": "Too tired",
-		"fight_title": "Challenge {rank}",
+		"fight_title": "Challenge {rank}: {place}",
 		"fight_choose": "Choose up to {most} kaiju. Extra kaiju gang up on one rival.",
 		"fight_lane": "Fight {number}",
 		"fight_line": "{name}, {species} ({strength})",

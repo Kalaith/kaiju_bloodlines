@@ -41,6 +41,10 @@ func _init() -> void:
 	add_child(grounds)
 	nest = Nest.new()
 	add_child(nest)
+	# All districts are in sight beyond the gate.
+	for i in range(City.LANDMARKS.size()):
+		var along: float = i - (City.LANDMARKS.size() - 1) * 0.5
+		city.add_landmark(City.LANDMARKS.keys()[i], Vector3(along * 7.4, 0, -28.0 + absf(along) * 1.2), 1.5)
 	overview()
 
 

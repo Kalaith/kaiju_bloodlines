@@ -21,6 +21,7 @@ func tour() -> void:
 		push_error("The cards did not change the team: %s" % [play.team])
 		failed = true
 	await sculpted("fight_swapped", 1.5)
+	var whole: int = play.stage.city.standing()
 	await press("start")
 	await seconds(3.4)
 	await shot("fight_early")
@@ -36,6 +37,10 @@ func tour() -> void:
 		waited += 0.2
 	await seconds(1.2)
 	await shot("fight_over")
+	print("Buildings standing: %d before, %d after" % [whole, play.stage.city.standing()])
+	if play.stage.city.standing() >= whole:
+		push_error("The fight broke nothing")
+		failed = true
 	await press("back")
 	await frames(3)
 	play = main.screens.current

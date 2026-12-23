@@ -39,6 +39,8 @@ var _row: HBoxContainer
 var _offer: PanelContainer
 var _rampage: RampagePanel
 var _raid: RaidPanel
+## The district last night's rampage was in: {day, district}.
+var _smoking: Dictionary = {}
 ## The risk of standing watch for whoever is being carried, worked out once.
 var _risk: float = -1.0
 var _over: Control
@@ -173,6 +175,10 @@ func _show_paddock() -> void:
 	worn.assign(main.run.roster.filter(func(one: RefCounted) -> bool: return main.run.too_tired(one, one.job)).map(func(one: RefCounted) -> int: return one.id))
 	# A raid is in the air; else the days take turns.
 	stage.daylight.show_mood("danger" if main.run.raid_day - main.run.day <= 1 else ("morning" if main.run.day % 2 == 1 else "evening"))
+	# It smokes until the next morning, also once its report is put away.
+	if _smoking.get("day", 0) != main.run.day or not main.run.report.is_empty():
+		_smoking = {"day": main.run.day, "district": main.run.report.get("district", "")}
+	stage.city.smoke_over(_smoking.district)
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines)
 	_tag_eggs()
 	for tag: Label in _tags.values():

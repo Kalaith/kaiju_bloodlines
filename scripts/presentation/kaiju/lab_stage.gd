@@ -4,7 +4,7 @@ extends Node3D
 const KaijuView = preload("res://scripts/presentation/kaiju/kaiju_view.gd")
 const Daylight = preload("res://scripts/presentation/kaiju/daylight.gd")
 const Tracks = preload("res://scripts/presentation/kaiju/tracks.gd")
-const BUILDING = preload("res://shaders/building.gdshader")
+const City = preload("res://scripts/presentation/kaiju/city.gd")
 const GROUND = preload("res://shaders/ground.gdshader")
 
 var views: Array[KaijuView] = []
@@ -18,7 +18,7 @@ var lift: float = 0.0
 var daylight: Daylight
 var tracks: Tracks
 var _camera: Camera3D
-var _city: MultiMeshInstance3D
+var city: City
 var _span: float = 3.0
 var _height: float = 3.0
 var _seen_span: float = 4.0
@@ -44,45 +44,24 @@ func _clearing() -> float:
 	return 5.5
 
 
+## Whether nothing may be built here.
+func _is_free(at: Vector3) -> bool:
+	return at.length() < _clearing()
+
+
 func _build_square() -> void:
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(160, 160)
 	var paving := ShaderMaterial.new()
 	paving.shader = GROUND
+	paving.set_shader_parameter("clear", _clearing())
 	plane.material = paving
 	ground.mesh = plane
 	add_child(ground)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4
-	var places: Array[Transform3D] = []
-	for x in range(-11, 12):
-		for z in range(-11, 12):
-			var block := Vector3(x * 3.0, 0, z * 3.0)
-			if block.length() < _clearing():
-				continue
-			for i in range(4):
-				if rng.randf() < 0.12:
-					continue
-				var tall: float = rng.randf_range(0.35, 1.0) + maxf(block.length() - 12.0, 0.0) * rng.randf_range(0.0, 0.09)
-				var wide := Vector3(rng.randf_range(0.6, 0.95), tall, rng.randf_range(0.6, 0.95))
-				var at: Vector3 = block + Vector3((i % 2 - 0.5) * 1.15, tall * 0.5, (i / 2 - 0.5) * 1.15)
-				places.append(Transform3D(Basis.from_scale(wide), at))
-	var box := BoxMesh.new()
-	var walls := ShaderMaterial.new()
-	walls.shader = BUILDING
-	box.material = walls
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.use_custom_data = true
-	many.mesh = box
-	many.instance_count = places.size()
-	for i in range(places.size()):
-		many.set_instance_transform(i, places[i])
-		many.set_instance_custom_data(i, Color(rng.randf(), 0, 0, 0))
-	_city = MultiMeshInstance3D.new()
-	_city.multimesh = many
-	add_child(_city)
+	city = City.new(_is_free)
+	add_child(city)
+	city.build()
 
 
 ## Puts these kaiju on the square: one in the middle, or several in rows of
@@ -93,7 +72,7 @@ func present(kaiju: Array, per_row: int = 1, cell: float = KaijuView.FINE) -> vo
 	views.clear()
 	var alone: bool = kaiju.size() == 1
 	_row = not alone
-	_city.visible = alone
+	city.visible = alone
 	# Evolved bodies are bigger and need more room.
 	var gap: float = 3.5 * _room(kaiju) * (1.12 if kaiju.size() > 4 and _room(kaiju) > 1.0 else 1.0)
 	_gap = gap
