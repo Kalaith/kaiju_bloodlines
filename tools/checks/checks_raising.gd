@@ -158,6 +158,7 @@ func check_rampages():
 	run.next_day()
 	_check("it brings that district's essence", run.essence.keys() == [where.element] and run.essence[where.element] == run.report.amount and run.report.amount > 0, str(run.essence))
 	_check("it grew in the district's stat", a.raised[Rampage.district(where.id).stat] > before[Rampage.district(where.id).stat])
+	_check("the city pays for it", run.funds == int(Rampage.district(where.id).pay) and run.report.paid == run.funds, str(run.funds))
 	_check("and tired", a.fatigue == int(Rampage.district(where.id).fatigue), str(a.fatigue))
 	_check("it is back at its place", run.party.is_empty() and a.job == "power" and run.company(b, "power").kind == "spar")
 	a.fatigue = 60
@@ -167,6 +168,12 @@ func check_rampages():
 	a.fatigue = 90
 	run.next_day()
 	_check("worn out since, it stays home after all", run.report.is_empty() and a.fatigue == 25, str(a.fatigue))
+	var plain: int = Rampage.pay(a, "towers")
+	a.genome.potential.power = 100
+	a.blood = 50.0
+	_check("strength is not paid for", Rampage.pay(a, "towers") == plain)
+	a.forms.assign(["ravager", "asura"])
+	_check("forms are", Rampage.pay(a, "towers") > plain and Rampage.pay(a, "towers") < plain * 2)
 	return verdict()
 
 

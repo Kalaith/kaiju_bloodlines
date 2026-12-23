@@ -177,6 +177,7 @@ func _fill_stores() -> void:
 	if main.run.bloodline > 1.0:
 		paddock += "   " + Text.format("play_bloodline", {"worth": Style.percent(main.run.bloodline - 1.0)})
 	lines.append(paddock)
+	lines.append(Text.format("play_funds", {"funds": Style.short(main.run.funds)}))
 	if not parts.is_empty():
 		lines.append(Text.format("play_stores", {"list": ", ".join(parts)}))
 	if not main.run.eggs.is_empty():

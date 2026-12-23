@@ -38,6 +38,12 @@ static func offers(seed_value: int, day: int) -> Array[Dictionary]:
 	return made
 
 
+## What the rebuilders pay for a day of this kaiju in a district. More for each
+## form and realm it has, never for its strength, which has no end.
+static func pay(kaiju: RefCounted, id: String) -> int:
+	return roundi(float(district(id).pay) * (1.0 + float(data().evolved_pay) * (kaiju.forms.size() + kaiju.realm)))
+
+
 ## The most any district tires a kaiju; fit for one, it is fit for all.
 static func most_fatigue() -> int:
 	var most: int = 0
@@ -75,7 +81,7 @@ static func problems() -> Array[String]:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if not parsed is Dictionary:
 		return ["rampages.json is not a JSON object"]
-	for key: String in ["team_size", "offers", "from_growth", "growth", "aimed", "lots", "leaning", "extra_chance", "meet_chance", "districts"]:
+	for key: String in ["team_size", "offers", "from_growth", "growth", "aimed", "lots", "leaning", "extra_chance", "meet_chance", "evolved_pay", "districts"]:
 		if not parsed.has(key):
 			errors.append("rampages.json: %s is missing" % key)
 	if not errors.is_empty():
@@ -83,7 +89,7 @@ static func problems() -> Array[String]:
 	var found: Dictionary = {}
 	for id: String in parsed.districts:
 		var one: Dictionary = parsed.districts[id]
-		for key: String in ["name", "text", "stat", "elements", "growth", "fatigue"]:
+		for key: String in ["name", "text", "stat", "elements", "growth", "fatigue", "pay", "thanks"]:
 			if not one.has(key):
 				errors.append("rampages.json: %s has no %s" % [id, key])
 		if one.get("stat") not in Genes.STATS:

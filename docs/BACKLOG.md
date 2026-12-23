@@ -4,8 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** F1 and F2 (small, and they give each day a
-purpose), F4, P1 to P4 (one kaiju earns fire breath, passes it on, and it
+**Suggested order:** F2 (small, and gives each day a purpose), F4, P1 to P4 (one kaiju earns fire breath, passes it on, and it
 is seen in a fight), then G1 to G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
 bodies and memory first, as legends are made of both. The rest as it appeals. P1 to P3 only
 make sense together: a breath nobody can see is just a number.
@@ -15,19 +14,6 @@ make sense together: a breath nobody can see is just a number.
 **The idea.** The lab is funded by the people who rebuild the city, and they need
 something to rebuild. So rampages earn money, and money buys equipment that
 helps with raising.
-
-### F1. Rampages earn funding
-- Each kaiju sent on a rampage earns funding, paid with the next morning's report
-  and shown beside the essence. Only the city pays; fights and raids do not.
-- **Districts trade off.** Rampages already give growth and essence, so money on
-  top could make them better than training. Each district in `rampages.json` gets
-  its own pay: Glass Towers pays well and gives less growth, the Foundry pays
-  little and gives more. The offer shows the pay before anyone is sent.
-- An evolved kaiju earns somewhat more, by how many forms and realms it has. Never
-  by its strength, which has no limit and would make every price meaningless.
-- The report carries the joke: a thank-you from the rebuilders, with what was
-  flattened.
-- Changes the save, so raise `VERSION`.
 
 ### F2. One upgrade for each training ground
 - Training on an upgraded ground tires a kaiju **half as much** (26 to 13), so it
@@ -84,7 +70,7 @@ helps with raising.
   secret for good.
 - What is known of a kaiju is part of the save, so raise `VERSION`. The lab on the
   title screen goes on showing everything.
-- Comes after F1 and F2, as it needs money to spend. Until then nothing is
+- Comes after F2, as it needs money to spend. Until then nothing is
   hidden, or there would be no way to find it out.
 - *Done when* a new player's first card fits in a few lines, and each machine
   visibly adds to it.

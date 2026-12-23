@@ -70,6 +70,10 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   and rampages undirected: they give more growth, but only part of it in the
   district's stat, and it only fills free room. They tire far more, bring home
   the district's essence, and each kaiju is back at its place the next day.
+- The rebuilders pay for every kaiju sent, more for each form and realm it has but
+  never for its strength. Fights and raids pay nothing. Districts trade off: Glass
+  Towers pays most and grows least, the Foundry the other way round. The offer
+  shows the pay of the whole party.
 - Kaiju grow up in about ten days and train faster while young. Each loves one
   stat and dislikes another.
 - A form holds only so much training. At that peak, new training replaces old,

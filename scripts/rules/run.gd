@@ -25,13 +25,15 @@ var selected: int = 0
 var next_id: int = 1
 ## element -> how much essence is in store
 var essence: Dictionary = {}
+## Money from the city, for the lab. Only rampages bring it.
+var funds: int = 0
 ## {genome (a snapshot), parents, days (until it hatches)}
 var eggs: Array[Dictionary] = []
 ## Who goes into the city today, and which of the day's districts to. They
 ## keep their jobs and are back at them tomorrow.
 var party: Array[int] = []
 var district: int = 0
-## Last night's rampage: {district, element, amount, tales: [{name, gained}]},
+## Last night's rampage: {district, element, amount, paid, thanks, tales: [{name, gained}]},
 ## or empty. Not saved, like the news.
 var report: Dictionary = {}
 ## A wild youngster that followed a rampage home and waits to be asked in,
@@ -483,11 +485,13 @@ func _rampage() -> void:
 	if party.is_empty():
 		return
 	var where: Dictionary = offers()[district]
-	report = {"district": where.id, "element": where.element, "amount": 0, "tales": []}
+	var thanks: Array = Rampage.district(where.id).thanks
+	report = {"district": where.id, "element": where.element, "amount": 0, "paid": 0, "thanks": thanks[day % thanks.size()], "tales": []}
 	for id in party:
 		var kaiju: RefCounted = find(id)
 		kaiju.learn(float(Raid.data().insight.rampage))
 		report.tales.append({"name": kaiju.genome.name, "gained": Rampage.grow(kaiju, where.id, rng)})
+		report.paid += Rampage.pay(kaiju, where.id)
 		_expose(kaiju, where.element, Balance.number("essence.from.rampage"))
 		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) else 1
 		kaiju.fatigue = mini(kaiju.fatigue + int(Rampage.district(where.id).fatigue), 100)
@@ -497,6 +501,7 @@ func _rampage() -> void:
 			visitor_days = Balance.integer("visitor_days") + 1
 			_tell("news_met", {"name": kaiju.genome.name, "species": visitor.species()})
 	essence[where.element] = essence.get(where.element, 0) + report.amount
+	funds += report.paid
 
 
 # --- raids ---
@@ -573,7 +578,7 @@ func _plunder() -> void:
 # --- the save ---
 
 func snapshot() -> Dictionary:
-	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(),
+	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(), "funds": funds,
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": eggs.duplicate(true), "party": party.duplicate(), "district": district,
 		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng),
@@ -586,6 +591,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.day = int(data.day)
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)
+	run.funds = int(data.funds)
 	for element: String in data.essence:
 		run.essence[element] = int(data.essence[element])
 	for one: Dictionary in data.roster:
@@ -616,11 +622,13 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 
 static func problems(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	for key: String in ["day", "selected", "next_id", "seed", "bloodline", "raid_day", "raid_rank", "raid_exile"]:
+	for key: String in ["day", "selected", "next_id", "seed", "bloodline", "raid_day", "raid_rank", "raid_exile", "funds"]:
 		if not Genome._number(data.get(key)):
 			errors.append("save: %s is damaged" % key)
 	if not Genome._number(data.get("rank", 0)) or data.get("rank", 0) < 0:
 		errors.append("save: rank is damaged")
+	elif data.has("funds") and Genome._number(data.funds) and data.funds < 0:
+		errors.append("save: funds is damaged")
 	if not data.get("roster") is Array or data.roster.is_empty() or not data.get("eggs") is Array or not data.get("essence") is Dictionary:
 		errors.append("save: the roster, eggs or essence is damaged")
 	if not data.get("rng") is Dictionary or not Det.load_state(RandomNumberGenerator.new(), data.rng):

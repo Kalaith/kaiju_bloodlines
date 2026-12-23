@@ -44,7 +44,8 @@ func _fill_districts(run: RefCounted) -> void:
 		var hurt: Array = run.party.map(run.find).filter(func(one: RefCounted) -> bool: return Attune.harm(one, offers[i].element) > 0.0)
 		var harm: String = "" if hurt.is_empty() else Text.format("rampage_harm", {"who": hurt[0].genome.name if hurt.size() == 1 else str(hurt.size())})
 		var text: String = Text.format("rampage_district", {"name": where.name, "stat": Genes.data().stats[where.stat],
-			"element": Genes.element(offers[i].element).name, "tires": int(where.fatigue), "harm": harm})
+			"element": Genes.element(offers[i].element).name, "tires": int(where.fatigue), "harm": harm,
+			"pay": run.party.reduce(func(sum: int, id: int) -> int: return sum + Rampage.pay(run.find(id), offers[i].id), 0)})
 		var button: Button = Style.ui.button(text, screen._on_district.bind(i), i == run.district, SMALL)
 		button.custom_minimum_size = Vector2((WIDE - 16) / 3.0, 100)
 		row.add_child(button)
@@ -60,9 +61,10 @@ func _fill_report(run: RefCounted) -> void:
 		for stat: String in tale.gained:
 			gains.append(Text.format("float_gain", {"gain": tale.gained[stat], "stat": Genes.data().stats[stat]}))
 		_line(Text.format("rampage_tale", {"name": tale.name, "gains": ", ".join(gains) if not gains.is_empty() else Text.label("rampage_no_room")}))
+	_line(report.thanks, Style.palette.muted)
 	var row: HBoxContainer = Style.ui.hbox(12)
 	_box.add_child(row)
-	row.add_child(Style.ui.label(Text.format("rampage_loot", {"amount": report.amount, "element": Genes.element(report.element).name}), SMALL, Style.palette.good))
+	row.add_child(Style.ui.label(Text.format("rampage_loot", {"amount": report.amount, "element": Genes.element(report.element).name}) + " " + Text.format("rampage_paid", {"paid": Style.short(report.paid)}), SMALL, Style.palette.good))
 	row.add_child(Style.ui.spacer())
 	var done: Button = Style.ui.button(Text.label("rampage_done"), screen._on_report_read, false, SMALL)
 	done.custom_minimum_size = Vector2(120, 42)

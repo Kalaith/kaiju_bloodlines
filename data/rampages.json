@@ -8,14 +8,23 @@
 	"leaning": {"loved": 3, "disliked": 0.5, "other": 1},
 	"extra_chance": 0.4,
 	"meet_chance": 0.12,
+	"evolved_pay": 0.25,
 	"districts": {
-		"towers": {"name": "Glass Towers", "text": "Skyscrapers to knock flat.", "stat": "power", "elements": ["electric", "ice"], "growth": 1.0, "fatigue": 45},
-		"foundry": {"name": "The Foundry", "text": "Furnaces, cranes and hot steel.", "stat": "power", "elements": ["fire", "poison"], "growth": 1.2, "fatigue": 55},
-		"barracks": {"name": "The Barracks", "text": "Tanks that shoot back.", "stat": "guard", "elements": ["fire", "electric"], "growth": 1.2, "fatigue": 55},
-		"old_walls": {"name": "Old Walls", "text": "Ancient stone that will not budge.", "stat": "guard", "elements": ["nature", "void"], "growth": 1.0, "fatigue": 45},
-		"rail_yard": {"name": "The Rail Yard", "text": "Trains to chase down.", "stat": "reflex", "elements": ["electric", "poison"], "growth": 1.0, "fatigue": 45},
-		"night_market": {"name": "Night Market", "text": "Narrow lanes and quick snacks.", "stat": "reflex", "elements": ["void", "nature"], "growth": 0.8, "fatigue": 35},
-		"harbour": {"name": "The Harbour", "text": "A long swim among the ships.", "stat": "endurance", "elements": ["water", "ice"], "growth": 1.0, "fatigue": 45},
-		"reservoir": {"name": "The Reservoir", "text": "Deep, cold and calm.", "stat": "endurance", "elements": ["water", "nature"], "growth": 0.8, "fatigue": 35}
+		"towers": {"name": "Glass Towers", "text": "Skyscrapers to knock flat.", "stat": "power", "elements": ["electric", "ice"], "growth": 0.85, "fatigue": 45, "pay": 15,
+			"thanks": ["The glaziers' guild sends flowers. Every window in the district is on order.", "The architects are thrilled: they never liked the west tower either."]},
+		"foundry": {"name": "The Foundry", "text": "Furnaces, cranes and hot steel.", "stat": "power", "elements": ["fire", "poison"], "growth": 1.3, "fatigue": 55, "pay": 6,
+			"thanks": ["The foundry melted down its own wreckage and is already pouring new cranes.", "A card from the smelters: 'Please aim for the old furnace next time.'"]},
+		"barracks": {"name": "The Barracks", "text": "Tanks that shoot back.", "stat": "guard", "elements": ["fire", "electric"], "growth": 1.25, "fatigue": 55, "pay": 7,
+			"thanks": ["The army writes off nine tanks and asks for newer ones.", "The quartermaster sends thanks: the old mess hall is finally gone."]},
+		"old_walls": {"name": "Old Walls", "text": "Ancient stone that will not budge.", "stat": "guard", "elements": ["nature", "void"], "growth": 1.0, "fatigue": 45, "pay": 10,
+			"thanks": ["The stonemasons have work for a year and named a gate after you.", "The heritage society is furious. The builders are not."]},
+		"rail_yard": {"name": "The Rail Yard", "text": "Trains to chase down.", "stat": "reflex", "elements": ["electric", "poison"], "growth": 1.0, "fatigue": 45, "pay": 10,
+			"thanks": ["The railway thanks you for clearing platform nine, and the train on it.", "New tracks are being laid around the footprints."]},
+		"night_market": {"name": "Night Market", "text": "Narrow lanes and quick snacks.", "stat": "reflex", "elements": ["void", "nature"], "growth": 0.8, "fatigue": 35, "pay": 9,
+			"thanks": ["The stallholders rebuilt by midnight and now sell little claw-shaped cakes.", "The noodle cook asks who ate the sign, and whether it was tasty."]},
+		"harbour": {"name": "The Harbour", "text": "A long swim among the ships.", "stat": "endurance", "elements": ["water", "ice"], "growth": 0.95, "fatigue": 45, "pay": 12,
+			"thanks": ["The dockers are building a bigger pier, in case you bring friends.", "The harbour master sends a bill for one ferry, and a cheque for the rest."]},
+		"reservoir": {"name": "The Reservoir", "text": "Deep, cold and calm.", "stat": "endurance", "elements": ["water", "nature"], "growth": 0.8, "fatigue": 35, "pay": 8,
+			"thanks": ["The waterworks thanks you for finding the leak. There are many more now.", "The dam is being rebuilt taller. The engineers wave."]}
 	}
 }
