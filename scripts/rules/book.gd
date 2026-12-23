@@ -9,8 +9,9 @@ const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const PATH: String = "res://data/titles.json"
-## What became of someone. The first two are alive.
+## What became of someone. The first three are alive.
 const HERE: String = "here"
+const MEADOW: String = "meadow"
 const WILD: String = "wild"
 
 static var _data: Dictionary = {}
@@ -41,8 +42,8 @@ func _gather() -> void:
 	for exile: Dictionary in run.exiles:
 		if found.has(exile.kaiju.id):
 			found[exile.kaiju.id].how = WILD
-	for kaiju: RefCounted in run.roster:
-		found[kaiju.id] = {"id": kaiju.id, "name": kaiju.genome.name, "how": HERE, "day": 0, "kaiju": kaiju}
+	for kaiju: RefCounted in run.breeders():
+		found[kaiju.id] = {"id": kaiju.id, "name": kaiju.genome.name, "how": HERE if kaiju in run.roster else MEADOW, "day": 0, "kaiju": kaiju}
 	var ids: Array = found.keys()
 	ids.sort()
 	for id: int in ids:
@@ -54,7 +55,7 @@ func _gather() -> void:
 
 
 func is_living(id: int) -> bool:
-	return pages[id].how in [HERE, WILD]
+	return pages[id].how in [HERE, MEADOW, WILD]
 
 
 ## Its parents that the book knows, or none for one from the wild.
@@ -156,7 +157,7 @@ func mutations() -> Array[Dictionary]:
 					var gene: String = genes.element[0] if slot == "element" else genes.part(slot)
 					found[key] = {"first": first, "slot": slot, "gene": gene, "shown": [], "carried": [],
 						"name": Genes.element(gene).name if slot == "element" else Genes.part_name(slot, gene)}
-				if pages[id].how != HERE:
+				if pages[id].how not in [HERE, MEADOW]:
 					continue
 				if index == 0:
 					found[key].shown.append(id)

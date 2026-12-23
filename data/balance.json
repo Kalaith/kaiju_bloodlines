@@ -25,6 +25,7 @@
 	"evolve_chance": 0.05,
 	"insight_chance": 0.01,
 	"evolve_chance_most": 0.5,
+	"meadow": {"places": 3, "eggs": 5, "rest_days": 5, "deed_potential": 2, "deeds_most": 5},
 	"paddock": {"places": 10},
 	"form_bonus": {"needed": 14, "other": 5},
 	"pride": 3

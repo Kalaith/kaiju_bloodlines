@@ -4,8 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** H3, L1, L2:
-memory first, as legends are made of it. The rest as it appeals.
+**Suggested order:** L1, L2. The rest as it appeals.
 
 ## Funding and lab upgrades
 
@@ -55,21 +54,6 @@ are already in `data/powers.json`.
 - A few hidden forms for compounds only, needing a power as well: a Plasma kaiju
   with breath becoming a Star Drake, say. The long-term goals of a bloodline.
 - Three or four good ones, not all 21.
-
-## The bloodline remembered
-
-### H3. Retired kaiju as prized breeders
-- A retiring kaiju can move to a **meadow** behind the paddock. It takes none of
-  the ten places, and does nothing but breed. The bloodline gains from its
-  retirement as now.
-- Prized for its life, not only its genes: a child gains a little potential for
-  each great deed of a breeder parent.
-- **It must not stop the generations.** Three places in the meadow, a rest of some
-  days between eggs, and five eggs each. Then it lives out its days in the book.
-  Children outgrow their elders anyway, so an old breeder fades by itself.
-- Keeps an endangered house alive, which gives extinction some weight.
-- *Also touches:* code that looks up a parent in the paddock only, such as its
-  potential rising when a child evolves; eggs still need a place there.
 
 ## Legends and new species
 

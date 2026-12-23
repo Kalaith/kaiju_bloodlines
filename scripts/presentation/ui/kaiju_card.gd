@@ -10,6 +10,7 @@ const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Book = preload("res://scripts/rules/book.gd")
+const Meadow = preload("res://scripts/rules/meadow.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
@@ -272,6 +273,10 @@ func _fill_leave(kaiju: RefCounted) -> void:
 	if block != "":
 		_note(Text.label(block), Style.palette.warn)
 	_add("retire", Text.label("leave_retire"), screen._on_leave.bind(kaiju, true)).disabled = block != ""
+	_note(Text.format("leave_meadow_text", {"count": Balance.integer("meadow.eggs")}), Style.palette.text)
+	if block == "" and not Meadow.has_room(run):
+		_note(Text.label("leave_meadow_full"), Style.palette.warn)
+	_add("meadow", Text.label("leave_meadow"), screen._on_leave.bind(kaiju, true, true)).disabled = block != "" or not Meadow.has_room(run)
 	_note(Text.label("leave_exile_text"), Style.palette.text)
 	block = Leaving.block(run)
 	if block != "":
@@ -287,7 +292,7 @@ func _fill_parents() -> void:
 
 func _fill_mates(kaiju: RefCounted) -> void:
 	var run: RefCounted = screen.main.run
-	var others: Array = run.roster.filter(func(other: RefCounted) -> bool: return other != kaiju)
+	var others: Array = run.breeders().filter(func(other: RefCounted) -> bool: return other != kaiju)
 	_fill_choice(Text.format("breed_title", {"name": kaiju.genome.name}), others, "mate_", run.breeding_block.bind(kaiju), screen._on_mate)
 
 

@@ -267,6 +267,19 @@ Numbers are in `data/raids.json`; rules in `leaving.gd` and `raid.gd`.
 - **Falling**: a guard brought down in a raid may die. Its living children gain
   some of its insight. Nobody else can ever die, and the last two kaiju never do.
 
+### The meadow
+
+Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
+
+- A retiring kaiju may go to the meadow behind the paddock instead of leaving. The
+  bloodline gains the same. It takes no place, does no work and fights nobody.
+- It can still have five eggs, with five days of rest after each, and always with
+  someone from the paddock: two retired kaiju cannot breed, so generations go on.
+  After the last it leaves, and only its page in the book remains. Three fit at once.
+- Its deeds are passed on: 2 potential in every stat for each title its life could
+  bear, up to five titles.
+- Clicking one opens the book at its page.
+
 ## The watch and raids
 
 - Three can stand watch at the front of the paddock instead of training. It

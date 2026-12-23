@@ -57,7 +57,7 @@ static func read_child(run: RefCounted, child: RefCounted) -> Array[Dictionary]:
 		var origin: String = child.genome.origins[slot]
 		if not origin.ends_with("hidden"):
 			continue
-		var parent: RefCounted = run.find(child.parents[0 if origin.begins_with("A") else 1])
+		var parent: RefCounted = run.anyone(child.parents[0 if origin.begins_with("A") else 1])
 		if parent == null or hidden_gene(run, parent, slot):
 			continue
 		parent.known.append(GENE + slot)

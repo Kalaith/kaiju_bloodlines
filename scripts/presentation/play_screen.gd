@@ -17,6 +17,7 @@ const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
 const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
 const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
+const Meadow = preload("res://scripts/rules/meadow.gd")
 const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
@@ -167,7 +168,8 @@ func _float_gains() -> void:
 
 
 func _show_paddock() -> void:
-	var here: Array = main.run.roster.duplicate()
+	var elders: Array[RefCounted] = Meadow.kaiju_in(main.run)
+	var here: Array = main.run.roster + elders
 	if main.run.visitor != null:
 		here.append(main.run.visitor)
 	stage.selected = main.run.selected if card.visible and card.page != "parents" else NOBODY
@@ -179,7 +181,7 @@ func _show_paddock() -> void:
 	if _smoking.get("day", 0) != main.run.day or not main.run.report.is_empty():
 		_smoking = {"day": main.run.day, "district": main.run.report.get("district", "")}
 	stage.city.smoke_over(_smoking.district)
-	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines)
+	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders)
 	_tag_eggs()
 	for tag: Label in _tags.values():
 		tag.queue_free()
@@ -225,6 +227,9 @@ func _state(kaiju: RefCounted) -> String:
 		return Text.label("play_wild")
 	if kaiju.id in main.run.party:
 		return ""
+	var place: Dictionary = Meadow.place_of(main.run, kaiju)
+	if not place.is_empty():
+		return Text.format("meadow_rests", {"days": place.rest}) if place.rest > 0 else Text.format("meadow_eggs", {"count": place.eggs})
 	if kaiju.is_idle():
 		return Text.label("play_nothing")
 	return Text.label("doing_rest") if main.run.too_tired(kaiju, kaiju.job) else ""
@@ -584,12 +589,12 @@ func _on_district(index: int) -> void:
 	_done("district_%d" % index)
 
 
-func _on_leave(kaiju: RefCounted, honoured: bool) -> void:
+func _on_leave(kaiju: RefCounted, honoured: bool, to_meadow: bool = false) -> void:
 	var name_was: String = kaiju.genome.name
 	var worth: String = Style.percent(Leaving.worth(kaiju))
-	if not (Leaving.retire(main.run, kaiju) if honoured else Leaving.exile(main.run, kaiju)):
+	if not (Leaving.retire(main.run, kaiju, to_meadow) if honoured else Leaving.exile(main.run, kaiju)):
 		return
-	main.run.news.push_front({"text": "news_retired" if honoured else "news_exiled", "args": {"name": name_was, "worth": worth}, "id": 0})
+	main.run.news.push_front({"text": ("news_meadow" if to_meadow else "news_retired") if honoured else "news_exiled", "args": {"name": name_was, "worth": worth}, "id": 0})
 	card.page = "about"
 	card.hide()
 	_beside = NOBODY
@@ -617,13 +622,15 @@ func _on_visitor(welcome: bool) -> void:
 ## asked for. A training ground opens what can be bought for it, and the grass
 ## closes whatever is open.
 func _click(at: Vector2) -> void:
-	var kaiju: RefCounted = main.run.find(stage.pick(at))
+	var kaiju: RefCounted = main.run.anyone(stage.pick(at))
 	if card.visible and card.page in ["parents", "mates"]:
 		if kaiju != null and _may_breed(kaiju):
 			if card.page == "parents":
 				_on_parent(kaiju)
 			else:
 				_on_mate(kaiju)
+	elif kaiju != null and kaiju not in main.run.roster:
+		main.open_book(kaiju.id)
 	elif kaiju != null:
 		_on_select(kaiju.id)
 	elif card.visible:

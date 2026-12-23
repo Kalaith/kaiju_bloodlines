@@ -19,6 +19,7 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const RunSave = preload("res://scripts/rules/run_save.gd")
 const Life = preload("res://scripts/rules/life.gd")
+const Meadow = preload("res://scripts/rules/meadow.gd")
 const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
@@ -59,6 +60,8 @@ var firsts: Array[String] = []
 var gone: Array[Dictionary] = []
 ## Out in the wild: {kaiju, back (the first day it may lead a raid)}
 var exiles: Array[Dictionary] = []
+## Retired kaiju that still breed (see meadow.gd).
+var meadow: Array[Dictionary] = []
 ## The night the next raid is fought, how many were beaten, and the id of the
 ## exile leading it, or 0.
 var raid_day: int = 0
@@ -109,6 +112,14 @@ func find(id: int) -> RefCounted:
 		if kaiju.id == id:
 			return kaiju
 	return null
+
+
+## The same, also in the meadow.
+func anyone(id: int) -> RefCounted:
+	for kaiju in Meadow.kaiju_in(self):
+		if kaiju.id == id:
+			return kaiju
+	return find(id)
 
 
 func current() -> RefCounted:
@@ -200,7 +211,7 @@ func evolve(kaiju: RefCounted, form: String) -> bool:
 	if not kaiju.evolve(form):
 		return false
 	for id: int in kaiju.parents:
-		var parent: RefCounted = find(id)
+		var parent: RefCounted = anyone(id)
 		if parent != null:
 			for stat in Genes.STATS:
 				parent.genome.potential[stat] = mini(parent.genome.potential[stat] + Balance.integer("pride"), 100)
@@ -234,7 +245,7 @@ func room() -> int:
 
 ## The name of anyone who ever lived here.
 func name_of(id: int) -> String:
-	var here: RefCounted = find(id)
+	var here: RefCounted = anyone(id)
 	if here != null:
 		return here.genome.name
 	for one in gone:
@@ -257,11 +268,16 @@ func kinship(a: RefCounted, b: RefCounted) -> String:
 ## Whether no two here could ever breed, however grown and rested. Then the
 ## next rampage is sure to meet a wild kaiju.
 func is_all_kin() -> bool:
-	for i in range(roster.size()):
-		for k in range(i):
-			if kinship(roster[i], roster[k]) == "":
+	for kaiju in roster:
+		for other in breeders():
+			if kaiju != other and kinship(kaiju, other) == "":
 				return false
 	return true
+
+
+## Everyone who could be a parent, those in the meadow last.
+func breeders() -> Array[RefCounted]:
+	return roster + Meadow.kaiju_in(self)
 
 
 ## "" when these two can breed, or the label key that says why not.
@@ -271,6 +287,8 @@ func breeding_block(a: RefCounted, b: RefCounted) -> String:
 	var kin: String = kinship(a, b)
 	if kin != "":
 		return kin
+	if Meadow.block(self, a, b) != "":
+		return Meadow.block(self, a, b)
 	if not a.is_adult() or not b.is_adult():
 		return "breed_young"
 	if maxi(a.fatigue, b.fatigue) + Balance.integer("fatigue.breed") > 100:
@@ -286,16 +304,22 @@ func parent_block(kaiju: RefCounted) -> String:
 		return "breed_worn"
 	if room() == 0:
 		return "paddock_full"
-	return "" if roster.any(func(other: RefCounted) -> bool: return breeding_block(kaiju, other) == "") else "breed_nobody"
+	return "" if breeders().any(func(other: RefCounted) -> bool: return breeding_block(kaiju, other) == "") else "breed_nobody"
 
 
 func breed(a: RefCounted, b: RefCounted) -> bool:
 	if breeding_block(a, b) != "":
 		return false
 	var child: RefCounted = Genome.breed(a.heritage(), b.heritage(), a.raised_fully(), b.raised_fully(), rng)
+	for parent: RefCounted in [a, b]:
+		if not Meadow.place_of(self, parent).is_empty():
+			Meadow.bless(parent, child)
 	eggs.append({"genome": child.snapshot(), "parents": [a.id, b.id], "days": Balance.integer("egg_days")})
 	for parent: RefCounted in [a, b]:
-		parent.fatigue += Balance.integer("fatigue.breed")
+		if parent in roster:
+			parent.fatigue += Balance.integer("fatigue.breed")
+		else:
+			Meadow.laid(Meadow.place_of(self, parent))
 	return true
 
 
@@ -420,6 +444,7 @@ func next_day() -> void:
 		_perhaps_turn(kaiju)
 		_perhaps_grow(kaiju)
 		_perhaps_evolve(kaiju)
+	Meadow.night(self)
 	party.clear()
 	district = 0
 	day += 1

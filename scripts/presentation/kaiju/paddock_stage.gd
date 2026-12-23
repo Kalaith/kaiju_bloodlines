@@ -53,8 +53,8 @@ func _clearing() -> float:
 
 
 ## Shows exactly these kaiju, the `party` at the gate, eggs and machines, with
-## the `worn` resting on their feet. A body is sculpted again only when it changed.
-func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = [], worn: Array[int] = [], machines: Array[String] = []) -> void:
+## the `worn` resting on their feet and the `elders` in the meadow. A body is sculpted again only when it changed.
+func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = [], worn: Array[int] = [], machines: Array[String] = [], elders: Array[RefCounted] = []) -> void:
 	var gone: Array = _living.keys()
 	for one: RefCounted in kaiju:
 		gone.erase(one.id)
@@ -62,7 +62,8 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		views.erase(_living[id].view)
 		_living[id].view.queue_free()
 		_living.erase(id)
-	_lay_out(kaiju, party)
+	_lay_out(kaiju, party, elders)
+	grounds.show_meadow(not elders.is_empty())
 	grounds.equip(machines)
 	nest.position = grounds.nest_at()
 	nest.scale = Vector3.ONE * _patch
@@ -74,7 +75,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		# Impatient to be off, it roars.
 		if one.id in party:
 			life.job = "guard"
-		var body: String = str([one.growth, one.raised, one.forms, one.manifest(), one.realm])
+		var body: String = str([one.growth, one.raised, one.forms, one.manifest(), one.realm, one.grown, one.woken])
 		var fine: bool = one.id == focus or kaiju.size() <= 2
 		if life.body != body or (fine and not life.fine):
 			life.body = body
@@ -83,13 +84,13 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 
 
 ## Everyone at its place, bigger bodies making the whole paddock roomier.
-func _lay_out(kaiju: Array, party: Array[int]) -> void:
+func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted]) -> void:
 	var most: float = 0.0
 	var crowd: Dictionary = {}
 	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return _opened and one.growth == 0.0).map(func(one: RefCounted) -> int: return one.id)
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
-		var place: String = Grounds.CITY if one.id in party else (Grounds.WILD if one.id == 0 else one.job)
+		var place: String = Grounds.CITY if one.id in party else (Grounds.WILD if one.id == 0 else (Grounds.MEADOW if one in elders else one.job))
 		crowd[place] = crowd.get(place, []) + [one.id]
 	_patch = PATCH * snappedf(most, 0.1)
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())

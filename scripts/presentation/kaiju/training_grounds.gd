@@ -9,6 +9,8 @@ const REST: String = "rest"
 const CITY: String = "city"
 ## Where a visitor waits, off to the side of the bed.
 const WILD: String = "wild"
+## Where the retired still are, behind the fence.
+const MEADOW: String = "meadow"
 ## Standing watch, outside the front fence.
 const WATCH: String = "watch"
 ## How far the watch reaches out in front of the fence, in patches.
@@ -90,6 +92,37 @@ func equip(owned: Array[String]) -> void:
 		_machines[id] = machine
 
 
+func _meadow_at() -> Vector3:
+	return Vector3(2.3 * _patch, 0, -half.y - 0.6 * _patch)
+
+
+## A green place with flowers behind the fence, once anyone lives there.
+func show_meadow(there: bool) -> void:
+	if not there or _built.has_node("Meadow"):
+		return
+	var meadow := Node3D.new()
+	meadow.name = "Meadow"
+	meadow.position = _meadow_at()
+	_built.add_child(meadow)
+	var grass := MeshInstance3D.new()
+	grass.mesh = _floor(Vector2(1.5, 0.52) * _patch, _surface(GRASS, Color("5c7a44"), 0.0))
+	grass.position.y = 0.02
+	meadow.add_child(grass)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for colour: String in ["ffd84a", "f4f0ff", "ff8fb0"]:
+		var bloom := SphereMesh.new()
+		bloom.radius = 0.035
+		bloom.height = 0.05
+		bloom.radial_segments = 6
+		bloom.rings = 3
+		bloom.material = plain(Color(colour))
+		var places: Array[Transform3D] = []
+		for i in range(40):
+			places.append(Transform3D(Basis().scaled(Vector3.ONE * _patch * rng.randf_range(0.6, 1.2)), _outline(Vector2(1.46, 0.49) * _patch * sqrt(rng.randf()), rng.randf()) + Vector3(0, 0.05 * _patch, 0)))
+		meadow.add_child(many(bloom, places))
+
+
 func _columns(resting: int) -> int:
 	return 3 if resting <= 9 else 4
 
@@ -102,6 +135,8 @@ func _rows(resting: int) -> int:
 func stand(job: String, index: int, count: int) -> Vector3:
 	if job == WILD:
 		return Vector3(0.95 * _patch, 0, half.y - 0.74 * _patch)
+	if job == MEADOW:
+		return _meadow_at() + Vector3((index - 1) * 0.92, 0, 0.05) * _patch
 	if spots.has(job) and job != REST:
 		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else 0.96)
 		return spots[job].at + Vector3(across, 0, -0.04) * _patch

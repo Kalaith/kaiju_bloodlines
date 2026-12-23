@@ -62,7 +62,7 @@ static func page(kaiju: RefCounted, how: String, day: int) -> Dictionary:
 ## Everyone who ever lived here, as snapshots by id: those here, then those gone.
 static func everyone(run: RefCounted) -> Dictionary:
 	var found: Dictionary = {}
-	for kaiju: RefCounted in run.roster:
+	for kaiju: RefCounted in run.breeders():
 		found[kaiju.id] = kaiju.snapshot()
 	for one: Dictionary in run.gone:
 		if not found.has(one.id):
@@ -73,7 +73,7 @@ static func everyone(run: RefCounted) -> Dictionary:
 ## The ids of all its children, living and gone.
 static func children(run: RefCounted, id: int) -> Array[int]:
 	var found: Array[int] = []
-	for kaiju: RefCounted in run.roster:
+	for kaiju: RefCounted in run.breeders():
 		if id in kaiju.parents:
 			found.append(kaiju.id)
 	for one: Dictionary in run.gone:

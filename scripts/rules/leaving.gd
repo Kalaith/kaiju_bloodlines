@@ -3,6 +3,7 @@ extends RefCounted
 ## bloodline, is exiled and comes back with a raid, or falls on watch.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Life = preload("res://scripts/rules/life.gd")
+const Meadow = preload("res://scripts/rules/meadow.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 
 
@@ -23,11 +24,16 @@ static func worth(kaiju: RefCounted) -> float:
 	return float(Raid.data().retire) * (1 + kaiju.realm)
 
 
-static func retire(run: RefCounted, kaiju: RefCounted) -> bool:
-	if retire_block(run, kaiju) != "":
+## Either way the bloodline gains; from the meadow it can still have children.
+static func retire(run: RefCounted, kaiju: RefCounted, to_meadow: bool = false) -> bool:
+	if retire_block(run, kaiju) != "" or (to_meadow and not Meadow.has_room(run)):
 		return false
 	run.bloodline *= 1.0 + worth(kaiju)
-	_go(run, kaiju, "retired")
+	_leave_roster(run, kaiju)
+	if to_meadow:
+		Meadow.enter(run, kaiju)
+	else:
+		run.gone.append(Life.page(kaiju, "retired", run.day))
 	return true
 
 
@@ -51,6 +57,10 @@ static func fall(run: RefCounted, kaiju: RefCounted) -> void:
 
 static func _go(run: RefCounted, kaiju: RefCounted, how: String) -> void:
 	run.gone.append(Life.page(kaiju, how, run.day))
+	_leave_roster(run, kaiju)
+
+
+static func _leave_roster(run: RefCounted, kaiju: RefCounted) -> void:
 	run.roster.erase(kaiju)
 	run.party.erase(kaiju.id)
 	run.team.erase(kaiju.id)
