@@ -3,6 +3,7 @@ extends "res://addons/hatchery/testing/check_module.gd"
 ## time, a peak is never a dead end, and children lift their parents.
 const Run = preload("res://scripts/rules/run.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Machines = preload("res://scripts/rules/machines.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 
 
@@ -174,6 +175,56 @@ func check_rampages():
 	_check("strength is not paid for", Rampage.pay(a, "towers") == plain)
 	a.forms.assign(["ravager", "asura"])
 	_check("forms are", Rampage.pay(a, "towers") > plain and Rampage.pay(a, "towers") < plain * 2)
+	return verdict()
+
+
+func check_machines_make_training_lighter():
+	var spells: Array[int] = []
+	for eased: bool in [false, true]:
+		var run: RefCounted = Run.new_game(9)
+		run.funds = int(Machines.one("press").price) - 1
+		_check("nothing is bought on credit", not Machines.buy(run, "press"))
+		if eased:
+			run.funds += 1
+			_check("it is bought once", Machines.buy(run, "press") and run.funds == 0 and Machines.block(run, "press") == "machine_owned")
+		run.set_job(run.roster[0], "power")
+		run.set_job(run.roster[1], "guard")
+		var spell: int = 0
+		while not run.too_tired(run.roster[0], "power"):
+			run.next_day()
+			spell += 1
+		spells.append(spell)
+		_check("other grounds are as they were", run.cost_of(run.roster[1], "guard") == 26)
+		_check("it is saved", Run.from_snapshot(run.snapshot()).machines == run.machines)
+	_check("three days of training in a row become seven", spells == [3, 7], str(spells))
+	return verdict()
+
+
+## A player who sends each kaiju training, then out, then to bed.
+func check_the_lab_fills_up_in_time():
+	var first: Array[int] = []
+	var last: Array[int] = []
+	for seed_value in range(12):
+		var run: RefCounted = Run.new_game(seed_value + 700)
+		var outings: int = 0
+		while run.machines.size() < 4 and run.day < 90:
+			for i in range(run.roster.size()):
+				var kaiju: RefCounted = run.roster[i]
+				var step: int = (run.day + i) % 3
+				run.set_job(kaiju, "rest" if step == 2 or run.too_tired(kaiju, Genes.STATS[i % 4]) else Genes.STATS[i % 4])
+				if step == 1 and run.join_party(kaiju):
+					outings += 1
+			run.next_day()
+			run.answer_visitor(true)
+			for id: String in Machines.all():
+				if Machines.buy(run, id) and run.machines.size() == 1:
+					first.append(outings)
+		last.append(run.day)
+	first.sort()
+	last.sort()
+	print("    first machine after %s outings, all four on days %s" % [first, last])
+	_check("the first after three to six outings", first[1] >= 3 and first[-2] <= 6)
+	_check("all four by day 18 to 28 or so", last[6] >= 18 and last[6] <= 28)
 	return verdict()
 
 

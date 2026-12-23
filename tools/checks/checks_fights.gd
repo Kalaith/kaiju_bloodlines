@@ -74,7 +74,7 @@ func check_numbers_and_strength_both_count():
 	return verdict()
 
 
-func check_no_stat_or_form_rules():
+func check_no_stat_rules():
 	var singles: Array[String] = []
 	for i in range(4):
 		var shares: Array = [0.25, 0.25, 0.25, 0.25]
@@ -88,21 +88,39 @@ func check_no_stat_or_form_rules():
 		singles.append("%s %.2f" % [Genes.STATS[i], total])
 		_check("training only %s" % Genes.STATS[i], total > 0.15 and total < 0.85, "%.2f" % total)
 	print("    one stat against the others: " + ", ".join(singles))
+	return verdict()
+
+
+## In parts, so that they can run at the same time.
+func check_no_form_rules_alone():
+	return _forms_against_all(1, 0, 1)
+
+
+func check_no_form_rules_teams_first():
+	return _forms_against_all(3, 0, 2)
+
+
+func check_no_form_rules_teams_second():
+	return _forms_against_all(3, 1, 2)
+
+
+## Every `parts`th final form from `part` on, against all the others.
+func _forms_against_all(size: int, part: int, parts: int) -> String:
 	var finals: Array = Genes.data().forms.keys().filter(func(id: String) -> bool: return Genes.forms_after(id).is_empty())
-	for size: int in [1, 3]:
-		var told: Array[String] = []
-		for id: String in finals:
-			var total: float = 0.0
-			for other: String in finals:
-				if other != id:
-					# Its form is one of a team whose other two are plain.
-					var plain: RefCounted = _kaiju([0.6, 0.6, 0.6, 0.6])
-					var mine: Array = [_kaiju([0.4, 0.4, 0.4, 0.4], id), plain, plain].slice(0, size)
-					var theirs: Array = [plain, _kaiju([0.4, 0.4, 0.4, 0.4], other), plain] if size == 3 else [_kaiju([0.4, 0.4, 0.4, 0.4], other)]
-					total += _wins(mine, theirs, 20) / (finals.size() - 1)
-			told.append("%s %.2f" % [id, total])
-			_check("%s, %d a side" % [id, size], total > 0.2 and total < 0.8, "%.2f" % total)
-		print("    final forms, %d a side: %s" % [size, ", ".join(told)])
+	var told: Array[String] = []
+	for i in range(part, finals.size(), parts):
+		var id: String = finals[i]
+		var total: float = 0.0
+		for other: String in finals:
+			if other != id:
+				# Its form is one of a team whose other two are plain.
+				var plain: RefCounted = _kaiju([0.6, 0.6, 0.6, 0.6])
+				var mine: Array = [_kaiju([0.4, 0.4, 0.4, 0.4], id), plain, plain].slice(0, size)
+				var theirs: Array = [plain, _kaiju([0.4, 0.4, 0.4, 0.4], other), plain] if size == 3 else [_kaiju([0.4, 0.4, 0.4, 0.4], other)]
+				total += _wins(mine, theirs, 20) / (finals.size() - 1)
+		told.append("%s %.2f" % [id, total])
+		_check("%s, %d a side" % [id, size], total > 0.2 and total < 0.8, "%.2f" % total)
+	print("    final forms, %d a side: %s" % [size, ", ".join(told)])
 	return verdict()
 
 

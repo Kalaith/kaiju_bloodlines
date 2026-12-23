@@ -158,7 +158,7 @@ func _fill_today(kaiju: RefCounted) -> void:
 		_note(Text.format("play_insight", {"insight": floori(kaiju.insight)}))
 	if kaiju.id in screen.main.run.party:
 		_note(Text.label("play_going_out"), Style.palette.good)
-	elif kaiju.too_tired_for(kaiju.job):
+	elif screen.main.run.too_tired(kaiju, kaiju.job):
 		_note(Text.label("play_will_rest"), Style.palette.warn)
 	elif kaiju.job == "watch":
 		_note(Text.label("play_watching"), Style.palette.good)

@@ -78,7 +78,7 @@ static func is_seen(run: RefCounted) -> bool:
 ## Everyone on watch who would fight tonight.
 static func guards(run: RefCounted) -> Array[RefCounted]:
 	return run.roster.filter(func(kaiju: RefCounted) -> bool:
-		return kaiju.job == WATCH and kaiju.id not in run.party and not kaiju.too_tired_for(WATCH))
+		return kaiju.job == WATCH and kaiju.id not in run.party and not run.too_tired(kaiju, WATCH))
 
 
 ## How likely `kaiju` is to die in the raid now in sight, 0 to 1, with everyone

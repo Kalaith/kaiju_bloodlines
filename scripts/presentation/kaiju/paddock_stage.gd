@@ -48,8 +48,9 @@ func _clearing() -> float:
 	return CLEARING
 
 
-## Shows exactly these kaiju, the `party` at the gate, and eggs. A body is sculpted again only when it changed.
-func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []) -> void:
+## Shows exactly these kaiju, the `party` at the gate, eggs and machines, with
+## the `worn` resting on their feet. A body is sculpted again only when it changed.
+func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = [], worn: Array[int] = [], machines: Array[String] = []) -> void:
 	var gone: Array = _living.keys()
 	for one: RefCounted in kaiju:
 		gone.erase(one.id)
@@ -58,13 +59,14 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		_living[id].view.queue_free()
 		_living.erase(id)
 	_lay_out(kaiju, party)
+	grounds.equip(machines)
 	nest.position = grounds.nest_at()
 	nest.scale = Vector3.ONE * _patch
 	nest.show_eggs(eggs)
 	_opened = true
 	for one: RefCounted in kaiju:
 		var life: Dictionary = _living[one.id]
-		life.job = "rest" if one.too_tired_for(one.job) else one.job
+		life.job = "rest" if one.id in worn else one.job
 		# Impatient to be off, it roars.
 		if one.id in party:
 			life.job = "guard"

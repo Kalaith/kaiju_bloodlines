@@ -8,17 +8,18 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
-const Run = preload("res://scripts/rules/run.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const Machines = preload("res://scripts/rules/machines.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
 const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
+const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
+const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
 const SMALL: int = 20
-const NEWS_LINES: int = 6
 ## Pixels the pointer moves before a click becomes a drag.
 const DRAG: float = 10.0
 const NOBODY: int = -1
@@ -31,15 +32,12 @@ var stage: PaddockStage
 var card: KaijuCard
 ## What the checks and captures press: "next", "pair", "genes".
 var buttons: Dictionary = {}
-var _title: Label
-var _stores: Label
-var _news: VBoxContainer
+var _heading: DayHeading
+var machines: LabPanel
 var _row: HBoxContainer
 var _offer: PanelContainer
 var _rampage: RampagePanel
 var _raid: RaidPanel
-## Who is about to raid, while they are in sight.
-var _warning: Label
 ## The risk of standing watch for whoever is being carried, worked out once.
 var _risk: float = -1.0
 var _over: Control
@@ -85,27 +83,17 @@ func _ready() -> void:
 	_floats.life = 2.4
 	_floats.fade = 0.8
 	for job: String in Genes.STATS + [CITY, REST, WATCH]:
-		var sign: Label = _shadowed(Style.ui.label("", 24))
+		var sign: Label = Style.shadowed(Style.ui.label("", 24))
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sign.size = Vector2(420, 34)
 		_over.add_child(sign)
 		_signs[job] = sign
-	_nest_sign = _shadowed(Style.ui.label(Text.label("place_nest"), 24, Style.palette.muted))
+	_nest_sign = Style.shadowed(Style.ui.label(Text.label("place_nest"), 24, Style.palette.muted))
 	_nest_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_nest_sign.size = Vector2(420, 34)
 	_over.add_child(_nest_sign)
-	var heading: VBoxContainer = Style.ui.vbox(0)
-	heading.position = Vector2(40, 16)
-	heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(heading)
-	_title = _shadowed(Style.ui.heading("", 52))
-	_stores = _shadowed(Style.ui.label("", 22))
-	_warning = _shadowed(Style.ui.wrapped("", 22, Style.palette.bad))
-	_warning.custom_minimum_size.x = 480
-	_news = Style.ui.vbox(0)
-	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part: Control in [_title, _stores, _warning, _news]:
-		heading.add_child(part)
+	_heading = DayHeading.new()
+	add_child(_heading)
 	_offer = Style.ui.panel(0.92, 14)
 	_offer.custom_minimum_size.x = 828
 	_rampage = RampagePanel.new(self)
@@ -130,19 +118,14 @@ func _ready() -> void:
 	card = KaijuCard.new(self)
 	card.hide()
 	add_child(card)
-	_hand = _shadowed(Style.ui.label("", 26, Style.palette.accent))
+	machines = LabPanel.new(self)
+	add_child(machines)
+	_hand = Style.shadowed(Style.ui.label("", 26, Style.palette.accent))
 	_hand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hand.size = Vector2(420, 40)
 	_hand.hide()
 	add_child(_hand)
 	refresh()
-
-
-func _shadowed(label: Label) -> Label:
-	label.add_theme_constant_override("outline_size", 10)
-	label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08, 0.85))
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
 
 
 static func _clear(box: Container) -> void:
@@ -153,9 +136,7 @@ static func _clear(box: Container) -> void:
 
 func refresh() -> void:
 	buttons.clear()
-	_title.text = Text.format("play_today", {"day": main.run.day})
-	_fill_stores()
-	_fill_news()
+	_heading.fill(main.run)
 	_fill_bar()
 	_fill_offer()
 	_rampage.fill(main.run)
@@ -164,58 +145,9 @@ func refresh() -> void:
 	if card.visible:
 		card.fill(main.run.current())
 		_place_card()
-
-
-func _fill_stores() -> void:
-	var parts: Array[String] = []
-	for id: String in Genes.data().elements:
-		if main.run.essence.get(id, 0) > 0:
-			parts.append("%s %d" % [Genes.element(id).name, main.run.essence[id]])
-	var lines: Array[String] = []
-	var held: int = Balance.integer("paddock.places")
-	var paddock: String = Text.format("play_room", {"count": main.run.roster.size() + main.run.eggs.size(), "most": held})
-	if main.run.bloodline > 1.0:
-		paddock += "   " + Text.format("play_bloodline", {"worth": Style.percent(main.run.bloodline - 1.0)})
-	lines.append(paddock)
-	lines.append(Text.format("play_funds", {"funds": Style.short(main.run.funds)}))
-	if not parts.is_empty():
-		lines.append(Text.format("play_stores", {"list": ", ".join(parts)}))
-	if not main.run.eggs.is_empty():
-		var soonest: int = main.run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
-		lines.append(Text.format("play_eggs", {"count": main.run.eggs.size(), "days": soonest}))
-	_stores.text = "\n".join(lines)
-	_fill_warning()
-
-
-## A raid in sight: when, who leads it, and how strong each raider is.
-func _fill_warning() -> void:
-	_warning.visible = Raid.is_seen(main.run)
-	if not _warning.visible:
-		return
-	var team: Array[RefCounted] = main.run.raiders()
-	var who: Array = team.map(func(one: RefCounted) -> String:
-		return Text.format("fight_line", {"name": one.genome.name, "species": one.species(), "strength": Style.short(one.strength())}))
-	var days: int = main.run.raid_day - main.run.day
-	var text: String = Text.label("raid_tonight") if days == 0 else Text.format("raid_soon", {"days": days})
-	if main.run.raid_exile != 0:
-		text += " " + Text.format("raid_exile", {"name": team[0].genome.name})
-	_warning.text = text + "\n" + "\n".join(who)
-
-
-## Only what is out of the ordinary; training floats over whoever did it.
-func _fill_news() -> void:
-	_clear(_news)
-	var lines: Array = main.run.news.filter(func(one: Dictionary) -> bool: return one.text not in Run.DAILY)
-	for i in range(mini(lines.size(), NEWS_LINES)):
-		_news.add_child(_news_line(Text.format(lines[i].text, lines[i].args)))
-	if lines.size() > NEWS_LINES:
-		_news.add_child(_news_line(Text.format("news_more", {"count": lines.size() - NEWS_LINES})))
-
-
-func _news_line(text: String) -> Label:
-	var line: Label = _shadowed(Style.ui.wrapped(text, SMALL, Style.palette.accent))
-	line.custom_minimum_size.x = 480
-	return line
+	if machines.visible:
+		machines.fill(main.run)
+		machines.position = Vector2(1880.0 - machines.size.x, maxf(1080.0 - 108.0 - machines.size.y, 12.0))
 
 
 func _float_gains() -> void:
@@ -236,14 +168,16 @@ func _show_paddock() -> void:
 	if main.run.visitor != null:
 		here.append(main.run.visitor)
 	stage.selected = main.run.selected if card.visible and card.page != "parents" else NOBODY
-	stage.show_all(here, main.run.party, main.run.eggs)
+	var worn: Array[int] = []
+	worn.assign(main.run.roster.filter(func(one: RefCounted) -> bool: return main.run.too_tired(one, one.job)).map(func(one: RefCounted) -> int: return one.id))
+	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines)
 	_tag_eggs()
 	for tag: Label in _tags.values():
 		tag.queue_free()
 	_tags.clear()
 	for kaiju: RefCounted in here:
 		var state: String = _state(kaiju)
-		var tag: Label = _shadowed(Style.ui.label(kaiju.genome.name + ("" if state == "" else "\n" + state), SMALL))
+		var tag: Label = Style.shadowed(Style.ui.label(kaiju.genome.name + ("" if state == "" else "\n" + state), SMALL))
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag.size = Vector2(240, 56)
 		if card.visible and card.page in ["parents", "mates"] and kaiju.id != stage.selected:
@@ -262,7 +196,7 @@ func _tag_eggs() -> void:
 		tag.queue_free()
 	_egg_tags.clear()
 	for egg: Dictionary in main.run.eggs:
-		var tag: Label = _shadowed(Style.ui.label(Text.format("egg_days", {"days": egg.days}), SMALL, Style.palette.accent if egg.days <= 1 else Style.palette.text))
+		var tag: Label = Style.shadowed(Style.ui.label(Text.format("egg_days", {"days": egg.days}), SMALL, Style.palette.accent if egg.days <= 1 else Style.palette.text))
 		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag.size = Vector2(60, 28)
 		_over.add_child(tag)
@@ -284,7 +218,7 @@ func _state(kaiju: RefCounted) -> String:
 		return ""
 	if kaiju.is_idle():
 		return Text.label("play_nothing")
-	return Text.label("doing_rest") if kaiju.too_tired_for(kaiju.job) else ""
+	return Text.label("doing_rest") if main.run.too_tired(kaiju, kaiju.job) else ""
 
 
 func _process(delta: float) -> void:
@@ -330,6 +264,7 @@ func _fill_bar() -> void:
 		_bar_button("idle", Text.format("play_idle", {"count": idle}), _on_idle).add_theme_color_override("font_color", Style.palette.warn)
 	_bar_button("card", Text.label("play_hide_card" if card.visible else "play_card"), _toggle_card)
 	_bar_button("pair", Text.label("lab_breed"), _on_breed)
+	_bar_button("machines", Text.label("play_machines"), _toggle_machines)
 	_bar_button("fight", Text.label("play_fight"), main.open_fight)
 	_bar_button("next", Text.label("play_next_day"), _on_next_day, true)
 
@@ -369,6 +304,7 @@ func _place_card() -> void:
 
 
 func open_card(id: int) -> void:
+	machines.hide()
 	_pairing = false
 	main.run.selected = id
 	card.page = "about"
@@ -384,6 +320,33 @@ func close_card() -> void:
 	if stage.focus != NOBODY:
 		stage.overview()
 	_done("card")
+
+
+## What the lab can buy, for one training ground or altogether.
+func open_machines(ground: String) -> void:
+	if card.visible:
+		close_card()
+	machines.ground = ground
+	machines.show()
+	_done("machines_close")
+
+
+func close_machines() -> void:
+	machines.hide()
+	_done("machines")
+
+
+func _toggle_machines() -> void:
+	if machines.visible:
+		close_machines()
+	else:
+		open_machines("")
+
+
+func _on_buy(id: String) -> void:
+	if Machines.buy(main.run, id) and Machines.one(id).has("ground"):
+		_floats.add(stage.sign_point(Machines.one(id).ground) - Vector2(0, 120), Machines.one(id).name, Style.palette.good)
+	_done("machines_close")
 
 
 func show_page(page: String) -> void:
@@ -453,7 +416,7 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 		return _promise_watch(kaiju)
 	if job == REST:
 		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, Balance.integer("fatigue.rest"))}) if kaiju.fatigue > 0 else Text.label("place_rest")
-	if kaiju.too_tired_for(job):
+	if main.run.too_tired(kaiju, job):
 		return "%s: %s" % [Genes.data().stats[job], Text.label("ground_tired")]
 	var text: String = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
 	var together: Dictionary = main.run.company(kaiju, job)
@@ -466,7 +429,7 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 
 ## With a raid in sight, the real risk of dying in it.
 func _promise_watch(kaiju: RefCounted) -> String:
-	if kaiju.too_tired_for(WATCH):
+	if main.run.too_tired(kaiju, WATCH):
 		return "%s: %s" % [_place_name(WATCH), Text.label("ground_tired")]
 	if not Raid.is_seen(main.run):
 		return Text.label("promise_watch")
@@ -551,6 +514,7 @@ func _on_breed() -> void:
 	if stage.focus != NOBODY:
 		stage.overview()
 	_pairing = true
+	machines.hide()
 	card.page = "parents"
 	card.show()
 	_done("cancel")
@@ -638,7 +602,8 @@ func _on_visitor(welcome: bool) -> void:
 
 
 ## A click on the paddock: opens that kaiju's card, or picks the mate being
-## asked for. Clicking the grass closes the card.
+## asked for. A training ground opens what can be bought for it, and the grass
+## closes whatever is open.
 func _click(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.find(stage.pick(at))
 	if card.visible and card.page in ["parents", "mates"]:
@@ -651,6 +616,10 @@ func _click(at: Vector2) -> void:
 		_on_select(kaiju.id)
 	elif card.visible:
 		close_card()
+	elif stage.place_at(at) in Genes.STATS:
+		open_machines(stage.place_at(at))
+	elif machines.visible:
+		close_machines()
 
 
 func _on_mate(other: RefCounted) -> void:
@@ -719,8 +688,11 @@ func _release(at: Vector2) -> void:
 		_click(at)
 
 
-## Back closes the card first; then it is main's.
+## Back closes the card or the machines first; then it is main's.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and card.visible:
 		get_viewport().set_input_as_handled()
 		close_card()
+	elif event.is_action_pressed("ui_cancel") and machines.visible:
+		get_viewport().set_input_as_handled()
+		close_machines()

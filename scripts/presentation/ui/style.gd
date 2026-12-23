@@ -34,6 +34,14 @@ static func apply(_node: Node) -> void:
 	ThemeDB.get_default_theme().merge_with(ui.theme())
 
 
+## A label over the 3D picture, outlined so it reads on anything.
+static func shadowed(label: Label) -> Label:
+	label.add_theme_constant_override("outline_size", 10)
+	label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08, 0.85))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
 ## A share as words: 0.04 is "4%".
 static func percent(share: float) -> String:
 	return short(share * 100.0) + "%"

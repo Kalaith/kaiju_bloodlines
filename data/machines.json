@@ -1,0 +1,13 @@
+{
+	"tiring": 0.5,
+	"machines": {
+		"press": {"name": "Hydraulic press", "ground": "power", "price": 40,
+			"text": "Pushes back exactly as hard as it is pushed. Power training here tires half as much."},
+		"cannon": {"name": "Impact cannon", "ground": "guard", "price": 40,
+			"text": "Fires rubber boulders at whoever asks nicely. Guard training here tires half as much."},
+		"lasers": {"name": "Laser grid", "ground": "reflex", "price": 40,
+			"text": "Mostly harmless. Reflex training here tires half as much."},
+		"tank": {"name": "Pressure tank", "ground": "endurance", "price": 40,
+			"text": "The deep sea, without the travelling. Endurance training here tires half as much."}
+	}
+}

@@ -13,6 +13,7 @@ const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const Machines = preload("res://scripts/rules/machines.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
@@ -27,6 +28,8 @@ var next_id: int = 1
 var essence: Dictionary = {}
 ## Money from the city, for the lab. Only rampages bring it.
 var funds: int = 0
+## What it bought so far (see machines.gd).
+var machines: Array[String] = []
 ## {genome (a snapshot), parents, days (until it hatches)}
 var eggs: Array[Dictionary] = []
 ## Who goes into the city today, and which of the day's districts to. They
@@ -127,15 +130,25 @@ func ground_block(kaiju: RefCounted, job: String) -> String:
 	return "ground_full" if taken >= (int(Raid.data().places) if job == Raid.WATCH else Balance.integer("ground.places")) else ""
 
 
+## What a day of it tires a kaiju here, with the lab's machines helping.
+func cost_of(kaiju: RefCounted, job: String) -> int:
+	var cost: int = kaiju.cost_of(job)
+	return roundi(cost * float(Machines.data().tiring)) if job in Genes.STATS and Machines.eases(self, job) else cost
+
+
+func too_tired(kaiju: RefCounted, job: String) -> bool:
+	return kaiju.fatigue + cost_of(kaiju, job) > 100
+
+
 ## Whom it would work beside on a ground today, and what that does:
 ## {kind ("", "spar", "learn" or "teach"), partner, worth, tires}. A partner
 ## too tired to work today, or off to the city, is no company.
 func company(kaiju: RefCounted, job: String) -> Dictionary:
 	var best: Dictionary = {"kind": "", "partner": null, "worth": 1.0, "tires": 0}
-	if job not in Genes.STATS or kaiju.too_tired_for(job):
+	if job not in Genes.STATS or too_tired(kaiju, job):
 		return best
 	for other in roster:
-		if other == kaiju or other.job != job or other.too_tired_for(job) or other.id in party:
+		if other == kaiju or other.job != job or too_tired(other, job) or other.id in party:
 			continue
 		var found: Dictionary = {"kind": "spar", "partner": other, "worth": Balance.number("ground.spar"), "tires": Balance.integer("ground.spar_fatigue")}
 		if other.forms.size() > kaiju.forms.size():
@@ -412,7 +425,7 @@ func next_day() -> void:
 
 func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 	var job: String = kaiju.job
-	if kaiju.too_tired_for(job):
+	if too_tired(kaiju, job):
 		_tell("news_exhausted", {"name": kaiju.genome.name}, kaiju.id)
 		job = "rest"
 	if job in Genes.STATS:
@@ -432,7 +445,7 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 	elif job == "rest":
 		kaiju.fatigue = maxi(kaiju.fatigue - Balance.integer("fatigue.rest"), 0)
 	else:
-		kaiju.fatigue = mini(kaiju.fatigue + kaiju.cost_of(job) + int(beside.tires), 100)
+		kaiju.fatigue = mini(kaiju.fatigue + cost_of(kaiju, job) + int(beside.tires), 100)
 
 
 func _grow_up(kaiju: RefCounted) -> void:
@@ -578,7 +591,7 @@ func _plunder() -> void:
 # --- the save ---
 
 func snapshot() -> Dictionary:
-	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(), "funds": funds,
+	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(), "funds": funds, "machines": machines.duplicate(),
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": eggs.duplicate(true), "party": party.duplicate(), "district": district,
 		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng),
@@ -592,6 +605,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)
 	run.funds = int(data.funds)
+	run.machines.assign(data.machines)
 	for element: String in data.essence:
 		run.essence[element] = int(data.essence[element])
 	for one: Dictionary in data.roster:
@@ -654,6 +668,8 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append("save: an egg is damaged")
 		else:
 			errors.append_array(Genome.problems(egg.get("genome")))
+	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
+		errors.append("save: the machines are damaged")
 	if not data.get("firsts") is Array or not data.firsts.all(func(one: Variant) -> bool: return one is String):
 		errors.append("save: the firsts are damaged")
 	if not data.get("gone") is Array or not data.gone.all(func(one: Variant) -> bool:

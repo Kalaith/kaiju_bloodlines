@@ -226,13 +226,10 @@ func has_peaked() -> bool:
 	return training() >= capacity() - 0.005
 
 
-## What a day of it tires; for standing watch, what a raid would.
+## What a day of it tires without any machine to help (see `run.cost_of`); for
+## standing watch, what a raid would.
 func cost_of(what: String) -> int:
 	return 0 if what == "rest" else Balance.integer("fatigue.watch" if what == "watch" else "fatigue.train")
-
-
-func too_tired_for(what: String) -> bool:
-	return fatigue + cost_of(what) > 100
 
 
 ## Rested and given nothing to do.

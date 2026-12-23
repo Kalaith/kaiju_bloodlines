@@ -2,6 +2,7 @@ extends Node3D
 ## The paddock's floor plan: a training ground in each corner, a giant bed in
 ## the middle, the gate to the city behind, and the fence around it all. It says where each kaiju belongs
 ## and which place is under a point, and lights places up while one is dragged.
+const Machines = preload("res://scripts/rules/machines.gd")
 const REST: String = "rest"
 const CITY: String = "city"
 ## Where a visitor waits, off to the side of the bed.
@@ -23,6 +24,8 @@ var spots: Dictionary = {}
 var _patch: float = 0.0
 var _resting: int = -1
 var _built: Node3D
+## Machine id -> the machine standing on its ground.
+var _machines: Dictionary = {}
 
 
 ## Lays everything out for kaiju needing `patch` of room each, `resting` of
@@ -37,6 +40,7 @@ func arrange(patch: float, resting: int) -> void:
 	if _built != null:
 		_built.queue_free()
 	_built = Node3D.new()
+	_machines.clear()
 	add_child(_built)
 	var extra: float = (rows - 1) * 0.5
 	half = Vector2(3.55, 2.1 + extra) * patch
@@ -57,6 +61,18 @@ func arrange(patch: float, resting: int) -> void:
 	_build_stakes()
 	_boxes(_built, Color("8d8798"), [[Vector3(-0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)], [Vector3(0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)]])
 	_boxes(_built, Color("c9a45c"), [[Vector3(0, 1.8, -half.y), Vector3(1.24 * patch + 0.7, 0.16, 0.2)]])
+
+
+## Puts these machines on their grounds, where they are not there yet.
+func equip(owned: Array[String]) -> void:
+	for id: String in owned:
+		if _machines.has(id) or not Machines.one(id).has("ground"):
+			continue
+		var machine: Node3D = load("res://scripts/presentation/kaiju/ground_machine.gd").new(id)
+		machine.position = spots[Machines.one(id).ground].at
+		machine.scale = Vector3.ONE * _patch
+		_built.add_child(machine)
+		_machines[id] = machine
 
 
 func _columns(resting: int) -> int:

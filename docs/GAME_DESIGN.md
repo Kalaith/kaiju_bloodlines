@@ -74,6 +74,11 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   never for its strength. Fights and raids pay nothing. Districts trade off: Glass
   Towers pays most and grows least, the Foundry the other way round. The offer
   shows the pay of the whole party.
+- Funding buys **machines** (`data/machines.json`, `machines.gd`), from the Lab
+  button or by clicking a training ground. Each ground has one, which halves how much
+  training there tires for good: about seven days in a row rather than three. The
+  extra tiredness of sparring stays. The first comes after four or five outings, all
+  four by about day 23. They are all the same price, so which comes first is a choice.
 - Kaiju grow up in about ten days and train faster while young. Each loves one
   stat and dislikes another.
 - A form holds only so much training. At that peak, new training replaces old,
