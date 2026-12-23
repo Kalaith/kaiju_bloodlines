@@ -1,0 +1,21 @@
+{
+	"team_size": 3,
+	"offers": 3,
+	"from_growth": 0.4,
+	"growth": 0.17,
+	"aimed": 0.4,
+	"lots": 3,
+	"leaning": {"loved": 3, "disliked": 0.5, "other": 1},
+	"extra_chance": 0.4,
+	"meet_chance": 0.12,
+	"districts": {
+		"towers": {"name": "Glass Towers", "text": "Skyscrapers to knock flat.", "stat": "power", "elements": ["electric", "ice"], "growth": 1.0, "fatigue": 45},
+		"foundry": {"name": "The Foundry", "text": "Furnaces, cranes and hot steel.", "stat": "power", "elements": ["fire", "poison"], "growth": 1.2, "fatigue": 55},
+		"barracks": {"name": "The Barracks", "text": "Tanks that shoot back.", "stat": "guard", "elements": ["fire", "electric"], "growth": 1.2, "fatigue": 55},
+		"old_walls": {"name": "Old Walls", "text": "Ancient stone that will not budge.", "stat": "guard", "elements": ["nature", "void"], "growth": 1.0, "fatigue": 45},
+		"rail_yard": {"name": "The Rail Yard", "text": "Trains to chase down.", "stat": "reflex", "elements": ["electric", "poison"], "growth": 1.0, "fatigue": 45},
+		"night_market": {"name": "Night Market", "text": "Narrow lanes and quick snacks.", "stat": "reflex", "elements": ["void", "nature"], "growth": 0.8, "fatigue": 35},
+		"harbour": {"name": "The Harbour", "text": "A long swim among the ships.", "stat": "endurance", "elements": ["water", "ice"], "growth": 1.0, "fatigue": 45},
+		"reservoir": {"name": "The Reservoir", "text": "Deep, cold and calm.", "stat": "endurance", "elements": ["water", "nature"], "growth": 0.8, "fatigue": 35}
+	}
+}

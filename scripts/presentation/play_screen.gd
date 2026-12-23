@@ -8,6 +8,7 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
+const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
 const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
@@ -16,6 +17,7 @@ const NEWS_LINES: int = 6
 ## Pixels the pointer moves before a click becomes a drag.
 const DRAG: float = 10.0
 const NOBODY: int = -1
+const CITY: String = PaddockStage.Grounds.CITY
 
 var main: Node
 var stage: PaddockStage
@@ -27,6 +29,7 @@ var _stores: Label
 var _news: VBoxContainer
 var _row: HBoxContainer
 var _offer: PanelContainer
+var _rampage: RampagePanel
 var _over: Control
 var _hand: Label
 var _floats := FloatText.new()
@@ -52,7 +55,7 @@ func _init(owner_main: Node) -> void:
 
 func _ready() -> void:
 	stage = PaddockStage.new()
-	stage.lift = 0.012
+	stage.lift = -0.03
 	add_child(stage)
 	_over = Control.new()
 	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -64,7 +67,7 @@ func _ready() -> void:
 	_floats.rise = 34.0
 	_floats.life = 2.4
 	_floats.fade = 0.8
-	for job in Genes.STATS:
+	for job: String in Genes.STATS + [CITY]:
 		var sign: Label = _shadowed(Style.ui.label("", 24))
 		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sign.size = Vector2(420, 34)
@@ -81,9 +84,15 @@ func _ready() -> void:
 	for part: Control in [_title, _stores, _news]:
 		heading.add_child(part)
 	_offer = Style.ui.panel(0.92, 14)
-	_offer.position = Vector2(560, 20)
-	_offer.custom_minimum_size.x = 800
-	add_child(_offer)
+	_offer.custom_minimum_size.x = 828
+	_rampage = RampagePanel.new(self)
+	var top: VBoxContainer = Style.ui.vbox(8)
+	top.position = Vector2(546, 14)
+	top.custom_minimum_size.x = 828
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(_offer)
+	top.add_child(_rampage)
+	add_child(top)
 	var bar: PanelContainer = Style.ui.panel(0.9, 10)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -124,6 +133,7 @@ func refresh() -> void:
 	_fill_news()
 	_fill_bar()
 	_fill_offer()
+	_rampage.fill(main.run)
 	_show_paddock()
 	if card.visible:
 		card.fill(main.run.current())
@@ -175,7 +185,7 @@ func _show_paddock() -> void:
 	if main.run.visitor != null:
 		here.append(main.run.visitor)
 	stage.selected = main.run.selected if card.visible else NOBODY
-	stage.show_all(here)
+	stage.show_all(here, main.run.party)
 	for tag: Label in _tags.values():
 		tag.queue_free()
 	_tags.clear()
@@ -186,7 +196,7 @@ func _show_paddock() -> void:
 		tag.size = Vector2(240, 56)
 		if kaiju.id == stage.selected:
 			tag.add_theme_color_override("font_color", Style.palette.accent)
-		elif kaiju.id != 0 and kaiju.is_idle():
+		elif kaiju.id != 0 and kaiju in main.run.idle():
 			tag.add_theme_color_override("font_color", Style.palette.warn)
 		_over.add_child(tag)
 		_tags[kaiju.id] = tag
@@ -199,10 +209,10 @@ func _state(kaiju: RefCounted) -> String:
 		return Text.label("play_wild")
 	if kaiju.next_forms().any(kaiju.can_evolve):
 		return Text.label("play_can_evolve")
+	if kaiju.id in main.run.party:
+		return ""
 	if kaiju.is_idle():
 		return Text.label("play_nothing")
-	if kaiju.job == "search":
-		return Text.label("doing_search")
 	return Text.label("doing_rest") if kaiju.too_tired_for(kaiju.job) else ""
 
 
@@ -270,6 +280,10 @@ func _place_card() -> void:
 		card.position.x = clampf(at.x + 130.0 if at.x < 960.0 else at.x - 130.0 - card.size.x, 12.0, 1908.0 - card.size.x)
 		card.position.y = at.y - card.size.y * 0.6
 	card.position.y = clampf(card.position.y, 12.0, maxf(most, 12.0))
+	# The districts and the card are used together, so neither may cover the other.
+	var panel := Rect2(_rampage.get_parent().position, Vector2(828, 330))
+	if _rampage.visible and panel.intersects(Rect2(card.position, card.size)):
+		card.position.x = panel.end.x + 12.0 if card.position.x > 740.0 else panel.position.x - 12.0 - card.size.x
 
 
 func open_card(id: int) -> void:
@@ -303,9 +317,18 @@ func step_choice(by: int) -> void:
 
 ## "" when it can be sent there, or the label key that says why not.
 func place_block(kaiju: RefCounted, place: String) -> String:
-	if kaiju.too_young_for(place):
-		return "job_too_young"
-	return main.run.ground_block(kaiju, place)
+	return main.run.rampage_block(kaiju) if place == CITY else main.run.ground_block(kaiju, place)
+
+
+func _place_name(place: String) -> String:
+	return Text.label("place_city") if place == CITY else Genes.data().stats[place]
+
+
+func _send(kaiju: RefCounted, place: String) -> void:
+	if place == CITY:
+		main.run.join_party(kaiju)
+	else:
+		main.run.set_job(kaiju, place)
 
 
 ## What a day there would add to it today, in points, company included.
@@ -320,7 +343,7 @@ func _mark_places() -> void:
 	for job: String in _signs:
 		var sign: Label = _signs[job]
 		var colour: Color = Style.palette.muted
-		sign.text = Genes.data().stats[job]
+		sign.text = _place_name(job)
 		stage.grounds.glow(job)
 		if carried != null:
 			var block: String = place_block(carried, job)
@@ -335,7 +358,9 @@ func _mark_places() -> void:
 func _promise(kaiju: RefCounted, job: String) -> String:
 	var block: String = place_block(kaiju, job)
 	if block != "":
-		return "%s: %s" % [Genes.data().stats[job], Text.label(block)]
+		return "%s: %s" % [_place_name(job), Text.label(block)]
+	if job == CITY:
+		return Text.label("promise_city")
 	if kaiju.too_tired_for(job):
 		return "%s: %s" % [Genes.data().stats[job], Text.label("ground_tired")]
 	var text: String = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
@@ -364,7 +389,7 @@ func _drop(at: Vector2) -> void:
 	if block != "":
 		_floats.add(at, Text.label(block), Style.palette.bad)
 	else:
-		main.run.set_job(kaiju, place)
+		_send(kaiju, place)
 	_done("next")
 
 
@@ -392,8 +417,13 @@ func _after(focus: String) -> void:
 		buttons.next.grab_focus()
 
 
+## Pressing the city again calls it back.
 func _on_job(job: String) -> void:
-	main.run.set_job(main.run.current(), job)
+	var kaiju: RefCounted = main.run.current()
+	if job == CITY and kaiju.id in main.run.party:
+		main.run.leave_party(kaiju)
+	else:
+		_send(kaiju, job)
 	_done(job)
 
 
@@ -443,6 +473,16 @@ func _toggle_close() -> void:
 	else:
 		stage.overview()
 	_done("look")
+
+
+func _on_district(index: int) -> void:
+	main.run.choose_district(index)
+	_done("district_%d" % index)
+
+
+func _on_report_read() -> void:
+	main.run.report = {}
+	_done("next")
 
 
 func _on_visitor(welcome: bool) -> void:

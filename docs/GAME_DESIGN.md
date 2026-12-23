@@ -7,7 +7,7 @@ What you raise a kaiju to be shows on its body.
 
 ## Status
 
-Raising works: days pass, kaiju train, search and rest, grow up, evolve, breed
+Raising works: days pass, kaiju train, rampage and rest, grow up, evolve, breed
 and hatch, and teams of up to three fight a ladder of rivals. The generator's lab stays on the title screen as an unsaved sandbox.
 
 ## Decided
@@ -43,23 +43,28 @@ and hatch, and teams of up to three fight a ladder of rivals. The generator's la
 
 Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 
-- Each kaiju has one job a day: train a stat, search for essence, or rest.
+- Each kaiju has one job a day: train a stat or rest.
   Work tires it, tired training gains less, and one too tired rests by itself.
 - Each stat has a training ground in the paddock with room for two. Two equals
   there spar: both gain more and tire more. Beside one that has evolved
   further, the other learns and gains more still.
+- Any day, up to three can go on a rampage in one of three city districts
+  instead (`data/rampages.json`, `rampage.gd`). Grounds are directed training
+  and rampages undirected: they give more growth, but only part of it in the
+  district's stat, and it only fills free room. They tire far more, bring home
+  the district's essence, and each kaiju is back at its place the next day.
 - Kaiju grow up in about ten days and train faster while young. Each loves one
   stat and dislikes another.
 - A form holds only so much training. At that peak, new training replaces old,
   so a plan can always change. Evolving makes room for more.
-- Three essence of one element feed it to a kaiju. Searching finds its own
-  element most often.
+- Three essence of one element feed it to a kaiju. Rampages and
+  won fights bring essence home.
 - Two rested adults lay an egg that hatches in three days. Parent and child
   cannot breed.
 - The paddock is the home view and the interface: dragging a kaiju to a place
   gives it that job, and clicking it opens a card with everything else. The card
   can do all that dragging does. A rested kaiju with no job is flagged as idle.
-- Wild kaiju never join by themselves. A searcher sometimes meets one, which
+- Wild kaiju never join by themselves. One sometimes follows a rampage home and
   waits three days for the player to welcome it or send it away.
 
 ## Fighting

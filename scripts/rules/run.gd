@@ -9,6 +9,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
+const Rampage = preload("res://scripts/rules/rampage.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted"]
 
@@ -20,7 +21,14 @@ var next_id: int = 1
 var essence: Dictionary = {}
 ## {genome (a snapshot), parents, days (until it hatches)}
 var eggs: Array[Dictionary] = []
-## A wild youngster that followed a searcher home and waits to be asked in,
+## Who goes into the city today, and which of the day's districts to. They
+## keep their jobs and are back at them tomorrow.
+var party: Array[int] = []
+var district: int = 0
+## Last night's rampage: {district, element, amount, tales: [{id, gained}]},
+## or empty. Not saved, like the news.
+var report: Dictionary = {}
+## A wild youngster that followed a rampage home and waits to be asked in,
 ## or null; and how many more days it will wait.
 var visitor: RefCounted = null
 var visitor_days: int = 0
@@ -72,9 +80,10 @@ func current() -> RefCounted:
 ## Gives it a job, which for a stat means a place on that training ground.
 ## False when it cannot have it.
 func set_job(kaiju: RefCounted, job: String) -> bool:
-	if job not in Kaiju.JOBS or kaiju.too_young_for(job) or ground_block(kaiju, job) != "":
+	if job not in Kaiju.JOBS or ground_block(kaiju, job) != "":
 		return false
 	kaiju.job = job
+	party.erase(kaiju.id)
 	return true
 
 
@@ -89,13 +98,13 @@ func ground_block(kaiju: RefCounted, job: String) -> String:
 
 ## Whom it would work beside on a ground today, and what that does:
 ## {kind ("", "spar", "learn" or "teach"), partner, worth, tires}. A partner
-## too tired to work today is no company.
+## too tired to work today, or off to the city, is no company.
 func company(kaiju: RefCounted, job: String) -> Dictionary:
 	var best: Dictionary = {"kind": "", "partner": null, "worth": 1.0, "tires": 0}
 	if job not in Genes.STATS or kaiju.too_tired_for(job):
 		return best
 	for other in roster:
-		if other == kaiju or other.job != job or other.too_tired_for(job):
+		if other == kaiju or other.job != job or other.too_tired_for(job) or other.id in party:
 			continue
 		var found: Dictionary = {"kind": "spar", "partner": other, "worth": Balance.number("ground.spar"), "tires": Balance.integer("ground.spar_fatigue")}
 		if other.forms.size() > kaiju.forms.size():
@@ -164,7 +173,39 @@ func answer_visitor(welcome: bool) -> void:
 
 
 func idle() -> Array[RefCounted]:
-	return roster.filter(func(kaiju: RefCounted) -> bool: return kaiju.is_idle())
+	return roster.filter(func(kaiju: RefCounted) -> bool: return kaiju.is_idle() and kaiju.id not in party)
+
+
+# --- rampages ---
+
+## Today's districts: {id, element} each.
+func offers() -> Array[Dictionary]:
+	return Rampage.offers(roster[0].genome.seed_value, day)
+
+
+## "" when it can go into the city today, or the label key that says why not.
+func rampage_block(kaiju: RefCounted) -> String:
+	if kaiju.growth < float(Rampage.data().from_growth):
+		return "rampage_young"
+	if kaiju.fatigue + Rampage.most_fatigue() > 100:
+		return "rampage_tired"
+	return "rampage_full" if kaiju.id not in party and party.size() >= int(Rampage.data().team_size) else ""
+
+
+func join_party(kaiju: RefCounted) -> bool:
+	if rampage_block(kaiju) != "":
+		return false
+	if kaiju.id not in party:
+		party.append(kaiju.id)
+	return true
+
+
+func leave_party(kaiju: RefCounted) -> void:
+	party.erase(kaiju.id)
+
+
+func choose_district(index: int) -> void:
+	district = clampi(index, 0, offers().size() - 1)
 
 
 # --- fighting ---
@@ -227,10 +268,18 @@ func prize_element() -> String:
 
 func next_day() -> void:
 	news.clear()
+	# Fighting or breeding since it was picked may have worn one out.
+	party = party.filter(func(id: int) -> bool: return rampage_block(find(id)) == "")
 	# Everyone's company is settled before anyone tires.
 	var together: Array = roster.map(func(kaiju: RefCounted) -> Dictionary: return company(kaiju, kaiju.job))
 	for i in range(roster.size()):
-		_spend_day(roster[i], together[i])
+		if roster[i].id not in party:
+			_spend_day(roster[i], together[i])
+	_rampage()
+	for kaiju in roster:
+		_grow_up(kaiju)
+	party.clear()
+	district = 0
 	day += 1
 	var waiting: Array[Dictionary] = []
 	for egg in eggs:
@@ -262,12 +311,13 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before}, kaiju.id)
 		if kaiju.has_peaked() and not peaked:
 			_tell("news_peaked", {"name": kaiju.genome.name})
-	elif job == "search":
-		_search(kaiju)
 	if job == "rest":
 		kaiju.fatigue = maxi(kaiju.fatigue - Balance.integer("fatigue.rest"), 0)
 	else:
 		kaiju.fatigue = mini(kaiju.fatigue + kaiju.cost_of(job) + int(beside.tires), 100)
+
+
+func _grow_up(kaiju: RefCounted) -> void:
 	kaiju.age += 1
 	if not kaiju.is_adult():
 		# Snapped, so ten tenths make exactly one.
@@ -276,19 +326,24 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 			_tell("news_grown", {"name": kaiju.genome.name})
 
 
-func _search(kaiju: RefCounted) -> void:
-	var elements: Array = Genes.data().elements.keys()
-	var found: String = kaiju.element()
-	if rng.randf() >= Balance.number("search.own_element"):
-		found = elements[rng.randi_range(0, elements.size() - 1)]
-	var amount: int = 2 if rng.randf() < Balance.number("search.extra_chance") else 1
-	essence[found] = essence.get(found, 0) + amount
-	_tell("news_found", {"name": kaiju.genome.name, "amount": amount, "element": Genes.element(found).name})
-	if visitor == null and rng.randf() < Balance.number("search.meet_chance"):
-		visitor = Kaiju.make(Genome.wild(rng), 0.3)
-		# One more, as tonight counts too.
-		visitor_days = Balance.integer("visitor_days") + 1
-		_tell("news_met", {"name": kaiju.genome.name, "species": visitor.species()})
+## The party's day in the city: growth, essence and perhaps a follower.
+func _rampage() -> void:
+	report = {}
+	if party.is_empty():
+		return
+	var where: Dictionary = offers()[district]
+	report = {"district": where.id, "element": where.element, "amount": 0, "tales": []}
+	for id in party:
+		var kaiju: RefCounted = find(id)
+		report.tales.append({"id": id, "gained": Rampage.grow(kaiju, where.id, rng)})
+		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) else 1
+		kaiju.fatigue = mini(kaiju.fatigue + int(Rampage.district(where.id).fatigue), 100)
+		if visitor == null and rng.randf() < float(Rampage.data().meet_chance):
+			visitor = Kaiju.make(Genome.wild(rng), 0.3)
+			# One more, as tonight counts too.
+			visitor_days = Balance.integer("visitor_days") + 1
+			_tell("news_met", {"name": kaiju.genome.name, "species": visitor.species()})
+	essence[where.element] = essence.get(where.element, 0) + report.amount
 
 
 # --- the save ---
@@ -296,7 +351,7 @@ func _search(kaiju: RefCounted) -> void:
 func snapshot() -> Dictionary:
 	return {"day": day, "selected": selected, "next_id": next_id, "essence": essence.duplicate(),
 		"roster": roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
-		"eggs": eggs.duplicate(true),
+		"eggs": eggs.duplicate(true), "party": party.duplicate(), "district": district,
 		"visitor": {} if visitor == null else visitor.snapshot(), "visitor_days": visitor_days, "rank": rank, "rng": Det.save_state(rng)}
 
 
@@ -316,6 +371,9 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 		run.visitor = Kaiju.from_snapshot(data.visitor)
 		run.visitor_days = int(data.visitor_days)
 	run.rank = int(data.get("rank", 0))
+	for id: Variant in data.party:
+		run.party.append(int(id))
+	run.district = int(data.district)
 	Det.load_state(run.rng, data.rng)
 	return run
 
@@ -341,6 +399,11 @@ static func problems(data: Dictionary) -> Array[String]:
 			ids.append(int(one.id))
 	if int(data.selected) not in ids:
 		errors.append("save: the selected kaiju is missing")
+	if not data.get("party") is Array or data.party.size() > int(Rampage.data().team_size) \
+			or not data.party.all(func(id: Variant) -> bool: return Genome._number(id) and int(id) in ids):
+		errors.append("save: the party is damaged")
+	if not Genome._number(data.get("district")) or int(data.district) < 0 or int(data.district) >= int(Rampage.data().offers):
+		errors.append("save: the district is damaged")
 	for egg: Variant in data.eggs:
 		if not egg is Dictionary or not Genome._number(egg.get("days")) or not egg.get("parents") is Array \
 				or not egg.parents.all(Genome._number):

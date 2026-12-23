@@ -1,8 +1,9 @@
 extends Node3D
 ## The paddock's floor plan: a training ground in each corner, room to rest in
-## the middle, and the fence around it all. It says where each kaiju belongs
+## the middle, the gate to the city behind, and the fence around it all. It says where each kaiju belongs
 ## and which place is under a point, and lights places up while one is dragged.
 const REST: String = "rest"
+const CITY: String = "city"
 ## Which corner each ground is in: x left to right, z back to front.
 const CORNERS: Dictionary = {"power": Vector2(-1, -1), "guard": Vector2(1, -1), "reflex": Vector2(-1, 1), "endurance": Vector2(1, 1)}
 const EARTH: Dictionary = {"power": Color("4a3a30"), "guard": Color("3d4150"), "reflex": Color("7a4a2e"), "endurance": Color("2a3524")}
@@ -44,6 +45,9 @@ func arrange(patch: float, resting: int) -> void:
 		props.scale = Vector3.ONE * patch
 		_built.add_child(props)
 		call("_furnish_" + job, props)
+	_add_spot(CITY, Vector3(0, 0, -(1.5 + extra) * patch), Vector2(1.14, 0.46) * patch, Color("4a3550"))
+	_boxes(_built, Color("8d8798"), [[Vector3(-0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)], [Vector3(0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)]])
+	_boxes(_built, Color("c9a45c"), [[Vector3(0, 1.8, -half.y), Vector3(1.24 * patch + 0.7, 0.16, 0.2)]])
 
 
 func _columns(resting: int) -> int:
@@ -57,7 +61,7 @@ func _rows(resting: int) -> int:
 ## Where the kaiju that is `index` of `count` in a place stands.
 func stand(job: String, index: int, count: int) -> Vector3:
 	if spots.has(job):
-		var across: float = (index - (count - 1) * 0.5) * 0.98
+		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else 0.98)
 		return spots[job].at + Vector3(across, 0, -0.04) * _patch
 	var columns: int = _columns(count)
 	var row: int = index / columns
@@ -145,6 +149,10 @@ func _build_fence() -> void:
 		var from: Vector3 = corners[i]
 		var to: Vector3 = corners[(i + 1) % corners.size()]
 		var way: Vector3 = to - from
+		# The gate stands open.
+		var middle: Vector3 = (from + to) * 0.5
+		if middle.z < 0.0 and absf(middle.x) < 0.62 * _patch:
+			continue
 		posts.append(Transform3D(Basis(), from + Vector3(0, 0.4, 0)))
 		var along := Basis(Vector3.UP, atan2(-way.z, way.x)).scaled_local(Vector3(way.length(), 1, 1))
 		for high: float in [0.35, 0.65]:

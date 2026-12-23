@@ -3,7 +3,7 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## acting that out. The camera takes in everyone, or goes close to one.
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
 const CLEARING: float = 24.0
-const WALKING_JOBS: Array[String] = ["reflex", "endurance", "search"]
+const WALKING_JOBS: Array[String] = ["reflex", "endurance"]
 ## The widest and tallest share of the camera's distance that panels leave clear.
 const CLEAR_WIDTH: float = 0.9
 const CLEAR_HEIGHT: float = 0.47
@@ -43,8 +43,8 @@ func _clearing() -> float:
 	return CLEARING
 
 
-## Shows exactly these kaiju. A body is sculpted again only when it changed.
-func show_all(kaiju: Array) -> void:
+## Shows exactly these kaiju, the `party` at the gate. A body is sculpted again only when it changed.
+func show_all(kaiju: Array, party: Array[int] = []) -> void:
 	var gone: Array = _living.keys()
 	for one: RefCounted in kaiju:
 		gone.erase(one.id)
@@ -52,10 +52,13 @@ func show_all(kaiju: Array) -> void:
 		views.erase(_living[id].view)
 		_living[id].view.queue_free()
 		_living.erase(id)
-	_lay_out(kaiju)
+	_lay_out(kaiju, party)
 	for one: RefCounted in kaiju:
 		var life: Dictionary = _living[one.id]
 		life.job = "rest" if one.too_tired_for(one.job) else one.job
+		# Impatient to be off, it roars.
+		if one.id in party:
+			life.job = "guard"
 		var body: String = str([one.growth, one.raised, one.forms, one.fed])
 		var fine: bool = one.id == focus or kaiju.size() <= 2
 		if life.body != body or (fine and not life.fine):
@@ -65,22 +68,18 @@ func show_all(kaiju: Array) -> void:
 
 
 ## Everyone at its place, bigger bodies making the whole paddock roomier.
-func _lay_out(kaiju: Array) -> void:
+func _lay_out(kaiju: Array, party: Array[int]) -> void:
 	var most: float = 0.0
 	var crowd: Dictionary = {}
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
-		var place: String = _place(one)
+		var place: String = Grounds.CITY if one.id in party else one.job
 		crowd[place] = crowd.get(place, []) + [one.id]
 	_patch = PATCH * snappedf(most, 0.1)
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())
 	for place: String in crowd:
 		for i in range(crowd[place].size()):
 			_settle(crowd[place][i], grounds.stand(place, i, crowd[place].size()))
-
-
-func _place(one: RefCounted) -> String:
-	return one.job if grounds.CORNERS.has(one.job) else Grounds.REST
 
 
 ## A newcomer appears at its place; anyone else walks there.

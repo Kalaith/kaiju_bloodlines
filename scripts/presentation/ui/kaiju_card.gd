@@ -105,18 +105,23 @@ func _fill_places(kaiju: RefCounted) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	_box.add_child(grid)
-	for job in Kaiju.JOBS:
+	var out: bool = kaiju.id in screen.main.run.party
+	for job: String in Kaiju.JOBS + ["city"]:
 		var block: String = screen.place_block(kaiju, job)
 		var text: String
-		if job not in Genes.STATS:
-			text = Text.label("job_" + job)
+		if job == "city":
+			text = Text.label("job_city") if block == "" else Text.format("job_city_not", {"why": Text.label(block)})
+		elif job == "rest":
+			text = Text.label("job_rest")
 		else:
 			text = Genes.data().stats[job]
 			text += " (%s)" % Text.label("ground_full") if block != "" else " +%d" % screen.points(kaiju, job)
-		var button: Button = _add(job, text, screen._on_job.bind(job), kaiju.job == job, grid)
+		var button: Button = _add(job, text, screen._on_job.bind(job), out if job == "city" else not out and kaiju.job == job, grid)
 		button.custom_minimum_size = Vector2(WIDE * 0.5 - 2, 40)
 		button.disabled = block != ""
-	if kaiju.too_tired_for(kaiju.job):
+	if out:
+		_note(Text.label("play_going_out"), Style.palette.good)
+	elif kaiju.too_tired_for(kaiju.job):
 		_note(Text.label("play_will_rest"), Style.palette.warn)
 	else:
 		var together: Dictionary = screen.main.run.company(kaiju, kaiju.job)

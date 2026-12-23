@@ -1,0 +1,73 @@
+extends PanelContainer
+## The day out: while someone stands at the gate, the districts to choose
+## from; the morning after, what they brought home. Hidden otherwise. It asks
+## the play screen to act and registers its buttons there.
+const Text = preload("res://scripts/core/text.gd")
+const Style = preload("res://scripts/presentation/ui/style.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+const Rampage = preload("res://scripts/rules/rampage.gd")
+
+const SMALL: int = 20
+const WIDE: float = 800.0
+
+var screen: Control
+var _box: VBoxContainer
+
+
+func _init(owner_screen: Control) -> void:
+	screen = owner_screen
+	add_theme_stylebox_override("panel", Style.ui.panel_box(0.92, 14))
+	_box = Style.ui.vbox(6)
+	add_child(_box)
+
+
+func fill(run: RefCounted) -> void:
+	for child in _box.get_children():
+		_box.remove_child(child)
+		child.queue_free()
+	visible = not run.party.is_empty() or not run.report.is_empty()
+	if not run.party.is_empty():
+		_fill_districts(run)
+	elif visible:
+		_fill_report(run)
+
+
+func _fill_districts(run: RefCounted) -> void:
+	var offers: Array[Dictionary] = run.offers()
+	var names: Array = run.party.map(func(id: int) -> String: return run.find(id).genome.name)
+	_line(Text.format("rampage_title", {"names": ", ".join(names)}), Style.palette.accent, 24)
+	var row: HBoxContainer = Style.ui.hbox(8)
+	_box.add_child(row)
+	for i in range(offers.size()):
+		var where: Dictionary = Rampage.district(offers[i].id)
+		var text: String = Text.format("rampage_district", {"name": where.name, "stat": Genes.data().stats[where.stat],
+			"element": Genes.element(offers[i].element).name, "tires": int(where.fatigue)})
+		var button: Button = Style.ui.button(text, screen._on_district.bind(i), i == run.district, SMALL)
+		button.custom_minimum_size = Vector2((WIDE - 16) / 3.0, 100)
+		row.add_child(button)
+		screen.buttons["district_%d" % i] = button
+	_line(Rampage.district(offers[run.district].id).text + " " + Text.label("rampage_hint"), Style.palette.muted)
+
+
+func _fill_report(run: RefCounted) -> void:
+	var report: Dictionary = run.report
+	_line(Text.format("rampage_over", {"name": Rampage.district(report.district).name}), Style.palette.accent, 24)
+	for tale: Dictionary in report.tales:
+		var gains: Array[String] = []
+		for stat: String in tale.gained:
+			gains.append(Text.format("float_gain", {"gain": tale.gained[stat], "stat": Genes.data().stats[stat]}))
+		_line(Text.format("rampage_tale", {"name": run.find(tale.id).genome.name, "gains": ", ".join(gains) if not gains.is_empty() else Text.label("rampage_no_room")}))
+	var row: HBoxContainer = Style.ui.hbox(12)
+	_box.add_child(row)
+	row.add_child(Style.ui.label(Text.format("rampage_loot", {"amount": report.amount, "element": Genes.element(report.element).name}), SMALL, Style.palette.good))
+	row.add_child(Style.ui.spacer())
+	var done: Button = Style.ui.button(Text.label("rampage_done"), screen._on_report_read, false, SMALL)
+	done.custom_minimum_size = Vector2(120, 42)
+	row.add_child(done)
+	screen.buttons.report = done
+
+
+func _line(text: String, colour: Variant = null, size: int = SMALL) -> void:
+	var label: Label = Style.ui.wrapped(text, size, Style.palette.text if colour == null else colour)
+	label.custom_minimum_size.x = WIDE
+	_box.add_child(label)

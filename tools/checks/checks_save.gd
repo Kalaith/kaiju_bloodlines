@@ -10,12 +10,16 @@ const Run = preload("res://scripts/rules/run.gd")
 func _played(seed_value: int) -> RefCounted:
 	var run: RefCounted = Run.new_game(seed_value)
 	run.roster[0].job = "power"
-	run.roster[1].job = "search"
+	run.roster[1].job = "guard"
 	for i in range(12):
+		run.join_party(run.roster[1])
 		run.next_day()
 	for kaiju: RefCounted in run.roster:
 		kaiju.fatigue = 0
 	run.breed(run.roster[0], run.roster[1])
+	run.roster[0].fatigue = 0
+	run.join_party(run.roster[0])
+	run.choose_district(2)
 	return run
 
 
@@ -57,6 +61,8 @@ func check_damaged_save_refused():
 			func(data: Dictionary) -> void: data.roster[1].job = "juggle",
 			func(data: Dictionary) -> void: data.roster = [],
 			func(data: Dictionary) -> void: data.selected = 99,
+			func(data: Dictionary) -> void: data.party = [99],
+			func(data: Dictionary) -> void: data.district = 7,
 			func(data: Dictionary) -> void: data.eggs = [{"days": 2}]]:
 		var data: Dictionary = good.duplicate(true)
 		damage.call(data)

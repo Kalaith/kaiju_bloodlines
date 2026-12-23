@@ -16,6 +16,7 @@ const SaveGame = preload("res://scripts/core/save_game.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
+const Rampage = preload("res://scripts/rules/rampage.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const GameSettings = preload("res://scripts/presentation/game_settings.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
@@ -72,6 +73,7 @@ static func validate_data() -> Array[String]:
 	errors.append_array(Text.problems())
 	errors.append_array(Genes.problems())
 	errors.append_array(Battle.problems())
+	errors.append_array(Rampage.problems())
 	for key: String in ["growth_per_day", "egg_days", "train.gain", "train.capacity", "fatigue.train", "fatigue.rest", "feed_cost", "form_bonus.needed", "pride"]:
 		if not Balance.has(key):
 			errors.append("balance.json: %s is missing" % key)

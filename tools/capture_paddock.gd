@@ -12,11 +12,10 @@ func tour() -> void:
 	for form: String in ["wyvern", "", "hydra", "fortress", "", "asura", "strider", ""]:
 		var kaiju: RefCounted = Kaiju.make(Genome.wild(run.rng), 0.2 if form == "" else 1.0)
 		run._join(kaiju if form == "" else kaiju.imagined(form))
-	var jobs: Array[String] = ["power", "guard", "reflex", "endurance", "search", "rest"]
+	var jobs: Array[String] = ["power", "guard", "reflex", "endurance", "rest", "rest"]
 	for i in range(run.roster.size()):
 		run.roster[i].job = jobs[i % 6]
-	run.roster[4].job = "rest"
-	run.roster[6].job = "search"
+	run.roster[6].job = "rest"
 	run.visitor = Kaiju.make(Genome.wild(run.rng), 0.3)
 	run.visitor_days = 3
 	main._play(run)
@@ -46,9 +45,31 @@ func tour() -> void:
 	await press("next")
 	await seconds(0.5)
 	await shot("paddock_morning")
+	for id: int in [3, 5, 6]:
+		await drag_to(id, "city", "rampage_drag" if id == 6 else "")
+	if run.party.size() != 3:
+		push_error("Dragging to the gate did nothing: %s" % [run.party])
+		failed = true
+	await press("district_1")
+	await seconds(2.5)
+	await shot("rampage_gate")
+	await press("next")
+	await seconds(0.6)
+	if run.report.is_empty() or run.report.tales.size() != 3:
+		push_error("There was no rampage")
+		failed = true
+	await shot("rampage_report")
+	await press("report")
 	await press("idle")
 	if not run.current().is_idle():
 		push_error("The idle button chose a busy kaiju")
+		failed = true
+	await press("city")
+	await seconds(1.5)
+	await shot("rampage_card")
+	await press("city")
+	if not run.party.is_empty():
+		push_error("The card did not call it back")
 		failed = true
 	await press("welcome")
 	if run.roster.size() != 11 or run.visitor != null:

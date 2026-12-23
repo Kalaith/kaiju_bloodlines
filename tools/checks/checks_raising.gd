@@ -3,6 +3,7 @@ extends "res://addons/hatchery/testing/check_module.gd"
 ## time, a peak is never a dead end, and children lift their parents.
 const Run = preload("res://scripts/rules/run.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Rampage = preload("res://scripts/rules/rampage.gd")
 
 
 ## Trains what the wanted form still needs, resting when worn out. Returns
@@ -75,21 +76,92 @@ func check_family_life():
 	return verdict()
 
 
-func check_searching_and_feeding():
+func check_rampages():
 	var run: RefCounted = Run.new_game(9)
-	var kaiju: RefCounted = run.roster[0]
-	_check("nothing to feed yet", not run.feed(kaiju, "fire"))
+	var a: RefCounted = run.roster[0]
+	var b: RefCounted = run.roster[1]
+	_check("the very young stay home", not run.join_party(a) and run.rampage_block(a) == "rampage_young")
+	run.set_job(a, "power")
+	run.set_job(b, "power")
 	run.next_day()
-	run.set_job(kaiju, "search")
-	for i in range(20):
+	for one: RefCounted in [a, b]:
+		one.fatigue = 0
+	var stats: Array = run.offers().map(func(offer: Dictionary) -> String: return Rampage.district(offer.id).stat)
+	_check("three districts, each for another stat", stats.size() == 3 and stats[0] != stats[1] and stats[1] != stats[2] and stats[0] != stats[2], str(stats))
+	_check("the same after loading", Run.from_snapshot(run.snapshot()).offers() == run.offers())
+	_check("it joins", run.join_party(a) and run.party == ([a.id] as Array[int]))
+	_check("and is no company meanwhile", run.company(b, "power").kind == "")
+	run.choose_district(1)
+	var where: Dictionary = run.offers()[1]
+	var before: Dictionary = a.raised.duplicate()
+	run.next_day()
+	_check("it brings that district's essence", run.essence.keys() == [where.element] and run.essence[where.element] == run.report.amount and run.report.amount > 0, str(run.essence))
+	_check("it grew in the district's stat", a.raised[Rampage.district(where.id).stat] > before[Rampage.district(where.id).stat])
+	_check("and tired", a.fatigue == int(Rampage.district(where.id).fatigue), str(a.fatigue))
+	_check("it is back at its place", run.party.is_empty() and a.job == "power" and run.company(b, "power").kind == "spar")
+	a.fatigue = 60
+	_check("the tired stay home", run.rampage_block(a) == "rampage_tired")
+	a.fatigue = 0
+	run.join_party(a)
+	a.fatigue = 90
+	run.next_day()
+	_check("worn out since, it stays home after all", run.report.is_empty() and a.fatigue == 25, str(a.fatigue))
+	run.essence = {"fire": 4}
+	a.fed = ""
+	_check("three essence change it", run.feed(a, "fire") and a.element() == "fire" and run.essence.fire == 1)
+	return verdict()
+
+
+## A rampage never costs training, even once there is no room left.
+func check_rampages_only_fill_free_room():
+	var run: RefCounted = Run.new_game(12)
+	var kaiju: RefCounted = run.roster[0]
+	kaiju.growth = 1.0
+	kaiju.raised.guard = 0.7
+	var lowered: bool = false
+	for i in range(40):
+		var before: Dictionary = kaiju.raised.duplicate()
+		kaiju.fatigue = 0
+		run.join_party(kaiju)
 		run.next_day()
-	var total: int = 0
-	for element: String in run.essence:
-		total += run.essence[element]
-	_check("searching finds essence", total >= 8, str(run.essence))
-	run.essence["fire"] = 4
-	kaiju.fed = ""
-	_check("three essence change it", run.feed(kaiju, "fire") and kaiju.element() == "fire" and run.essence.fire == 1)
+		lowered = lowered or Genes.STATS.any(func(stat: String) -> bool: return kaiju.raised[stat] < before[stat])
+	_check("nothing is ever lost", not lowered)
+	_check("it fills up and no further", kaiju.has_peaked() and kaiju.training() <= kaiju.capacity() + 0.001, str(kaiju.raised))
+	_check("it can still be trained for a form", _raise(run, kaiju, "strider") > 0)
+	return verdict()
+
+
+## Each way is better at something: grounds reach a form sooner, rampages
+## give more growth altogether. Both rest whenever they are too tired.
+func check_grounds_aim_and_rampages_grow():
+	var form_days: Array[float] = [0.0, 0.0]
+	var totals: Array[float] = [0.0, 0.0]
+	var games: int = 24
+	for seed_value in range(games):
+		for way in range(2):
+			var run: RefCounted = Run.new_game(seed_value + 200)
+			var kaiju: RefCounted = run.roster[0]
+			var goal: String = Genes.forms_after("")[seed_value % 4]
+			var stat: String = Genes.form(goal).needs.keys()[0]
+			kaiju.growth = 1.0
+			var reached: int = 30
+			for i in range(30):
+				run.set_job(kaiju, "rest")
+				if way == 0 and kaiju.fatigue <= 60:
+					run.set_job(kaiju, stat)
+				elif way == 1 and run.join_party(kaiju):
+					for k in range(3):
+						if Rampage.district(run.offers()[k].id).stat == stat:
+							run.choose_district(k)
+				run.next_day()
+				if reached == 30 and kaiju.missing(goal).is_empty():
+					reached = i + 1
+				if i == 7:
+					totals[way] += kaiju.training() / games
+			form_days[way] += float(reached) / games
+	print("    days to a first form: grounds %.1f, rampages %.1f; growth in 8 days: %.2f, %.2f" % [form_days[0], form_days[1], totals[0], totals[1]])
+	_check("grounds reach a form sooner", form_days[0] < form_days[1] - 1.0)
+	_check("rampages grow more", totals[1] > totals[0])
 	return verdict()
 
 
@@ -99,25 +171,21 @@ func check_wild_kaiju_only_come_by_invitation():
 		run.next_day()
 	_check("nobody turns up unasked", run.roster.size() == 2 and run.visitor == null)
 	_check("everyone left alone is idle", run.idle().size() == 2)
-	run.set_job(run.roster[0], "search")
 	var waited: int = 0
 	while run.visitor == null and waited < 100:
+		run.join_party(run.roster[0])
 		run.next_day()
 		waited += 1
-	_check("a searcher meets one", run.visitor != null, "%d days" % waited)
+	_check("a rampage meets one", run.visitor != null, "%d days" % waited)
 	_check("which waits outside the roster", run.roster.size() == 2 and run.visitor_days == 3, str(run.visitor_days))
 	var data: Dictionary = run.snapshot()
 	_check("and is saved", Run.problems(data).is_empty() and Run.from_snapshot(data).visitor.genome.name == run.visitor.genome.name)
-	run.set_job(run.roster[0], "rest")
 	for i in range(3):
 		run.next_day()
 	_check("ignored, it leaves", run.visitor == null and run.roster.size() == 2)
 	var again: RefCounted = Run.from_snapshot(data)
 	again.answer_visitor(true)
 	_check("welcomed, it joins", again.roster.size() == 3 and again.current() == again.roster[2] and again.visitor == null)
-	data.erase("visitor")
-	data.erase("visitor_days")
-	_check("a save from before visitors still loads", Run.problems(data).is_empty() and Run.from_snapshot(data).visitor == null)
 	return verdict()
 
 

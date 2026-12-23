@@ -4,8 +4,9 @@ const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 
-## What a kaiju can do with a day: train a stat, search or rest.
-const JOBS: Array[String] = ["power", "guard", "reflex", "endurance", "search", "rest"]
+## What a kaiju can do every day: train a stat or rest. A rampage is for one
+## day, so it is not a job (see `run.party`).
+const JOBS: Array[String] = ["power", "guard", "reflex", "endurance", "rest"]
 
 var genome: RefCounted
 ## 0 newborn, 1 fully grown.
@@ -153,7 +154,7 @@ func has_peaked() -> bool:
 
 
 func cost_of(what: String) -> int:
-	return 0 if what == "rest" else Balance.integer("fatigue.search" if what == "search" else "fatigue.train")
+	return 0 if what == "rest" else Balance.integer("fatigue.train")
 
 
 func too_tired_for(what: String) -> bool:
@@ -163,10 +164,6 @@ func too_tired_for(what: String) -> bool:
 ## Rested and given nothing to do.
 func is_idle() -> bool:
 	return job == "rest" and fatigue == 0
-
-
-func too_young_for(what: String) -> bool:
-	return what == "search" and growth < Balance.number("search.from_growth")
 
 
 ## How readily it learns today: tiredness slows it, youth helps.
@@ -195,6 +192,12 @@ func train(stat: String, company: float = 1.0) -> void:
 		for other in Genes.STATS:
 			if other != stat:
 				raised[other] = maxf(raised[other] - over * raised[other] / others, 0.0)
+
+
+## Growth from anything but training: it only fills free room, and never
+## costs what was trained before.
+func grow(stat: String, much: float) -> void:
+	raised[stat] += clampf(minf(much, capacity() - training()), 0.0, 1.0 - raised[stat])
 
 
 func raised_fully() -> float:
