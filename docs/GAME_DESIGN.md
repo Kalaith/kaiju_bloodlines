@@ -56,6 +56,9 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   Every challenge is fought in one of them, taking turns. Hard blows and falls bring
   down buildings nearby. All landmarks stand beyond the paddock's gate, and the
   district of last night's rampage smokes until the next morning.
+- **Blows** follow the arms: claws swipe, fists slam, scythes slash and pincers
+  thrust, and every third blow is the tail or a bite. Each element has its own impact.
+  Hard ones freeze for a moment and shake the camera, and a fall raises dust.
 - **Upbringing**: Power thickens arms and lengthens claws, Guard adds armour,
   Reflex gives longer legs and fins, Endurance adds bulk.
 - **Forms** (`forms` in `data/genes.json`): one trained stat opens a first form

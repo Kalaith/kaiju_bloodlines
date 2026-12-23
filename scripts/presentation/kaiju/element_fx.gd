@@ -85,6 +85,31 @@ static func stream(into: Node3D, at: Vector3, to: Vector3, element: String, seco
 	end.tween_callback(some.queue_free)
 
 
+## A blow landing: a burst of what whoever struck is made of.
+static func burst(into: Node3D, at: Vector3, element: String, hard: bool, size: float) -> void:
+	var look: Dictionary = LOOKS[element]
+	var some: CPUParticles3D = _particles(element, size * (1.3 if hard else 0.85))
+	some.position = at
+	some.one_shot = true
+	some.explosiveness = 0.95
+	some.amount = 34 if hard else 16
+	some.lifetime = 0.55
+	some.direction = Vector3.UP
+	some.spread = 180.0
+	some.initial_velocity_min = 1.2 * size
+	some.initial_velocity_max = (5.0 if hard else 3.0) * size
+	some.damping_min = 3.0
+	some.damping_max = 5.0
+	some.gravity = Vector3(0, float(look.rise) * 1.6, 0)
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1.0))
+	shrink.add_point(Vector2(1, 0.15))
+	some.scale_amount_curve = shrink
+	into.add_child(some)
+	some.emitting = true
+	some.finished.connect(some.queue_free)
+
+
 ## Clings to a body about this size for `seconds`, moving with it.
 static func cling(onto: Node3D, room: Vector3, element: String, seconds: float) -> CPUParticles3D:
 	var some: CPUParticles3D = _particles(element, room.y * 0.32)

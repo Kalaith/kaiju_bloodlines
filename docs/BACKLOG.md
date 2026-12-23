@@ -4,7 +4,7 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
+**Suggested order:** B1, H1, B2, B3, H2, H3, L1, L2:
 bodies and memory first, as legends are made of both. The rest as it appeals.
 
 ## Funding and lab upgrades
@@ -233,13 +233,6 @@ Called *legends*, since "breakthrough" already means entering a realm.
 
 From the captures in `docs/verification/`. The kaiju are the best-looking thing
 in the game; the world around them lets them down.
-
-### G4. Attacks with weight
-- Every kaiju attacks with the same one-second lunge and every hit is the same
-  puff of balls. Give claws, fists, scythes, pincers, tail and bite their own
-  motion, and each element its own impact.
-- A moment's freeze and camera shake on strong hits; a real fall, with dust.
-- Bodies sink into each other when they meet (`fight_three_early.png`).
 
 ### G5. Better bodies
 - Legs of thin forms are plain tubes; they need knees, heels and thighs

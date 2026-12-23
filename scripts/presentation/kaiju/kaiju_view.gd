@@ -22,6 +22,8 @@ const KEPT: int = 24
 ## shared by every view: more while its kaiju is not on the stage at all.
 const SHARE: int = 10000
 const FIRST_SHARE: int = 25000
+## How each kind of arms strikes.
+const MOVES: Dictionary = {"claws": "swipe", "fists": "slam", "scythes": "slash", "pincers": "thrust"}
 ## Seconds into breathing when it starts to blow, and for how long it does.
 const BREATH: float = 0.3
 const BLOWS: float = 0.8
@@ -32,6 +34,9 @@ static var _made: Dictionary = {}
 static var _frame: int = -1
 static var _spent: int = 0
 
+var _move: String = "swipe"
+var _blows: int = 0
+var _held: float = 0.0
 var plan: RefCounted
 ## Its highest point, horns and wings included, before `plan.scale`.
 var top: float = 0.0
@@ -138,7 +143,8 @@ func _process(delta: float) -> void:
 		_start()
 		if not _is_busy():
 			sculpted.emit()
-	if _skeleton != null:
+	_held -= delta
+	if _skeleton != null and _held <= 0.0:
 		_clock += delta
 		_pose(delta)
 
@@ -246,9 +252,20 @@ func mouths() -> Array[Vector3]:
 	return found
 
 
+## A blow with one of what it has: its arms mostly, and every third time its
+## tail or its jaws. Lands 0.4 seconds in.
 func attack() -> void:
 	_act = "attack"
 	_act_time = 0.0
+	_blows += 1
+	_move = MOVES.get(plan.part("arms"), "swipe") if plan != null else "swipe"
+	if plan != null and _blows % 3 == 0:
+		_move = "tail" if _blows % 2 == 0 and plan.part("tail") != "none" and plan.m.tail > 1.0 else "bite"
+
+
+## Stands still for a moment, as a hard blow lands.
+func freeze(seconds: float) -> void:
+	_held = seconds
 
 
 ## How far through `length` seconds an act is, eased in and out: 0, 1, 0.
@@ -289,28 +306,40 @@ func _pose(delta: float) -> void:
 		breathing = blow
 		if _act_time > BREATH + BLOWS + 0.4:
 			_act = ""
+	# What makes one blow unlike another: both arms or one, high, wide or straight.
+	var move: String = _move if _act == "attack" else "swipe"
+	var both: float = 1.0 if move in ["slam", "thrust"] else 0.35
+	var armed: float = 0.25 if move in ["tail", "bite"] else 1.0
+	var high: float = 1.9 if move == "slam" else (0.5 if move == "thrust" else 1.0)
+	var wide: float = 2.3 if move == "slash" else (0.2 if move in ["slam", "thrust"] else 1.0)
+	var bite: float = float(move == "bite")
+	var rear: float = windup * (1.0 if move == "slam" else 0.0)
+	_skeleton.rotation.y = 0.0
+	if move == "tail" and _act == "attack":
+		_skeleton.rotation.y = TAU * smoothstep(0.12, 0.72, _act_time)
 	var planted: bool = plan.planted()
 	var step: float = _clock * 3.4 * heavy
 	var walk: float = 1.0 if walking else 0.0
 	_look = lerpf(_look, sin(_clock * 0.43) * 0.32 * (1.0 - roaring), minf(delta * 3.0, 1.0))
 
 	_turn("pelvis", 0.0, sin(step) * 0.06 * walk, sin(step) * 0.035 * walk)
-	_turn("spine", 0.012 * breath - 0.05 * roaring + 0.1 * lunge - 0.06 * windup, -0.16 * windup + 0.2 * lunge)
-	_turn("chest", 0.018 * breath - (0.06 if planted else 0.18) * roaring + 0.1 * lunge, -0.14 * windup + 0.22 * lunge - sin(step) * 0.08 * walk, shake)
-	_turn("neck", -0.02 * breath - 0.2 * roaring + 0.12 * lunge - (0.3 * windup if _act == "breathe" else 0.0), _look * 0.5 * (1.0 - breathing))
-	_turn("head", -0.32 * roaring - 0.08 * lunge + sin(_clock * 0.7) * 0.03 - (0.35 * windup if _act == "breathe" else 0.0) + 0.03 * sin(_clock * 31.0) * breathing, _look * 0.6 + shake * 2.0, sin(_clock * 0.31) * 0.05)
-	_turn("jaw", 0.03 + 0.03 * breath + 0.52 * roaring + 0.35 * lunge + 0.35 * breathing)
+	_turn("spine", 0.012 * breath - 0.05 * roaring + (0.1 + 0.16 * float(move == "slam")) * lunge - 0.06 * windup - 0.32 * rear, (-0.16 * windup + 0.2 * lunge) * minf(wide, 1.6))
+	_turn("chest", 0.018 * breath - (0.06 if planted else 0.18) * roaring + 0.1 * lunge - 0.2 * rear, (-0.14 * windup + 0.22 * lunge) * minf(wide, 1.6) - sin(step) * 0.08 * walk, shake)
+	_turn("neck", -0.02 * breath - 0.2 * roaring + (0.12 + 0.4 * bite) * lunge - 0.45 * bite * windup - (0.3 * windup if _act == "breathe" else 0.0), _look * 0.5 * (1.0 - breathing))
+	_turn("head", -0.32 * roaring - (0.08 + 0.3 * bite) * lunge + sin(_clock * 0.7) * 0.03 - (0.35 * windup if _act == "breathe" else 0.0) + 0.03 * sin(_clock * 31.0) * breathing, _look * 0.6 + shake * 2.0, sin(_clock * 0.31) * 0.05)
+	_turn("jaw", 0.03 + 0.03 * breath + 0.52 * roaring + 0.35 * lunge * (1.0 - bite) + 0.7 * bite * windup + 0.35 * breathing)
 	for i in range(plan.TAIL_BONES):
 		var wave: float = sin(_clock * (1.1 + walk * 1.6) * heavy - i * 0.75)
 		_turn("tail%d" % i, -0.03 * roaring - 0.015 * i * roaring, wave * (0.07 + 0.035 * i))
 	for side: String in ["L", "R"]:
 		var hand: float = 1.0 if side == "L" else -1.0
-		var strikes: float = 1.0 if side == "R" else 0.35
+		var strikes: float = (1.0 if side == "R" else both) * armed
+		var fore: float = armed * float(side == "R" or both > 0.9)
 		var gait: float = sin(step + (0.0 if side == "L" else PI))
 		if planted:
 			var lift: float = maxf(-cos(step + (PI if side == "L" else 0.0)), 0.0) * walk
-			_turn("arm" + side, gait * 0.3 * walk - 1.05 * windup * float(side == "R") - 0.75 * lunge * float(side == "R") - 0.05 * roaring, 0.0, 0.0)
-			_turn("fore" + side, -0.4 * lift - 0.35 * windup * float(side == "R"))
+			_turn("arm" + side, gait * 0.3 * walk - 1.05 * windup * fore * high - 0.75 * lunge * fore - 0.05 * roaring, 0.0, 0.0)
+			_turn("fore" + side, -0.4 * lift - 0.35 * windup * fore)
 			_turn("hand" + side, 0.25 * lift)
 			if plan.bone_index.has("arm2L"):
 				# The middle legs step against the front ones.
@@ -318,7 +347,7 @@ func _pose(delta: float) -> void:
 				_turn("arm2" + side, -gait * 0.3 * walk)
 				_turn("fore2" + side, -0.4 * other)
 		else:
-			_turn("arm" + side, 0.04 * breath + 0.12 * gait * walk - 0.5 * roaring - 1.0 * windup * strikes + 0.1 * lunge * strikes, -0.5 * lunge * strikes * hand, (0.42 * roaring + 0.35 * windup * strikes + 0.03 * breath) * hand)
+			_turn("arm" + side, 0.04 * breath + 0.12 * gait * walk - 0.5 * roaring - 1.0 * windup * strikes * high + (-0.9 if move == "thrust" else 0.1) * lunge * strikes, -0.5 * lunge * strikes * hand * wide, (0.42 * roaring + 0.35 * windup * strikes * wide + 0.03 * breath) * hand)
 			_turn("fore" + side, -0.05 * breath + 0.3 * roaring - 0.2 * windup * strikes + 0.45 * lunge * strikes)
 			_turn("hand" + side, 0.08 * sin(_clock * 0.9 + hand) - 0.3 * roaring + 0.4 * lunge * strikes)
 			if plan.bone_index.has("arm2L"):

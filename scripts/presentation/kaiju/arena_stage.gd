@@ -22,6 +22,9 @@ var _wide: float = 8.0
 var _spread: float = 2.4
 var _seen_target: Vector3 = Vector3.ZERO
 var _seen_distance: float = 14.0
+## 0 to 1, how hard the camera is shaking.
+var _shake: float = 0.0
+var _seen_time: float = 0.0
 
 
 func _clearing() -> float:
@@ -53,7 +56,7 @@ func show_teams(mine: Array, theirs: Array, my_lanes: Array[int], their_lanes: A
 			before.erase(key)
 			if actor.is_empty():
 				actor = {"key": key, "view": KaijuView.new(), "side": side, "at": Vector3.INF, "down": false, "fallen": 0.0, "push": Vector3.ZERO, "foe": -1,
-					"colour": Color(team[i].Genes.element(team[i].element()).glow)}
+					"elements": team[i].Genes.makeup(team[i].element())}
 				add_child(actor.view)
 				actor.view.show_kaiju(team[i], KaijuView.FINE if mine.size() + theirs.size() < 4 else 0.05)
 				views.append(actor.view)
@@ -87,7 +90,8 @@ func _place() -> void:
 		var length: float = 2.6
 		if actor.view.plan != null:
 			var plan: RefCounted = actor.view.plan
-			reach = maxf(plan.head_at.z * plan.scale, 0.5) + 0.45
+			# Room for the head and the thick of the body, so that they touch and no more.
+			reach = maxf(maxf(plan.head_at.z + plan.head_size * 0.35, plan.m.chest * 1.1 + 0.3) * plan.scale, 0.5) + 0.35
 			length = (plan.head_at.z - plan.spine[-1].at.z) * plan.scale
 		_wide = maxf(_wide, (length + 0.45) * 2.0)
 		var out: float = reach - absf(from_middle) * 0.35
@@ -155,6 +159,10 @@ func _frame(delta: float) -> void:
 	var back := Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt))
 	_camera.position = _seen_target + back * _seen_distance
 	_camera.look_at(_seen_target)
+	_shake = maxf(_shake - delta * 2.2, 0.0)
+	var jolt: float = _shake * _shake * _seen_distance * 0.012
+	_camera.position += Vector3(sin(_seen_time * 61.0), cos(_seen_time * 73.0), 0) * jolt
+	_seen_time += delta
 	_camera.v_offset = -lift * _seen_distance
 	daylight.haze(_seen_distance)
 
@@ -231,20 +239,31 @@ func struck(by: int, to: int, hard: bool) -> void:
 		actor.foe = by
 	if hard:
 		city.shock(actor.view.position, 13.0, 1)
-	_burst(_middle(to) - way * 0.5, actors[by].colour, 26 if hard else 14)
+		_shake = maxf(_shake, 0.55)
+		for one: int in [by, to]:
+			actors[one].view.freeze(0.09)
+	for element: String in actors[by].elements:
+		ElementFx.burst(self, _middle(to) - way * 0.5, element, hard, 0.8 + 0.3 * actors[by].view.plan.scale)
 
 
 func fall(who: int) -> void:
 	actors[who].down = true
 	actors[who].view.walking = false
-	city.shock(actors[who].view.position, 15.0, 4)
-	tracks.puff(actors[who].view.position, 2.2)
+	create_tween().tween_callback(_land.bind(actors[who])).set_delay(0.6)
 	for key: String in actors[who]:
 		if key.begins_with("on_") and is_instance_valid(actors[who][key]):
 			actors[who][key].emitting = false
 	for actor in actors:
 		if actor.foe == who:
 			actor.foe = -1
+
+
+## The ground feels it when a body hits it.
+func _land(actor: Dictionary) -> void:
+	_shake = maxf(_shake, 0.9)
+	city.shock(actor.view.position, 15.0, 4)
+	for i in range(4):
+		tracks.puff(actor.view.position + Vector3(randf_range(-1, 1), 0, randf_range(-0.7, 0.7)) * actor.view.plan.scale, 1.4 * actor.view.plan.scale)
 
 
 func join(who: int, lane: int) -> void:
@@ -255,36 +274,6 @@ func join(who: int, lane: int) -> void:
 func _middle(who: int) -> Vector3:
 	var view: KaijuView = actors[who].view
 	return view.position + Vector3(0, 0.8 if view.plan == null else view.plan.head_at.y * view.plan.scale * 0.7, 0)
-
-
-func _burst(at: Vector3, colour: Color, count: int) -> void:
-	var sparks := CPUParticles3D.new()
-	var ball := SphereMesh.new()
-	ball.radius = 0.07
-	ball.height = 0.14
-	ball.radial_segments = 6
-	ball.rings = 3
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = colour
-	ball.material = glow
-	sparks.mesh = ball
-	sparks.position = at
-	sparks.one_shot = true
-	sparks.explosiveness = 1.0
-	sparks.amount = count
-	sparks.lifetime = 0.6
-	sparks.spread = 180.0
-	sparks.initial_velocity_min = 1.5
-	sparks.initial_velocity_max = 4.5
-	sparks.gravity = Vector3(0, -7, 0)
-	var shrink := Curve.new()
-	shrink.add_point(Vector2(0, 1))
-	shrink.add_point(Vector2(1, 0))
-	sparks.scale_amount_curve = shrink
-	add_child(sparks)
-	sparks.emitting = true
-	sparks.finished.connect(sparks.queue_free)
 
 
 ## Above a kaiju's back on the screen, for its name and health.
