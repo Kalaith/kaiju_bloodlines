@@ -9,6 +9,8 @@ const Legends = preload("res://scripts/rules/legends.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
+const Icon = preload("res://scripts/presentation/ui/icon.gd")
+
 const SMALL: int = 20
 
 
@@ -42,6 +44,8 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 			row.add_child(Style.ui.label(Text.label("genes_asleep"), SMALL, Style.palette.muted))
 			into.add_child(row)
 			continue
+		if slot == "element":
+			row.add_child(Icon.of(pair[0], 22.0))
 		row.add_child(Style.ui.label(names[0], 22))
 		row.add_child(Style.ui.spacer())
 		var origin: String = genome.origins.get(slot, "")
@@ -69,7 +73,8 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 	for stat in Genes.STATS:
 		var row: HBoxContainer = Style.ui.hbox(8)
 		var title: Label = Style.ui.label(Genes.data().stats[stat], SMALL, Style.palette.muted)
-		title.custom_minimum_size.x = 110
+		title.custom_minimum_size.x = 96
+		row.add_child(Icon.of(stat, 20.0))
 		row.add_child(title)
 		if not measured:
 			row.add_child(Style.ui.label(Text.label(Knowledge.word(genome.potential[stat])), SMALL))

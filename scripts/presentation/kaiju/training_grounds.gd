@@ -184,6 +184,11 @@ func sign_at(job: String) -> Vector3:
 	return spots[job].at + Vector3(0, 0, spots[job].half.y * 1.04)
 
 
+## The middle of the beam over the gate.
+func over_gate() -> Vector3:
+	return spots[CITY].at + Vector3(0, 0.86 * _patch, -spots[CITY].half.y)
+
+
 ## Lights a place up in a colour, or puts it back without one.
 func glow(job: String, colour: Variant = null) -> void:
 	var material: ShaderMaterial = spots[job].material

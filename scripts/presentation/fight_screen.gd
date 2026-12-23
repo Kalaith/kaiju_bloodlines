@@ -11,6 +11,8 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const ArenaStage = preload("res://scripts/presentation/kaiju/arena_stage.gd")
+const Icon = preload("res://scripts/presentation/ui/icon.gd")
+const FightMeters = preload("res://scripts/presentation/ui/fight_meters.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
 const SMALL: int = 20
@@ -60,6 +62,7 @@ var _over: Control
 var _tags: Array[VBoxContainer] = []
 var _floats := FloatText.new()
 var _call: Label
+var _meters: FightMeters
 
 
 func _init(owner_main: Node, raid: Dictionary = {}) -> void:
@@ -104,7 +107,7 @@ func _ready() -> void:
 	_right.add_child(_notes)
 	_call = _shadowed(Style.ui.label("", 32, Style.palette.accent))
 	_call.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_call.position = Vector2(360, 60)
+	_call.position = Vector2(360, 100)
 	_call.size = Vector2(1200, 50)
 	add_child(_call)
 	var bar: PanelContainer = Style.ui.panel(0.9, 12)
@@ -195,12 +198,18 @@ func _fill_pairs() -> void:
 			var button: Button = Style.ui.button(_line(mine[i]), _on_swap.bind(i), i == _swapping, SMALL)
 			button.custom_minimum_size = Vector2(384, 42)
 			button.clip_text = true
+			Icon.onto(button, mine[i].element(), 22.0)
 			_pairs.add_child(button)
 			buttons["swap_%d" % i] = button
 		for j in range(theirs.size()):
 			if their_lanes[j] != lane:
 				continue
-			_note(_pairs, Text.format("fight_against", {"line": _line(theirs[j])}), Style.palette.text)
+			var row: HBoxContainer = Style.ui.hbox(8)
+			row.add_child(Icon.of(theirs[j].element(), 22.0))
+			var rival: Label = Style.ui.wrapped(Text.format("fight_against", {"line": _line(theirs[j])}), SMALL)
+			rival.custom_minimum_size.x = 384 - 8 - 22 * Genes.makeup(theirs[j].element()).size()
+			row.add_child(rival)
+			_pairs.add_child(row)
 			_note_edges(my_lanes, lane, theirs[j])
 	if count > 1:
 		_note(_pairs, Text.label("fight_swap" if _swapping == -1 else "fight_swap_with"), Style.palette.muted if _swapping == -1 else Style.palette.warn)
@@ -268,6 +277,7 @@ func _fill_cards() -> void:
 		var card: Button = Style.ui.button(Text.format("fight_card", {"name": kaiju.genome.name, "species": kaiju.species(), "state": state}), _on_card.bind(kaiju.id), chosen, 18)
 		card.custom_minimum_size = Vector2(196, 104)
 		card.clip_text = true
+		Icon.onto(card, kaiju.element(), 20.0)
 		card.disabled = block != "" or (not chosen and team.size() >= int(Battle.data().team_size))
 		_row.add_child(card)
 		buttons["card_%d" % kaiju.id] = card
@@ -281,7 +291,7 @@ func _fill_cards() -> void:
 
 func _bar_button(key: String, action: Callable, primary: bool = false) -> Button:
 	var button: Button = Style.ui.button(Text.label(key), action, primary, 26 if primary else 22)
-	button.custom_minimum_size.x = 160
+	button.custom_minimum_size.x = 150
 	_row.add_child(button)
 	return button
 
@@ -374,6 +384,10 @@ func _fill_watch_bar() -> void:
 		words.custom_minimum_size.x = 1300
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_row.add_child(words)
+	if phase == "watch":
+		_meters = FightMeters.new()
+		_meters.fill(mine + theirs, mine.size(), battle, main.portraits)
+		_row.add_child(_meters)
 	_row.add_child(Style.ui.spacer())
 	if phase == "watch":
 		buttons.speed = _bar_button("fight_slower" if _fast else "fight_faster", _on_speed)
@@ -412,6 +426,10 @@ func _process(delta: float) -> void:
 	if phase != "watch" or stage.actors.any(func(actor: Dictionary) -> bool: return actor.view.plan == null):
 		return
 	_clock += delta
+	if is_instance_valid(_meters):
+		var down: Array[bool] = []
+		down.assign(stage.actors.map(func(actor: Dictionary) -> bool: return actor.down))
+		_meters.show_at(_clock, down)
 	while _swung < battle.log.size() and battle.log[_swung].t <= _clock + SWING:
 		var next: Dictionary = battle.log[_swung]
 		if next.kind in ["hit", "miss"] and not next.special:

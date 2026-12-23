@@ -259,6 +259,11 @@ func sign_point(job: String) -> Vector2:
 	return _camera.unproject_position(grounds.sign_at(job))
 
 
+## Where its sign hangs: over the gate, and elsewhere where it is dropped.
+func sign_place(job: String) -> Vector2:
+	return _camera.unproject_position(grounds.over_gate()) - Vector2(0, 36) if job == Grounds.CITY else sign_point(job)
+
+
 ## Above one of the eggs on the screen, and where the nest's sign goes.
 func egg_point(index: int) -> Vector2:
 	return _camera.unproject_position(nest.over_egg(index))

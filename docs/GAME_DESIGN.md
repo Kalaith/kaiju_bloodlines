@@ -63,6 +63,12 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 - **Blows** follow the arms: claws swipe, fists slam, scythes slash and pincers
   thrust, and every third blow is the tail or a bite. Each element has its own impact.
   Hard ones freeze for a moment and shake the camera, and a fall raises dust.
+- **Signs** (`ui/icon.gd`): elements, stats and powers each have a small drawn one, used
+  wherever there would be a list of words. Its name shows under the pointer.
+- **Words over the paddock** (`ui/paddock_labels.gd`) keep off each other: names stay at
+  their owners' feet, and the places' signs move aside. Being idle is a sleepy sign.
+- **The title** shows the player's proudest kaiju, a legend if there is one, else the
+  strongest, or a stranger before the first game.
 - **Upbringing**: Power thickens arms and lengthens claws, Guard adds armour,
   Reflex gives longer legs and fins, Endurance adds bulk.
 - **Forms** (`forms` in `data/genes.json`): one trained stat opens a first form
@@ -442,6 +448,9 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
   prepared for. They grow without end.
 - A battle is settled and saved the moment it starts. The screen plays its log
   back, so skipping or leaving cannot change it.
+
+While a fight is watched, a bar along the bottom has everyone's face and their power
+filling up (`ui/fight_meters.gd`), read from the log of the battle.
 
 ## Open questions
 

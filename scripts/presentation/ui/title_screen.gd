@@ -8,6 +8,9 @@ const CreditsPage = preload("res://addons/hatchery/ui/credits_page.gd")
 const Display = preload("res://addons/hatchery/settings/display.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const Kaiju = preload("res://scripts/rules/kaiju.gd")
+const Genome = preload("res://scripts/rules/genome.gd")
+const LabStage = preload("res://scripts/presentation/kaiju/lab_stage.gd")
 const SaveGame = preload("res://scripts/core/save_game.gd")
 
 ## Lines for the credits page, before Godot's licence.
@@ -15,6 +18,8 @@ const CREDITS: Array[String] = ["Kaiju Bloodlines", "Made with the Godot Engine.
 
 var main: Node
 var errors: Array[String] = []
+var stage: LabStage
+var _wait: float = 2.5
 
 
 func _init(owner_main: Node, data_errors: Array[String]) -> void:
@@ -25,10 +30,27 @@ func _init(owner_main: Node, data_errors: Array[String]) -> void:
 
 
 func _ready() -> void:
-	Style.ui.backdrop(self)
+	if errors.is_empty():
+		_show_kaiju()
+	else:
+		Style.ui.backdrop(self)
 	var column: VBoxContainer = Style.ui.vbox(18)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if stage != null:
+		# Beside whoever stands there, on something that keeps the words readable.
+		var shade := TextureRect.new()
+		var fade := GradientTexture2D.new()
+		fade.gradient = Gradient.new()
+		fade.gradient.colors = [Color(0.04, 0.03, 0.07, 0.88), Color(0.04, 0.03, 0.07, 0.0)]
+		fade.gradient.offsets = [0.45, 1.0]
+		shade.texture = fade
+		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		shade.offset_right = -760
+		add_child(shade)
+		column.offset_left = 60
+		column.offset_right = -1020
 	add_child(column)
 	var title: Label = Style.ui.heading(Text.label("game_title"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -62,6 +84,34 @@ func _ready() -> void:
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(version)
 	(continue_button if can_continue else new_button).grab_focus.call_deferred()
+
+
+## The proudest of the player's own, or a stranger before there are any.
+func _show_kaiju() -> void:
+	var saved: RefCounted = SaveGame.load_run() if SaveGame.exists() else null
+	var proud: RefCounted = null
+	for one: RefCounted in saved.roster if saved != null else []:
+		if proud == null or [int(one.legend != ""), one.strength()] > [int(proud.legend != ""), proud.strength()]:
+			proud = one
+	if proud == null:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 21
+		proud = Kaiju.make(Genome.wild(rng), 1.0).imagined("overlord")
+	stage = LabStage.new()
+	stage.shift = 0.19
+	stage.daylight.show_mood("evening")
+	add_child(stage)
+	stage.present([proud])
+
+
+func _process(delta: float) -> void:
+	if stage == null or stage.views.is_empty() or stage.views[0].plan == null:
+		return
+	stage.turn += delta * 0.05
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = 11.0
+		stage.views[0].roar()
 
 
 func _button(column: VBoxContainer, key: String, action: Callable) -> Button:

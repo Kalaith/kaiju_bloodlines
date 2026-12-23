@@ -15,6 +15,8 @@ const Legends = preload("res://scripts/rules/legends.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
+const Icon = preload("res://scripts/presentation/ui/icon.gd")
+
 const SMALL: int = 20
 const WIDE: float = 372.0
 
@@ -76,6 +78,16 @@ func _note(text: String, colour: Variant = null) -> void:
 	_box.add_child(label)
 
 
+## The same with a sign before it.
+func _signed(sign: String, text: String, colour: Color) -> void:
+	var row: HBoxContainer = Style.ui.hbox(8)
+	row.add_child(Icon.of(sign, 26.0, Icon._own_colour(Genes.makeup(screen.main.run.current().element())[0])))
+	var label: Label = Style.ui.wrapped(text, SMALL, colour)
+	label.custom_minimum_size.x = WIDE - 34
+	row.add_child(label)
+	_box.add_child(row)
+
+
 func _fill_heading(kaiju: RefCounted) -> void:
 	var row: HBoxContainer = Style.ui.hbox(6)
 	_box.add_child(row)
@@ -86,6 +98,9 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	row.add_child(title)
 	_add("following", ">", screen.step_choice.bind(1), false, row)
 	_note(Text.format("play_subtitle", {"species": kaiju.species(), "generation": kaiju.genome.generation, "age": kaiju.age}), Style.palette.text)
+	var sign: Control = Icon.of(kaiju.element(), 26.0)
+	row.add_child(sign)
+	row.move_child(sign, 1)
 	if Book.title(kaiju) != "":
 		_note("%s %s" % [kaiju.genome.name, Book.title(kaiju)], Style.palette.good)
 	_note(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), Style.palette.accent)
@@ -99,9 +114,15 @@ func _fill_about(kaiju: RefCounted) -> void:
 	var measured: bool = _has(Knowledge.SCALES)
 	if measured:
 		for stat in Genes.STATS:
-			_bar(Genes.data().stats[stat], kaiju.stat_value(stat), kaiju.ceiling(stat), "%d / %d" % [kaiju.stat_value(stat), kaiju.ceiling(stat)], Style.palette.accent)
+			_bar(Genes.data().stats[stat], kaiju.stat_value(stat), kaiju.ceiling(stat), "%d / %d" % [kaiju.stat_value(stat), kaiju.ceiling(stat)], Style.palette.accent, stat)
 	else:
-		_note(", ".join(Genes.STATS.map(func(stat: String) -> String: return "%s %d" % [Genes.data().stats[stat], kaiju.stat_value(stat)])), Style.palette.text)
+		var row: HBoxContainer = Style.ui.hbox(6)
+		for stat in Genes.STATS:
+			row.add_child(Icon.of(stat))
+			var much: Label = Style.ui.label(str(kaiju.stat_value(stat)), 22)
+			much.custom_minimum_size.x = 54
+			row.add_child(much)
+		_box.add_child(row)
 		_note(Text.format("play_potential", {"word": Text.label(Knowledge.word(Knowledge.overall(kaiju.genome)))}))
 	_bar(Text.label("play_tired"), kaiju.fatigue, 100, "%d%%" % kaiju.fatigue,
 		Style.palette.good if kaiju.fatigue < 50 else (Style.palette.warn if kaiju.fatigue < 75 else Style.palette.bad))
@@ -112,7 +133,7 @@ func _fill_about(kaiju: RefCounted) -> void:
 		_bar(Text.label("play_training"), kaiju.training(), kaiju.capacity(), "%d%%" % roundi(kaiju.training() / kaiju.capacity() * 100.0), Style.palette.accent)
 	_fill_tastes(kaiju)
 	for power: String in kaiju.powers():
-		_note(Text.format("play_power", {"power": Powers.title(power, kaiju.element()), "text": Powers.data().powers[power].text}), Style.palette.good)
+		_signed(power, Text.format("play_power", {"power": Powers.title(power, kaiju.element()), "text": Powers.data().powers[power].text}), Style.palette.good)
 	_fill_organs(kaiju)
 	if not kaiju.is_adult() and Powers.is_power(kaiju.organ()) and Knowledge.organ(screen.main.run, kaiju):
 		_note(Text.format("play_power_asleep", {"power": Powers.title(kaiju.organ(), kaiju.element())}), Style.palette.good)
@@ -209,10 +230,12 @@ func _fill_hardened(kaiju: RefCounted) -> void:
 		_note(Text.format("play_resist", {"list": ", ".join(hardened)}))
 
 
-func _bar(title: String, value: float, most: float, text: String, colour: Color) -> void:
+func _bar(title: String, value: float, most: float, text: String, colour: Color, sign: String = "") -> void:
 	var row: HBoxContainer = Style.ui.hbox(8)
+	if sign != "":
+		row.add_child(Icon.of(sign, 20.0))
 	var label: Label = Style.ui.label(title, SMALL, Style.palette.muted)
-	label.custom_minimum_size.x = 110
+	label.custom_minimum_size.x = 110 if sign == "" else 82
 	row.add_child(label)
 	var meter: ProgressBar = Style.ui.meter(value, most, 160, colour)
 	meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -249,6 +272,7 @@ func _fill_feed(kaiju: RefCounted) -> void:
 		elif id in Genes.makeup(kaiju.element()):
 			kind = "own"
 		var button: Button = _add("feed_" + id, Text.format("play_feed_" + kind, {"element": Genes.element(id).name, "count": run.essence[id]}), screen._on_feed.bind(id))
+		Icon.onto(button, id)
 		button.disabled = not run.can_feed(kaiju, id)
 	if held.any(func(id: String) -> bool: return not run.can_feed(kaiju, id)):
 		_note(Text.label("play_too_hurt"), Style.palette.warn)

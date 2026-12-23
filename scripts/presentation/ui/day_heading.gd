@@ -7,11 +7,15 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Run = preload("res://scripts/rules/run.gd")
 
+const Icon = preload("res://scripts/presentation/ui/icon.gd")
+
 const SMALL: int = 20
 const NEWS_LINES: int = 6
 
 var _title: Label
 var _stores: Label
+## Every essence in store: its sign and how much.
+var _essence: HBoxContainer
 ## Who is about to raid, while they are in sight.
 var _warning: Label
 var _news: VBoxContainer
@@ -23,11 +27,13 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title = Style.shadowed(Style.ui.heading("", 52))
 	_stores = Style.shadowed(Style.ui.label("", 22))
+	_essence = Style.ui.hbox(6)
+	_essence.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_warning = Style.shadowed(Style.ui.wrapped("", 22, Style.palette.bad))
 	_warning.custom_minimum_size.x = 480
 	_news = Style.ui.vbox(0)
 	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part: Control in [_title, _stores, _warning, _news]:
+	for part: Control in [_title, _stores, _essence, _warning, _news]:
 		add_child(part)
 
 
@@ -39,10 +45,14 @@ func fill(run: RefCounted) -> void:
 
 
 func _fill_stores(run: RefCounted) -> void:
-	var parts: Array[String] = []
+	for child in _essence.get_children():
+		_essence.remove_child(child)
+		child.queue_free()
 	for id: String in Genes.data().elements:
 		if run.essence.get(id, 0) > 0:
-			parts.append("%s %d" % [Genes.element(id).name, run.essence[id]])
+			_essence.add_child(Icon.of(id))
+			_essence.add_child(Style.shadowed(Style.ui.label("%d " % run.essence[id], 22)))
+	_essence.visible = _essence.get_child_count() > 0
 	var lines: Array[String] = []
 	var held: int = run.places()
 	var paddock: String = Text.format("play_room", {"count": run.roster.size() + run.eggs.size(), "most": held})
@@ -50,8 +60,6 @@ func _fill_stores(run: RefCounted) -> void:
 		paddock += "   " + Text.format("play_bloodline", {"worth": Style.percent(run.bloodline - 1.0)})
 	lines.append(paddock)
 	lines.append(Text.format("play_funds", {"funds": Style.short(run.funds)}))
-	if not parts.is_empty():
-		lines.append(Text.format("play_stores", {"list": ", ".join(parts)}))
 	if not run.eggs.is_empty():
 		var soonest: int = run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
 		lines.append(Text.format("play_eggs", {"count": run.eggs.size(), "days": soonest}))

@@ -8,6 +8,8 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 
+const Icon = preload("res://scripts/presentation/ui/icon.gd")
+
 const SMALL: int = 20
 const WIDE: float = 800.0
 
@@ -48,6 +50,7 @@ func _fill_districts(run: RefCounted) -> void:
 			"pay": run.party.reduce(func(sum: int, id: int) -> int: return sum + Rampage.pay(run.find(id), offers[i].id), 0)})
 		var button: Button = Style.ui.button(text, screen._on_district.bind(i), i == run.district, SMALL)
 		button.custom_minimum_size = Vector2((WIDE - 16) / 3.0, 100)
+		Icon.onto(button, offers[i].element, 26.0)
 		row.add_child(button)
 		screen.buttons["district_%d" % i] = button
 	_line(Rampage.district(offers[run.district].id).text + " " + Text.label("rampage_hint"), Style.palette.muted)
@@ -57,10 +60,19 @@ func _fill_report(run: RefCounted) -> void:
 	var report: Dictionary = run.report
 	_line(Text.format("rampage_over", {"name": Rampage.district(report.district).name}), Style.palette.accent, 24)
 	for tale: Dictionary in report.tales:
-		var gains: Array[String] = []
+		if tale.gained.is_empty():
+			_line(Text.format("rampage_tale", {"name": tale.name, "gains": Text.label("rampage_no_room")}))
+			continue
+		var gains: HBoxContainer = Style.ui.hbox(6)
+		var who: Label = Style.ui.label(tale.name, SMALL)
+		who.custom_minimum_size.x = 150
+		gains.add_child(who)
 		for stat: String in tale.gained:
-			gains.append(Text.format("float_gain", {"gain": tale.gained[stat], "stat": Genes.data().stats[stat]}))
-		_line(Text.format("rampage_tale", {"name": tale.name, "gains": ", ".join(gains) if not gains.is_empty() else Text.label("rampage_no_room")}))
+			gains.add_child(Icon.of(stat, 22.0))
+			var much: Label = Style.ui.label("+%d" % tale.gained[stat], SMALL)
+			much.custom_minimum_size.x = 56
+			gains.add_child(much)
+		_box.add_child(gains)
 	_line(report.thanks, Style.palette.muted)
 	var row: HBoxContainer = Style.ui.hbox(12)
 	_box.add_child(row)

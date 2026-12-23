@@ -19,6 +19,7 @@ const ChangeScene = preload("res://scripts/presentation/change_scene.gd")
 const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
+const PaddockLabels = preload("res://scripts/presentation/ui/paddock_labels.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
 const SMALL: int = 20
@@ -49,13 +50,7 @@ var _top: VBoxContainer
 var _bar: PanelContainer
 var _hand: Label
 var _floats := FloatText.new()
-## id -> the label under that kaiju
-var _tags: Dictionary = {}
-## job -> the label on that ground
-var _signs: Dictionary = {}
-var _nest_sign: Label
-## One for each egg: how long until it hatches.
-var _egg_tags: Array[Label] = []
+var _labels: PaddockLabels
 ## Whether breeding was started from the bar, which keeps the card beside it.
 var _pairing: bool = false
 var _pressed: bool = false
@@ -88,16 +83,8 @@ func _ready() -> void:
 	_floats.rise = 34.0
 	_floats.life = 2.4
 	_floats.fade = 0.8
-	for job: String in Genes.STATS + [CITY, REST, WATCH]:
-		var sign: Label = Style.shadowed(Style.ui.label("", 24))
-		sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		sign.size = Vector2(420, 34)
-		_over.add_child(sign)
-		_signs[job] = sign
-	_nest_sign = Style.shadowed(Style.ui.label(Text.label("place_nest"), 24, Style.palette.muted))
-	_nest_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_nest_sign.size = Vector2(420, 34)
-	_over.add_child(_nest_sign)
+	_labels = PaddockLabels.new(stage, Genes.STATS + [CITY, REST, WATCH])
+	_over.add_child(_labels)
 	_heading = DayHeading.new()
 	add_child(_heading)
 	_offer = Style.ui.panel(0.92, 14)
@@ -186,36 +173,17 @@ func show_paddock() -> void:
 		_smoking = {"day": main.run.day, "district": main.run.report.get("district", "")}
 	stage.city.smoke_over(_smoking.district)
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, main.run.works.keys())
-	_tag_eggs()
-	for tag: Label in _tags.values():
-		tag.queue_free()
-	_tags.clear()
+	var colours: Dictionary = {}
 	for kaiju: RefCounted in here:
-		var state: String = _state(kaiju)
-		var tag: Label = Style.shadowed(Style.ui.label(kaiju.genome.name + ("" if state == "" else "\n" + state), SMALL))
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.size = Vector2(240, 56)
 		if card.visible and card.page in ["parents", "mates"] and kaiju.id != stage.selected:
-			tag.add_theme_color_override("font_color", Style.palette.good if _may_breed(kaiju) else Style.palette.muted)
+			colours[kaiju.id] = Style.palette.good if _may_breed(kaiju) else Style.palette.muted
 		elif kaiju.id == stage.selected:
-			tag.add_theme_color_override("font_color", Style.palette.accent)
+			colours[kaiju.id] = Style.palette.accent
 		elif kaiju.id != 0 and kaiju in main.run.idle():
-			tag.add_theme_color_override("font_color", Style.palette.warn)
-		_over.add_child(tag)
-		_tags[kaiju.id] = tag
+			colours[kaiju.id] = Style.palette.warn
+	_labels.run = main.run
+	_labels.name_all(here, colours)
 	_mark_places()
-
-
-func _tag_eggs() -> void:
-	for tag: Label in _egg_tags:
-		tag.queue_free()
-	_egg_tags.clear()
-	for egg: Dictionary in main.run.eggs:
-		var tag: Label = Style.shadowed(Style.ui.label(Text.format("egg_days", {"days": egg.days}), SMALL, Style.palette.accent if egg.days <= 1 else Style.palette.text))
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.size = Vector2(60, 28)
-		_over.add_child(tag)
-		_egg_tags.append(tag)
 
 
 ## Whether it can be picked on the breeding page that is open.
@@ -225,31 +193,10 @@ func _may_breed(kaiju: RefCounted) -> bool:
 	return (main.run.parent_block(kaiju) if card.page == "parents" else main.run.breeding_block(main.run.current(), kaiju)) == ""
 
 
-## A word on what its place does not already show, or "".
-func _state(kaiju: RefCounted) -> String:
-	if kaiju.id == 0:
-		return Text.label("play_wild")
-	if kaiju.id in main.run.party:
-		return ""
-	var place: Dictionary = Meadow.place_of(main.run, kaiju)
-	if not place.is_empty():
-		return Text.format("meadow_rests", {"days": place.rest}) if place.rest > 0 else Text.format("meadow_eggs", {"count": place.eggs})
-	if kaiju.is_idle():
-		return Text.label("play_nothing")
-	return Text.label("doing_rest") if main.run.too_tired(kaiju, kaiju.job) else ""
-
-
 func _process(delta: float) -> void:
 	_floats.step(delta)
 	_over.queue_redraw()
 	_over.visible = stage.focus == NOBODY
-	for id: int in _tags:
-		_tags[id].position = stage.label_point(id) - Vector2(120, 0)
-	for job: String in _signs:
-		_signs[job].position = stage.sign_point(job) - Vector2(210, 0)
-	_nest_sign.position = stage.nest_point() - Vector2(210, 0)
-	for i in range(_egg_tags.size()):
-		_egg_tags[i].position = stage.egg_point(i) - Vector2(30, 28)
 
 
 func _fill_offer() -> void:
@@ -415,8 +362,9 @@ func points(kaiju: RefCounted, stat: String) -> int:
 ## carried, or just its name.
 func _mark_places() -> void:
 	var carried: RefCounted = main.run.find(_held) if _carrying else null
-	for job: String in _signs:
-		var sign: Label = _signs[job]
+	_labels.urgent = _over_place if carried != null else ""
+	for job: String in _labels.signs:
+		var sign: Label = _labels.signs[job]
 		var colour: Color = Style.palette.muted
 		sign.text = _place_name(job)
 		stage.grounds.glow(job)
