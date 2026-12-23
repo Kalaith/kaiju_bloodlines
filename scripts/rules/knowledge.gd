@@ -5,10 +5,13 @@ extends RefCounted
 ## (`run.seen`). Machines show the rest, for everyone. Dangers are never hidden.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
 const SCALES: String = "scales"
 const METER: String = "meter"
 const SCANNER: String = "scanner"
+const DEEP_SCANNER: String = "scanner2"
 const GENE: String = "gene:"
+const POWER: String = "power:"
 
 
 ## Whether what training a stat is like for it is known.
@@ -23,7 +26,12 @@ static func can_foretell(kaiju: RefCounted, stat: String) -> bool:
 
 
 static func hidden_gene(run: RefCounted, kaiju: RefCounted, slot: String) -> bool:
-	return SCANNER in run.machines or GENE + slot in kaiju.known
+	return (DEEP_SCANNER if slot in Genes.INNER else SCANNER) in run.machines or GENE + slot in kaiju.known
+
+
+## Whether what is inside it is known: it wakes when it is grown.
+static func organ(run: RefCounted, kaiju: RefCounted) -> bool:
+	return kaiju.is_adult() or DEEP_SCANNER in run.machines
 
 
 ## A day on a ground shows whether it likes it. Returns "loves", "dislikes",
@@ -38,10 +46,12 @@ static func try_out(kaiju: RefCounted, stat: String) -> String:
 
 
 ## A child shows what its parents carried unseen. Returns [{parent, slot, gene}]
-## for what nobody knew.
+## for what nobody knew. What is inside a child shows only once it is grown.
 static func read_child(run: RefCounted, child: RefCounted) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	for slot: String in child.genome.origins:
+		if (slot in Genes.INNER) != child.is_adult() or child.parents.size() < 2:
+			continue
 		var origin: String = child.genome.origins[slot]
 		if not origin.ends_with("hidden"):
 			continue
@@ -59,6 +69,12 @@ static func watch(run: RefCounted, fighters: Array) -> void:
 		for form: String in kaiju.forms:
 			if form not in run.seen:
 				run.seen.append(form)
+		if kaiju.power() != "" and POWER + kaiju.power() not in run.seen:
+			run.seen.append(POWER + kaiju.power())
+
+
+static func is_seen(value: Variant) -> bool:
+	return value is String and (Genes.data().forms.has(value) or (value.begins_with(POWER) and Powers.is_power(value.trim_prefix(POWER))))
 
 
 ## A word for a growth potential, without the number.
@@ -77,4 +93,4 @@ static func overall(genome: RefCounted) -> float:
 
 
 static func is_known(value: Variant) -> bool:
-	return value is String and (value in Genes.STATS or (value.begins_with(GENE) and value.trim_prefix(GENE) in Genes.SLOTS + ["element"]))
+	return value is String and (value in Genes.STATS or (value.begins_with(GENE) and value.trim_prefix(GENE) in Genes.SLOTS + Genes.INNER + ["element"]))

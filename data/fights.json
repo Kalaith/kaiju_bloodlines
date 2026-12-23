@@ -34,7 +34,8 @@
 		"wyvern": {"text": "dodges 18% more blows.", "dodge": 0.18},
 		"reaper": {"text": "hits 60% harder once an enemy is below half health.", "finish": 1.6},
 		"hydra": {"text": "strikes every enemy in its fight at once, and has 15% more health.", "all": 1, "dealt": 1.0, "health": 1.15},
-		"overlord": {"text": "makes every enemy in its fight hit 20% weaker.", "scare": 0.8}
+		"overlord": {"text": "makes every enemy in its fight hit 20% weaker.", "scare": 0.8},
+		"drake": {"text": "has 8% more health, and breathes its element.", "health": 1.08}
 	},
 	"rivals": {
 		"sizes": [1, 1, 2, 2, 3],

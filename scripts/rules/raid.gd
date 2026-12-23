@@ -38,7 +38,7 @@ static func plan(run: RefCounted) -> void:
 ## The wild makes it grown, evolved one step or realm further and at least a match for
 ## the raiders it leads.
 static func _hardened(kaiju: RefCounted, run: RefCounted) -> RefCounted:
-	var next: Array[String] = kaiju.next_forms()
+	var next: Array[String] = kaiju.forms_in_reach()
 	var it: RefCounted = kaiju.from_snapshot(kaiju.snapshot())
 	if not next.is_empty():
 		it = it.imagined(next[run.rng.randi_range(0, next.size() - 1)])

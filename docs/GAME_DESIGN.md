@@ -53,7 +53,7 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   Reflex gives longer legs and fins, Endurance adds bulk.
 - **Forms** (`forms` in `data/genes.json`): one trained stat opens a first form
   (Ravager, Bastion, Strider, Colossus), and a second stat opens one of two
-  final forms after it. A form sets proportions and some parts, and can add
+  final forms after it. An elemental form is a third, rarer end (see Powers). A form sets proportions and some parts, and can add
   arms, legs or heads. Head, hide and other inherited parts carry through.
 
 ## Raising
@@ -125,6 +125,38 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
   inherit part of that too.
 - Later rivals and raiders can be compounds.
 
+## Powers
+
+Numbers are in `data/powers.json`; rules in `powers.gd`.
+
+- A form can ask for an **element**. It opens only while that element shows on the
+  body, turned into or strong enough in its own; half of a compound will do. If it
+  is open it is always the one taken. Rivals and exiles keep to this too. A kaiju
+  close to it gets a vague line on its card.
+- The first is the **Drake**: Fire, after Ravager, with Power and Endurance. It is a
+  final form beside the others. One that later turns to ice stays a Drake and
+  breathes ice.
+- An elemental form founds a **power**, an organ, which is a gene with a shown and a
+  hidden half like any other. Wild kaiju have none and mutation never gives one.
+  A child of a Drake breathes about 1 time in 3 and carries it hidden as often.
+- A power **takes the element of whoever has it**: a Drake's child born of Poison
+  has poison breath. The first of each power in each element is a First.
+- It sleeps until the kaiju is grown, and nothing but the **deep scanner** (sold once
+  there is a gene scanner) gives it away before. Born with it, a kaiju has three
+  quarters of its strength; its own elemental evolution brings it to full.
+- In a fight it is used in place of the second blow and every third one after. The
+  power decides who is hit: **Breath** hits everyone in its fight. The element
+  decides what is left behind; a compound leaves both, each at half strength:
+  Burning (strong, short), Poisoned (weak, stacks, lasts), Soaked (strikes less
+  often), Shocked (may lose a turn), Drained (heals the attacker), Brittle (guard
+  counts for less), Faded (hits weaker).
+- Essence of its own element strengthens a power exactly as much as it does every
+  other blow, not more.
+- An inherited breath wins 57 to 77 of 100 fights against the same kaiju without it.
+- It shows on the body as a glowing throat and vents, smaller if only inherited. In
+  a fight the kaiju steps back, rears up and blows from every head, and whoever
+  suffers from it looks it until it ends.
+
 ## What is known
 
 Rules in `knowledge.gd`.
@@ -136,7 +168,8 @@ Rules in `knowledge.gd`.
   seen in a fight; a hidden gene, once a child shows it.
 - Bought, for every kaiju from then on: **scales** show growth potential and
   room for training in numbers rather than a word, the **essence meter** the exact
-  blend, strength and hardening, and the **gene scanner** hidden genes.
+  blend, strength and hardening, and the **gene scanner** hidden genes. The
+  **deep scanner** after it shows organs, even asleep.
 - What it takes to evolve is never for sale. The lab on the title screen shows
   everything.
 

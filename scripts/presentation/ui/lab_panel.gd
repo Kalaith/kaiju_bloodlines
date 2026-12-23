@@ -29,7 +29,7 @@ func fill(run: RefCounted) -> void:
 		child.queue_free()
 	_box.add_child(Style.ui.label(Text.label("machines_title"), 28, Style.palette.accent))
 	_words(_box, Text.format("play_funds", {"funds": Style.short(run.funds)}) + ". " + Text.label("machines_hint"), Style.palette.muted, WIDE)
-	for id: String in Machines.all(ground):
+	for id: String in Machines.offered(run, ground):
 		_fill_machine(run, id)
 	var row: HBoxContainer = Style.ui.hbox(8)
 	_box.add_child(row)

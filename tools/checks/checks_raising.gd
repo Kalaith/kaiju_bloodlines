@@ -39,6 +39,10 @@ func check_every_final_form_can_be_raised():
 			# Its own seed every time: luck decides the days.
 			var seed_value: int = 40 + days.size()
 			var run: RefCounted = Run.new_game(seed_value)
+			if Genes.form(id).has("element"):
+				# Turned by hand; the essence checks cover how.
+				run.roster[0].turned = Genes.form(id).element
+				run.roster[0].blend = {Genes.form(id).element: 1.0}
 			var day: int = _raise(run, run.roster[0], id)
 			_check("%s from seed %d" % [id, seed_value], day > 8, "day %d" % day)
 			total += day

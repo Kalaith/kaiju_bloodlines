@@ -15,6 +15,7 @@ const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
@@ -199,7 +200,14 @@ func evolve(kaiju: RefCounted, form: String) -> bool:
 			for stat in Genes.STATS:
 				parent.genome.potential[stat] = mini(parent.genome.potential[stat] + Balance.integer("pride"), 100)
 	_first([kaiju.element(), form], float(Realm.data().first_form), kaiju.species())
+	_first_power(kaiju)
 	return true
+
+
+## The first of each power in each element.
+func _first_power(kaiju: RefCounted) -> void:
+	if kaiju.power() != "":
+		_first(["power", kaiju.power(), kaiju.element()], float(Realm.data().first_form), Powers.title(kaiju.power(), kaiju.element()))
 
 
 ## Something new makes the bloodline stronger, for everyone here and to come.
@@ -419,15 +427,20 @@ func next_day() -> void:
 		child.blood = bloodline
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()})
-		for one: Dictionary in Knowledge.read_child(self, child):
-			_tell("news_carried", {"name": one.parent.genome.name, "child": child.genome.name,
-				"gene": Genes.element(one.gene).name if one.slot == "element" else "%s: %s" % [Genes.slot_name(one.slot), Genes.part_name(one.slot, one.gene)]})
+		_read_child(child)
 	eggs = waiting
 	if visitor != null:
 		visitor_days -= 1
 		if visitor_days <= 0:
 			_tell("news_left", {"name": visitor.genome.name})
 			visitor = null
+
+
+## What a child gives away about its parents, as news.
+func _read_child(child: RefCounted) -> void:
+	for one: Dictionary in Knowledge.read_child(self, child):
+		_tell("news_carried", {"name": one.parent.genome.name, "child": child.genome.name,
+			"gene": Genes.element(one.gene).name if one.slot == "element" else "%s: %s" % [Genes.slot_name(one.slot), Genes.part_name(one.slot, one.gene)]})
 
 
 func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
@@ -465,6 +478,10 @@ func _grow_up(kaiju: RefCounted) -> void:
 		kaiju.growth = minf(snappedf(kaiju.growth + Balance.number("growth_per_day"), 0.001), 1.0)
 		if kaiju.is_adult():
 			_tell("news_grown", {"name": kaiju.genome.name})
+			_read_child(kaiju)
+			if kaiju.power() != "":
+				news.push_front({"text": "news_power", "args": {"name": kaiju.genome.name, "power": Powers.title(kaiju.power(), kaiju.element())}, "id": kaiju.id})
+				_first_power(kaiju)
 
 
 ## What it is made of may have moved far enough to make it something else.
@@ -476,6 +493,8 @@ func _perhaps_turn(kaiju: RefCounted) -> void:
 	var now: String = kaiju.element()
 	if what == "turned" and Genes.makeup(now).size() > 1:
 		_first(["element", now], float(Realm.data().first_form), Genes.element(now).name)
+	if what == "turned":
+		_first_power(kaiju)
 	news.push_front({"text": "news_" + what, "args": {"name": kaiju.genome.name, "species": kaiju.species(), "was": was, "element": Genes.element(now).name}, "id": kaiju.id})
 
 
@@ -488,6 +507,10 @@ func _perhaps_evolve(kaiju: RefCounted) -> void:
 		return
 	if open.is_empty() or rng.randf() >= kaiju.evolve_chance():
 		return
+	# A rare form never loses to a common one.
+	var rare: Array[String] = open.filter(func(id: String) -> bool: return Genes.form(id).has("element"))
+	if not rare.is_empty():
+		open = rare
 	evolve(kaiju, open[rng.randi_range(0, open.size() - 1)])
 	news.push_front({"text": "news_evolved", "args": {"name": kaiju.genome.name, "species": kaiju.species()}, "id": kaiju.id})
 
@@ -682,7 +705,7 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append_array(Genome.problems(egg.get("genome")))
 	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
 		errors.append("save: the machines are damaged")
-	if not data.get("seen") is Array or not data.seen.all(func(one: Variant) -> bool: return Genes.data().forms.has(one)):
+	if not data.get("seen") is Array or not data.seen.all(Knowledge.is_seen):
 		errors.append("save: the forms seen are damaged")
 	if not data.get("firsts") is Array or not data.firsts.all(func(one: Variant) -> bool: return one is String):
 		errors.append("save: the firsts are damaged")

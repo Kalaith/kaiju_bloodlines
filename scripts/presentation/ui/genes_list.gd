@@ -11,15 +11,15 @@ const SMALL: int = 20
 
 
 ## `hides` says of a slot whether its hidden gene is unknown; `measured` whether
-## potential is known in numbers.
-static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Callable(), measured: bool = true) -> void:
+## potential is known in numbers, `awake` whether what is inside it is known.
+static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Callable(), measured: bool = true, awake: bool = true) -> void:
 	for child in into.get_children():
 		into.remove_child(child)
 		child.queue_free()
 	into.add_child(Style.ui.label(Text.label("lab_genes"), 28, Style.palette.accent))
 	# With nothing known at all, once is enough to say so.
 	var blank: bool = hides.is_valid() and (Genes.SLOTS + ["element"]).all(hides)
-	for slot: String in Genes.SLOTS + ["element"]:
+	for slot: String in Genes.SLOTS + Genes.INNER + ["element"]:
 		var pair: Array = genome.element if slot == "element" else genome.slots[slot]
 		var names: Array = pair.map(func(id: String) -> String:
 			return Genes.element(id).name if slot == "element" else Genes.part_name(slot, id))
@@ -27,6 +27,10 @@ static func fill(into: VBoxContainer, genome: RefCounted, hides: Callable = Call
 		var title: Label = Style.ui.label(Text.label("lab_element") if slot == "element" else Genes.slot_name(slot), SMALL, Style.palette.muted)
 		title.custom_minimum_size.x = 92
 		row.add_child(title)
+		if slot in Genes.INNER and not awake:
+			row.add_child(Style.ui.label(Text.label("genes_asleep"), SMALL, Style.palette.muted))
+			into.add_child(row)
+			continue
 		row.add_child(Style.ui.label(names[0], 22))
 		row.add_child(Style.ui.spacer())
 		var origin: String = genome.origins.get(slot, "")

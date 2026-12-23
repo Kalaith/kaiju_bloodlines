@@ -48,6 +48,8 @@ static func wild(rng: RandomNumberGenerator) -> RefCounted:
 	it.tint = rng.randf_range(-0.03, 0.03)
 	for slot in Genes.SLOTS:
 		it.slots[slot] = [_pick(Genes.parts(slot), rng), _pick(Genes.parts(slot), rng)]
+	for slot in Genes.INNER:
+		it.slots[slot] = ["none", "none"]
 	var frame: Dictionary = Genes.data().frames[_pick(Genes.data().frames.keys(), rng)]
 	for key in Genes.SHAPE:
 		it.shape[key] = float(frame[key]) * (1.0 if key == "plant" else rng.randf_range(0.86, 1.16))
@@ -88,6 +90,13 @@ static func breed(a: RefCounted, b: RefCounted, raised_a: float, raised_b: float
 		var base: float = lerpf(low, high, Genes.breeding("potential_better_parent"))
 		it.potential[stat] = clampi(roundi(base + raised + rng.randi_range(int(gain[0]), int(gain[1]))), 1, 100)
 	it.name = _make_name(it.element[0], rng)
+	# What is inside follows from the child's own seed.
+	var inner := RandomNumberGenerator.new()
+	inner.seed = hash([it.seed_value, "inner"])
+	for slot in Genes.INNER:
+		it.slots[slot] = _inherit(it, slot, a.slots[slot], b.slots[slot], [], 0.0, inner)
+		if it.slots[slot][0] == "none":
+			it.origins.erase(slot)
 	Attune.inherit(it, a, b)
 	return it
 
@@ -187,7 +196,7 @@ static func problems(data: Variant) -> Array[String]:
 	for key: String in ["slots", "shape", "potential", "origins", "resist"]:
 		if not data[key] is Dictionary:
 			return ["a kaiju's %s is not an object" % key]
-	for slot in Genes.SLOTS:
+	for slot in Genes.SLOTS + Genes.INNER:
 		if not _pair_in(data.slots.get(slot), Genes.parts(slot)):
 			errors.append("a kaiju's %s genes are unknown" % slot)
 	if not _pair_in(data.element, Genes.data().elements.keys() + Genes.data().compounds.keys()):

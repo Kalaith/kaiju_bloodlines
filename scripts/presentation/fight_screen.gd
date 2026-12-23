@@ -6,6 +6,7 @@ extends Control
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const ArenaStage = preload("res://scripts/presentation/kaiju/arena_stage.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
@@ -14,6 +15,8 @@ const SMALL: int = 20
 const PER_PAGE: int = 6
 ## How long before a blow lands its swing starts.
 const SWING: float = 0.4
+## Seconds before a power lands when its owner starts it.
+const BREATH: float = 0.65
 const FAST: float = 2.5
 
 var main: Node
@@ -33,6 +36,8 @@ var _prize: String = ""
 var _clock: float = 0.0
 var _told: int = 0
 var _swung: int = 0
+## The same for powers.
+var _blown: int = 0
 var _ending: float = 0.0
 var _fast: bool = false
 var _swapping: int = -1
@@ -226,6 +231,12 @@ func _fill_notes() -> void:
 				_note(_notes, Text.format("fight_ability", {"name": Genes.form(form).name,
 					"text": Battle.data().traits[form].text if form in main.run.seen else Text.label("fight_unseen")}))
 	for kaiju: RefCounted in mine + theirs:
+		var power: String = kaiju.power()
+		if power != "" and power not in told:
+			told.append(power)
+			_note(_notes, Text.format("fight_ability", {"name": Powers.data().powers[power].name,
+				"text": Powers.data().powers[power].text if "power:" + power in main.run.seen else Text.label("fight_unseen")}))
+	for kaiju: RefCounted in mine + theirs:
 		if not kaiju.gifts.is_empty():
 			_note(_notes, Text.format("fight_gifts", {"name": kaiju.genome.name, "gifts": Style.gifts(kaiju)}))
 	if told.is_empty():
@@ -392,9 +403,16 @@ func _process(delta: float) -> void:
 	_clock += delta
 	while _swung < battle.log.size() and battle.log[_swung].t <= _clock + SWING:
 		var next: Dictionary = battle.log[_swung]
-		if next.kind in ["hit", "miss"]:
+		if next.kind in ["hit", "miss"] and not next.special:
 			stage.strike(next.by, next.to)
 		_swung += 1
+	# A breath takes longer to arrive than a blow.
+	while _blown < battle.log.size() and battle.log[_blown].t <= _clock + BREATH:
+		var next: Dictionary = battle.log[_blown]
+		if next.kind == "power":
+			stage.breathe(next.by, next.foes, Genes.makeup(next.element))
+			_call.text = Text.format("fight_uses", {"name": _name(next.by), "power": Powers.title(next.power, next.element)})
+		_blown += 1
 	while _told < battle.log.size() and battle.log[_told].t <= _clock:
 		_tell(battle.log[_told], false)
 		_told += 1
@@ -411,6 +429,14 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 			stage.struck(one.by, one.to, one.get("edge", 0) > 0)
 			var colour: Color = [Style.palette.muted, Style.palette.text, Style.palette.accent][one.edge + 1]
 			_float(one.to, Style.short(one.amount), colour)
+	elif one.kind in ["burn", "heal"]:
+		_health[one.to] = one.left
+		if not quiet:
+			_float(one.to, ("+" if one.kind == "heal" else "") + Style.short(one.amount), Style.palette.good if one.kind == "heal" else Color(Genes.element(one.id).glow))
+	elif one.kind == "effect" and not quiet:
+		stage.afflict(one.to, one.id, one.until - one.t)
+	elif one.kind == "stunned" and not quiet:
+		_float(one.who, Text.label("fight_stunned"), Color(Genes.element("electric").glow))
 	elif one.kind == "miss" and not quiet:
 		_float(one.to, Text.label("fight_miss"), Style.palette.muted)
 	elif one.kind == "down":

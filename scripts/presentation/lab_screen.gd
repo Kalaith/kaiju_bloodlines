@@ -278,7 +278,9 @@ func _refresh_evolve(kaiju: RefCounted) -> void:
 	var next: Array[String] = kaiju.next_forms()
 	for id in next:
 		var missing: Array[String] = kaiju.missing(id)
-		var needs: String = ", ".join(missing.map(func(stat: String) -> String: return Genes.data().stats[stat]))
+		if not kaiju.fits(id):
+			missing.append("")
+		var needs: String = ", ".join(missing.map(func(stat: String) -> String: return Genes.data().stats[stat] if stat != "" else Text.format("lab_needs_element", {"element": Genes.element(Genes.form(id).element).name})))
 		var label: String = Text.format("lab_evolve_into", {"form": Genes.form(id).name}) if missing.is_empty() \
 			else Text.format("lab_needs", {"form": Genes.form(id).name, "needs": needs})
 		var button: Button = Style.ui.button(label, _on_evolve.bind(id), missing.is_empty(), SMALL)

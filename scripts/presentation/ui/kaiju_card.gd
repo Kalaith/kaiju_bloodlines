@@ -7,6 +7,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
@@ -33,7 +34,7 @@ func fill(kaiju: RefCounted) -> void:
 		child.queue_free()
 	if page == "genes":
 		var run: RefCounted = screen.main.run
-		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines)
+		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines, Knowledge.organ(run, kaiju))
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "essence":
 		_fill_heading(kaiju)
@@ -104,6 +105,12 @@ func _fill_about(kaiju: RefCounted) -> void:
 	elif measured:
 		_bar(Text.label("play_training"), kaiju.training(), kaiju.capacity(), "%d%%" % roundi(kaiju.training() / kaiju.capacity() * 100.0), Style.palette.accent)
 	_fill_tastes(kaiju)
+	if kaiju.power() != "":
+		_note(Text.format("play_power", {"power": Powers.title(kaiju.power(), kaiju.element()), "text": Powers.data().powers[kaiju.power()].text}), Style.palette.good)
+	elif Powers.is_power(kaiju.organ()) and Knowledge.organ(screen.main.run, kaiju):
+		_note(Text.format("play_power_asleep", {"power": Powers.title(kaiju.organ(), kaiju.element())}), Style.palette.good)
+	if kaiju.is_near_rare_form():
+		_note(Text.label("play_near_rare"), Style.palette.warn)
 	if not kaiju.gifts.is_empty():
 		_note(Text.format("play_gifts", {"gifts": Style.gifts(kaiju)}), Style.palette.good)
 	if kaiju.has_peaked():

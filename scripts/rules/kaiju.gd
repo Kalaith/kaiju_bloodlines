@@ -5,6 +5,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 
 ## What a kaiju can do every day: train a stat, stand watch or rest. A rampage is for one
@@ -80,8 +81,52 @@ func missing(id: String) -> Array[String]:
 	return short
 
 
+## Whether its element lets it take a form. Most forms are for anyone; an
+## elemental one is only for a kaiju that element shows on.
+func fits(id: String) -> bool:
+	return not Genes.form(id).has("element") or (manifest() != "" and Genes.form(id).element in Genes.makeup(manifest()))
+
+
+## The next forms one of its element could come to, for those raised elsewhere.
+func forms_in_reach() -> Array[String]:
+	return next_forms().filter(func(id: String) -> bool: return not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element()))
+
+
 func can_evolve(id: String) -> bool:
-	return growth >= 1.0 and id in next_forms() and missing(id).is_empty()
+	return growth >= 1.0 and id in next_forms() and missing(id).is_empty() and fits(id)
+
+
+## Close to a form its kind does not usually take: of the right element or
+## trained for it, but not both.
+func is_near_rare_form() -> bool:
+	return is_adult() and next_forms().any(func(id: String) -> bool:
+		if not Genes.form(id).has("element") or can_evolve(id):
+			return false
+		var trained: bool = missing(id).is_empty()
+		return (fits(id) and training() >= capacity() * 0.6) or (trained and blend.get(Genes.form(id).element, 0.0) >= 0.3))
+
+
+# --- powers ---
+
+## The organ it has, asleep or not, or "none".
+func organ() -> String:
+	for i in range(forms.size() - 1, -1, -1):
+		if Genes.form(forms[i]).parts.has(Powers.SLOT):
+			return Genes.form(forms[i]).parts[Powers.SLOT]
+	return genome.part(Powers.SLOT)
+
+
+## Its power, or "" while it has none or is too young for it.
+func power() -> String:
+	return organ() if is_adult() and Powers.is_power(organ()) else ""
+
+
+## 1 for a kaiju whose own evolution founded it, less for one born with it.
+func power_strength() -> float:
+	if power() == "":
+		return 0.0
+	var own: bool = forms.any(func(id: String) -> bool: return Genes.form(id).parts.get(Powers.SLOT, "") == organ())
+	return 1.0 if own else float(Powers.data().inherited)
 
 
 func evolve(id: String) -> bool:
@@ -143,7 +188,14 @@ func imagined(id: String) -> RefCounted:
 		for stat: String in Genes.form(step).needs:
 			it.raised[stat] = maxf(it.raised[stat], float(Genes.form(step).needs[stat]))
 		step = Genes.form(step).after
+	if not it.forms_fit():
+		Attune.turn(it, Genes.form(id).element)
 	return it
+
+
+## Whether it is of the element its form asks for.
+func forms_fit() -> bool:
+	return forms.all(func(id: String) -> bool: return not Genes.form(id).has("element") or Genes.form(id).element in Genes.makeup(element()))
 
 
 ## The genome it passes on: what it turned into and its forms' parts come first,

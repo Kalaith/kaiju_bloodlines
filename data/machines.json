@@ -14,6 +14,8 @@
 		"meter": {"name": "Essence meter", "price": 60,
 			"text": "A needle, a crystal and a lot of guessing taken out: exactly what everyone is made of."},
 		"scanner": {"name": "Gene scanner", "price": 110,
-			"text": "It hums, and names the genes that do not show but can still be passed on."}
+			"text": "It hums, and names the genes that do not show but can still be passed on."},
+		"scanner2": {"name": "Deep scanner", "price": 180, "after": "scanner",
+			"text": "Sees through the hide: organs, awake, asleep or only carried."}
 	}
 }

@@ -67,6 +67,13 @@
 		}
 	},
 	"slots": {
+		"organ": {
+			"name": "Organ",
+			"parts": {
+				"none": "None",
+				"breath": "Breath"
+			}
+		},
 		"head": {
 			"name": "Head",
 			"parts": {
@@ -569,6 +576,37 @@
 			},
 			"size": 1.6,
 			"wings": 1.2
+		},
+		"drake": {
+			"name": "Drake",
+			"after": "ravager",
+			"element": "fire",
+			"needs": {
+				"power": 0.6,
+				"endurance": 0.6
+			},
+			"shape": {
+				"pitch": 20,
+				"plant": 1,
+				"torso": 1.6,
+				"chest": 0.74,
+				"hips": 0.6,
+				"neck": 1.05,
+				"head": 1.15,
+				"arm": 1.15,
+				"arm_girth": 0.27,
+				"leg": 1.05,
+				"leg_girth": 0.36,
+				"tail": 2.5,
+				"tail_girth": 0.36
+			},
+			"parts": {
+				"horns": "brow",
+				"arms": "claws",
+				"back": "spikes",
+				"organ": "breath"
+			},
+			"size": 1.4
 		}
 	},
 	"breeding": {

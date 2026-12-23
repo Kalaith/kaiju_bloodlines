@@ -134,7 +134,9 @@ func check_guards_learn_and_may_die():
 		for k in range(3):
 			games[i].risk += Raid.risk(games[i].game, games[i].game.roster[k])
 		games[i].game.next_day()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(play, games.size()))
+	# The first alone: it loads the shared data, which two threads must not do at once.
+	play.call(0)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: play.call(i + 1), games.size() - 1))
 	for one: Dictionary in games:
 		var game: RefCounted = one.game
 		var child: RefCounted = one.child

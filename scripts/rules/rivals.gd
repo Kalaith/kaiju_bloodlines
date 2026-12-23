@@ -28,8 +28,9 @@ static func _one(how: Dictionary, rank: int, rng: RandomNumberGenerator) -> RefC
 	it.raised[main] = training(how.main_training, rank)
 	var stage: int = 2 if rank >= int(how.final_forms_from) else (1 if rank >= int(how.first_forms_from) else 0)
 	var form: String = ""
+	var element: String = it.element()
 	for i in range(stage):
-		var next: Array[String] = Genes.forms_after(form)
+		var next: Array[String] = Genes.forms_after(form).filter(func(id: String) -> bool: return Genes.form(id).get("element", element) == element)
 		form = next[rng.randi_range(0, next.size() - 1)]
 	if form != "":
 		it = it.imagined(form)

@@ -22,6 +22,9 @@ const KEPT: int = 24
 ## shared by every view: more while its kaiju is not on the stage at all.
 const SHARE: int = 10000
 const FIRST_SHARE: int = 25000
+## Seconds into breathing when it starts to blow, and for how long it does.
+const BREATH: float = 0.3
+const BLOWS: float = 0.8
 
 static var threaded: bool = OS.has_feature("threads")
 ## What a body depends on -> {plan, top, skin_mesh, hard_mesh}, oldest first.
@@ -227,6 +230,22 @@ func roar() -> void:
 	_act_time = 0.0
 
 
+## Rears back, then blows from every mouth it has; the stream starts at BREATH.
+func breathe() -> void:
+	_act = "breathe"
+	_act_time = 0.0
+
+
+## Where its mouths are now, in the world.
+func mouths() -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	for bone: String in ["head", "head2L", "head2R"]:
+		if plan != null and plan.bone_index.has(bone):
+			var pose: Transform3D = _skeleton.global_transform * _skeleton.get_bone_global_pose(plan.bone(bone))
+			found.append(pose * (Vector3(0, -0.16, 0.42) * plan.head_size * (1.0 if bone == "head" else 0.86)))
+	return found
+
+
 func attack() -> void:
 	_act = "attack"
 	_act_time = 0.0
@@ -255,11 +274,20 @@ func _pose(delta: float) -> void:
 	var shake: float = sin(_clock * 46.0) * 0.022 * roaring
 	var lunge: float = 0.0
 	var windup: float = 0.0
+	var breathing: float = 0.0
 	if _act == "attack":
 		var t: float = _act_time / 1.0
 		windup = smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.32, 0.46, t))
 		lunge = smoothstep(0.32, 0.46, t) * (1.0 - smoothstep(0.62, 1.0, t))
 		if t >= 1.0:
+			_act = ""
+	if _act == "breathe":
+		# The roar's open jaws, thrown back first and then forward.
+		windup = smoothstep(0.0, 0.22, _act_time) * (1.0 - smoothstep(0.24, 0.36, _act_time)) * 1.5
+		var blow: float = smoothstep(0.24, 0.36, _act_time) * (1.0 - smoothstep(BREATH + BLOWS, BREATH + BLOWS + 0.35, _act_time))
+		lunge = blow * 0.7
+		breathing = blow
+		if _act_time > BREATH + BLOWS + 0.4:
 			_act = ""
 	var planted: bool = plan.planted()
 	var step: float = _clock * 3.4 * heavy
@@ -269,9 +297,9 @@ func _pose(delta: float) -> void:
 	_turn("pelvis", 0.0, sin(step) * 0.06 * walk, sin(step) * 0.035 * walk)
 	_turn("spine", 0.012 * breath - 0.05 * roaring + 0.1 * lunge - 0.06 * windup, -0.16 * windup + 0.2 * lunge)
 	_turn("chest", 0.018 * breath - (0.06 if planted else 0.18) * roaring + 0.1 * lunge, -0.14 * windup + 0.22 * lunge - sin(step) * 0.08 * walk, shake)
-	_turn("neck", -0.02 * breath - 0.2 * roaring + 0.12 * lunge, _look * 0.5)
-	_turn("head", -0.32 * roaring - 0.08 * lunge + sin(_clock * 0.7) * 0.03, _look * 0.6 + shake * 2.0, sin(_clock * 0.31) * 0.05)
-	_turn("jaw", 0.03 + 0.03 * breath + 0.52 * roaring + 0.35 * lunge)
+	_turn("neck", -0.02 * breath - 0.2 * roaring + 0.12 * lunge - (0.3 * windup if _act == "breathe" else 0.0), _look * 0.5 * (1.0 - breathing))
+	_turn("head", -0.32 * roaring - 0.08 * lunge + sin(_clock * 0.7) * 0.03 - (0.35 * windup if _act == "breathe" else 0.0) + 0.03 * sin(_clock * 31.0) * breathing, _look * 0.6 + shake * 2.0, sin(_clock * 0.31) * 0.05)
+	_turn("jaw", 0.03 + 0.03 * breath + 0.52 * roaring + 0.35 * lunge + 0.35 * breathing)
 	for i in range(plan.TAIL_BONES):
 		var wave: float = sin(_clock * (1.1 + walk * 1.6) * heavy - i * 0.75)
 		_turn("tail%d" % i, -0.03 * roaring - 0.015 * i * roaring, wave * (0.07 + 0.035 * i))
@@ -301,7 +329,7 @@ func _pose(delta: float) -> void:
 			var beat: float = sin(_clock * 0.9 + hand * 1.4)
 			_turn("neck2" + side, 0.05 * beat - 0.18 * roaring + 0.1 * lunge, 0.1 * sin(_clock * 0.6 + hand))
 			_turn("head2" + side, 0.07 * beat - 0.3 * roaring, 0.22 * sin(_clock * 0.5 + hand * 2.0) + shake * 2.0)
-			_turn("jaw2" + side, 0.05 + 0.05 * beat + 0.5 * roaring + 0.35 * lunge)
+			_turn("jaw2" + side, 0.05 + 0.05 * beat + 0.5 * roaring + 0.35 * lunge + 0.35 * breathing)
 		var swing: float = -gait if planted else gait * -1.0
 		var raise: float = maxf(cos(step + (0.0 if side == "L" else PI)), 0.0) * walk
 		_turn("thigh" + side, swing * 0.36 * walk - 0.2 * raise)

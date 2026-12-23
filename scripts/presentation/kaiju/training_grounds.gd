@@ -13,7 +13,7 @@ const WATCH: String = "watch"
 const FRONT: float = 1.0
 ## Where the lab's own machines stand in front of the fence, in patches from the
 ## middle, clear of the watch.
-const LAB: Dictionary = {"scales": -2.05, "meter": -2.75, "scanner": 2.2}
+const LAB: Dictionary = {"scales": -2.05, "meter": -2.75, "scanner": 2.2, "scanner2": 2.85}
 ## Which corner each ground is in: x left to right, z back to front.
 const CORNERS: Dictionary = {"power": Vector2(-1, -1), "guard": Vector2(1, -1), "reflex": Vector2(-1, 1), "endurance": Vector2(1, 1)}
 const EARTH: Dictionary = {"power": Color("4a3a30"), "guard": Color("3d4150"), "reflex": Color("7a4a2e"), "endurance": Color("2a3524")}

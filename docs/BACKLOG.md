@@ -4,10 +4,8 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** P1 to P4 (one kaiju earns fire breath, passes it on, and it
-is seen in a fight), then G1 to G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
-bodies and memory first, as legends are made of both. The rest as it appeals. P1 to P3 only
-make sense together: a breath nobody can see is just a number.
+**Suggested order:** G1 to G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
+bodies and memory first, as legends are made of both. The rest as it appeals.
 
 ## Funding and lab upgrades
 
@@ -20,80 +18,14 @@ helps with raising.
   or better teaching. Then a softer bed, a warmer nest, paddock places and
   defences for the watch.
 - Nothing has a last level, so tiers live in `data/`.
-- Two more tiers of the gene scanner, each with what it shows: sleeping powers and
-  organs (with P3), and who carries a species gene (with L2).
+- One more tier of the gene scanner, after the deep scanner: who carries a species
+  gene (with L2).
 
 ## Powers and elemental evolutions
 
-**The idea.** Today a form depends only on trained stats, so a Fire Hydra and an
-Ice Hydra differ in colour and match-ups. Elemental forms are open only to a
-kaiju of the right element, and each founds a *power*, such as breath. A power
-is a gene of its own, and **takes the element of whoever has it**:
-
-> A Fire Ravager becomes a Drake and gains fire breath. Bred with a Poison
-> kaiju, its child may inherit the breath from one parent and Poison from the
-> other: poison breath, which neither parent had.
-
-So 7 powers and 7 element effects make 49 combinations, and more with the 21
-compounds, without writing each one.
-
-### P1. Powers in battle
-- A fighter with a power uses it instead of a normal blow every few turns.
-  `battle.gd` has only passive traits now, so this is a new kind of action and
-  new log entries for the fight screen to play.
-- The **power** decides who is hit and how; the **element** decides what is left
-  behind. A compound leaves both its elements' effects, each at half strength.
-- Start with Breath (hits every enemy in the fight) and two effects, fire and
-  poison. The other effects follow in P5.
-- It grows with the strength of its element (`Attune.strength`), so absorbing
-  essence is how a breath is upgraded.
-- *Done when* fire and poison breath give visibly different fights, and the
-  battle checks show a power helping without deciding every fight.
-
-### P2. Drake, the first elemental form
-- A form in `genes.json` can name an `element`. It opens only while that element
-  shows on the body (`Kaiju.manifest`: it turned into it, or holds enough of its
-  own). Compounds count if either half is the right one.
-- Drake: Fire, after Ravager, Power and Endurance. No form follows Ravager
-  with that pair now.
-- It is a final form beside the others, not a third step: `train.capacity` and
-  the realms both assume two steps.
-- **If an elemental form is open, it is always taken.** Forms are picked at
-  random from those open, and a rare one should not lose to a common one.
-- A Drake that later turns to ice stays a Drake and breathes ice.
-- The game still never says what it takes. A kaiju close to it gets a vague line
-  on its card, as with realms.
-- *Also touches:* exiles and rivals pick forms by their own code and must respect the
-  element; every form needs a trait in `fights.json`; the lab's "Final forms"
-  page says there are eight.
-
-### P3. Powers are inherited
-- An `organ` gene slot, shown and hidden like horns, holds the power (B2 adds
-  organs that are not powers). All wild kaiju have "none".
-  An elemental form puts its power first in `heritage()`, as forms do with parts.
-- **Mutation must not pick from this slot.** It draws from every part at 6%, so
-  powers would appear from nowhere and founding a line would mean nothing.
-- The power is asleep until the child is grown, then works at reduced strength.
-  Its own elemental evolution brings it to full.
-- By the present odds, a Drake and a pure Poison kaiju give a child that shows
-  breath about 1 time in 3 and carries it hidden about as often, and shows
-  poison breath about 1 time in 6, which is what we want. Two breathing parents: about 2 in 3.
-- **A sleeping power is a surprise.** Until the child is grown, neither its body
-  nor its genes page gives it away; the page says "not known yet". A second
-  tier of the gene scanner changes that. Once grown, the page shows the power and where it
-  came from. The first of each
-  power in each element is a First.
-- Changes the save, so raise `VERSION`.
-- *Done when* a check breeds many pairs and finds those odds, and a grandchild
-  can bring back a hidden breath.
-
-### P4. Powers show, on the body and in the fight
-- On the body: a glowing throat and vents for breath, in its element's colours,
-  smaller on one that only inherited it, and not there at all before it is grown. You should be able to spot a
-  breather in the paddock.
-- In the fight: it rears back, the mouth opens (the roar already does this), and
-  a cone of flame or gas crosses to the enemies. All heads of a Hydra breathe.
-- Burning and poisoned kaiju look it until it ends.
+The Drake, breath, inheritance and all seven element effects are built (see Powers
+in the design). A power is a gene and takes the element of whoever has it, so 7
+powers and 7 effects make 49 combinations without writing each one.
 
 ### P5. A form and a power for every element
 Each has a first form it follows, a body of its own and one power. No
@@ -101,7 +33,6 @@ existing final form follows the same first form with the same pair. Names and pa
 
 | Form | Element | After, and trains | Power it founds | What its element leaves behind |
 |---|---|---|---|---|
-| Drake | Fire | Ravager, Power + Endurance | **Breath:** hits everyone in the fight | Burning: strong damage for a short time |
 | Leviathan | Water | Colossus, Endurance + Guard | **Wave:** pushes enemies back, delaying their next blow | Soaked: strikes less often |
 | Thunderbird | Electric | Strider, Reflex + Endurance | **Bolt:** leaps on to a second enemy, even in another fight | Shocked: may lose a turn |
 | Greatwood | Nature | Bastion, Guard + Reflex | **Roots:** holds an enemy and heals allies | Drained: some damage returns as health |
@@ -109,7 +40,8 @@ existing final form follows the same first form with the same pair. Names and pa
 | Maw | Void | Ravager, Power + Endurance | **Pull:** drags in an enemy from another fight | Faded: hits weaker |
 | Basilisk | Poison | Strider, Reflex + Endurance | **Spit:** one enemy, hard, ignoring guard | Poisoned: weak damage that stacks and lasts |
 
-Build one at a time, each with its body, effect and a side-by-side capture.
+Build one at a time, each with its body, power and a side-by-side capture. The effects
+are already in `data/powers.json`.
 
 ### P6. Upgrades that fit the kaiju
 - Realm gifts are 11 small bonuses picked blindly. Make some specific: only for
@@ -163,7 +95,7 @@ as with powers, mutation may not hand these out freely.
   come only from a form or a realm and are **not inherited** now. More arms
   strike again; more heads are harder to surprise. A form that has them by nature
   (Asura, Hydra) does not count them twice.
-- **Organs:** the powers of P1 to P5, and quiet ones that use the same slot.
+- **Organs:** the powers, and quiet ones that use the same slot.
   *Second heart:* slowly heals in a fight and overnight, seen as a pulsing chest.
   *Ember gland:* essence absorbed counts for more.
 - **Two organs are possible, but earned.** The hidden organ gene sleeps at first.
@@ -171,7 +103,7 @@ as with powers, mutation may not hand these out freely.
   work: breath and a second heart, say, or two hearts for twice the healing. The
   price is that powers come a little slower. A child still gets one gene from each
   parent, so a good pair of organs has to be bred for and then woken.
-- **Organs can open evolutions.** Besides an `element` (P2), a form can name the
+- **Organs can open evolutions.** Besides an `element` (as the Drake does), a form can name the
   organs it needs, awake: one that takes a second heart, or a rarer one that takes
   two hearts or breath and a heart together. The first to build is the *Titan*,
   after Colossus, for a kaiju with two hearts: huge, and it survives, once a fight,

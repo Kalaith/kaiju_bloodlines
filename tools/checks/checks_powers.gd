@@ -1,0 +1,139 @@
+extends "res://addons/hatchery/testing/check_module.gd"
+## Powers: founded by an elemental evolution, inherited as a gene, asleep in the
+## young, and used in battle in the element of whoever has them.
+const Run = preload("res://scripts/rules/run.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+const Kaiju = preload("res://scripts/rules/kaiju.gd")
+const Genome = preload("res://scripts/rules/genome.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
+const Rivals = preload("res://scripts/rules/rivals.gd")
+const Knowledge = preload("res://scripts/rules/knowledge.gd")
+
+
+func _pure(element: String, seed_value: int = 5, organ: String = "none") -> RefCounted:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var it: RefCounted = Kaiju.make(Genome.wild(rng), 1.0)
+	it.genome.element = [element, element]
+	it.genome.slots.organ = [organ, organ]
+	it.blend = {element: 1.0}
+	for stat in Genes.STATS:
+		it.genome.potential[stat] = 60
+		it.raised[stat] = 0.4
+	return it
+
+
+func check_elemental_forms_need_their_element():
+	var kaiju: RefCounted = _pure("fire")
+	kaiju.forms.assign(["ravager"])
+	kaiju.raised = {"power": 0.7, "guard": 0.0, "reflex": 0.7, "endurance": 0.7}
+	_check("fire in its blood is not enough", not kaiju.can_evolve("drake") and kaiju.can_evolve("asura"))
+	_check("but something shows", kaiju.is_near_rare_form())
+	kaiju.genome.attuned = 50.0
+	_check("fire on its hide is", kaiju.can_evolve("drake"))
+	kaiju.turned = "steam"
+	_check("so is half of it", kaiju.can_evolve("drake"))
+	kaiju.turned = "ice"
+	_check("ice is not", not kaiju.can_evolve("drake"))
+	kaiju.turned = ""
+	var run: RefCounted = Run.new_game(3)
+	for i in range(300):
+		run._join(kaiju.from_snapshot(kaiju.snapshot()))
+	run.next_day()
+	var became: Array = run.roster.filter(func(one: RefCounted) -> bool: return one.forms.size() == 2).map(func(one: RefCounted) -> String: return one.form())
+	_check("the rare form always wins", became.size() > 5 and became.all(func(form: String) -> bool: return form == "drake"), str(became))
+	_check("the first breath is a First", "power:breath:fire" in run.firsts)
+	var drake: RefCounted = kaiju.imagined("drake")
+	Kaiju.Attune.turn(drake, "ice")
+	_check("a Drake turned to ice is still one, and breathes ice", drake.species() == "Ice Drake" and drake.power() == "breath" and Powers.title(drake.power(), drake.element()) == "Ice Breath")
+	for rank in range(6, 60):
+		for rival in Rivals.team(77, rank):
+			_check("rivals keep to it too", rival.forms_fit(), rival.species())
+	return verdict()
+
+
+func check_powers_are_inherited():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 12
+	var drake: RefCounted = _pure("fire").imagined("drake")
+	var mate: RefCounted = _pure("poison", 6)
+	var shows: int = 0
+	var hides: int = 0
+	var poison: int = 0
+	var carrier: RefCounted = null
+	var total: int = 1200
+	for i in range(total):
+		var child: RefCounted = Kaiju.make(Genome.breed(drake.heritage(), mate.heritage(), 1.0, 1.0, rng), 0.0)
+		_check("a newborn's power sleeps", child.power() == "" and child.power_strength() == 0.0)
+		child.growth = 1.0
+		shows += int(child.power() == "breath")
+		poison += int(child.power() == "breath" and child.element() == "poison")
+		if child.power() == "" and child.genome.slots.organ[1] == "breath":
+			hides += 1
+			carrier = child
+		if child.power() != "":
+			_check("inherited, it is weaker", is_equal_approx(child.power_strength(), float(Powers.data().inherited)))
+	_check("about a third breathe", absf(float(shows) / total - 0.35) < 0.05, str(shows))
+	_check("about as many carry it", absf(float(hides) / total - 0.35) < 0.05, str(hides))
+	_check("about a sixth breathe poison", absf(float(poison) / total - 0.17) < 0.04, str(poison))
+	var again: int = 0
+	var both: int = 0
+	var wild: int = 0
+	for i in range(400):
+		again += int(Genome.breed(carrier.heritage(), mate.heritage(), 1.0, 1.0, rng).part("organ") == "breath")
+		both += int(Genome.breed(drake.heritage(), drake.heritage(), 1.0, 1.0, rng).part("organ") == "breath")
+		wild += int(Genome.breed(mate.heritage(), mate.heritage(), 1.0, 1.0, rng).slots.organ != ["none", "none"])
+	print("    of %d children of a Drake and a poison kaiju: %d breathe, %d carry it, %d breathe poison; from a carrier %d of 400, from two Drakes %d" % [total, shows, hides, poison, again, both])
+	_check("a grandchild can bring it back", again > 20, str(again))
+	_check("two that breathe pass it on mostly", both > 240 and both < 320, str(both))
+	_check("it never comes from nowhere", wild == 0)
+	return verdict()
+
+
+func check_growing_up_wakes_it():
+	var run: RefCounted = Run.new_game(3)
+	var young: RefCounted = _pure("poison", 9, "breath")
+	young.growth = 0.95
+	run._join(young)
+	_check("nobody knows before", not Knowledge.organ(run, young))
+	run.next_day()
+	_check("it is news once grown", run.news.any(func(one: Dictionary) -> bool: return one.text == "news_power") and young.power() == "breath")
+	_check("and a First", "power:breath:poison" in run.firsts)
+	_check("known from then on", Knowledge.organ(run, young))
+	_check("saved", Run.problems(run.snapshot()).is_empty())
+	return verdict()
+
+
+func check_breath_in_battle():
+	var plain: RefCounted = _pure("ice", 7)
+	var told: Dictionary = {}
+	for element: String in Genes.data().elements:
+		var won: int = 0
+		var hurt: float = 0.0
+		var healed: float = 0.0
+		for i in range(150):
+			# Against its own twin, so that only the power differs, on many bodies.
+			var battle: RefCounted = Battle.between([_pure(element, i, "breath")], [_pure(element, i)], i * 31)
+			won += int(battle.won)
+			for entry in battle.log:
+				hurt += entry.amount if entry.kind == "burn" else 0.0
+				healed += entry.amount if entry.kind == "heal" else 0.0
+				if entry.kind in ["burn", "effect"]:
+					_check("it is its own element", entry.id == element)
+		told[element] = float(won) / 150.0
+		_check("%s breath helps without deciding all" % element, told[element] > 0.5 and told[element] < 0.9, "%.2f" % told[element])
+		_check("only fire and poison burn", (hurt > 0.0) == (element in ["fire", "poison"]))
+		_check("only nature heals", (healed > 0.0) == (element == "nature"))
+	print("    inherited breath against none: %s" % [told])
+	var three: RefCounted = Battle.between([_pure("fire", 5, "breath")], [plain, plain, plain], 4)
+	var uses: Array = three.log.filter(func(entry: Dictionary) -> bool: return entry.kind == "power")
+	_check("it hits everyone in the fight", not uses.is_empty() and uses[0].foes.size() == 3)
+	var mixed: RefCounted = _pure("fire", 5, "breath")
+	mixed.turned = Genes.compound("fire", "poison")
+	var ids: Dictionary = {}
+	for entry in Battle.between([mixed], [_pure("ice", 7)], 9).log:
+		if entry.kind == "effect":
+			ids[entry.id] = true
+	_check("a compound leaves both", ids.has("fire") and ids.has("poison"), str(ids))
+	return verdict()

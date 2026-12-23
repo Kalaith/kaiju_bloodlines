@@ -5,6 +5,7 @@ extends RefCounted
 ## one where its side is doing worst. `log` tells it in order for the screen.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Powers = preload("res://scripts/rules/powers.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const PATH: String = "res://data/fights.json"
 const TICK: float = 0.05
@@ -14,12 +15,16 @@ const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1
 const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare"]
 
 ## Side 0 first, then side 1: {side, lane, health, most, power, guard, haste,
-## dodge, element, resist, traits, next (when it strikes), here (when it arrives), foe}
+## dodge, element, resist, traits, next (when it strikes), here (when it arrives), foe,
+## power_of and effects (see powers.gd)}
 var fighters: Array[Dictionary] = []
 var lane_count: int = 1
 var won: bool = false
 ## {t, kind} and: "hit" by, to, amount, left, edge (1 strong, -1 weak);
-## "miss" by, to; "thorns" by, to, amount, left; "down" who; "join" who, lane.
+## "miss" by, to; "thorns" by, to, amount, left; "down" who; "join" who, lane;
+## "power" by, foes, power, element, whose hits follow it and say `special`;
+## "effect" to, id, until; "burn" by, to, amount, left, id; "heal" to, amount, left;
+## "stunned" who.
 var log: Array[Dictionary] = []
 var time: float = 0.0
 var _rng := RandomNumberGenerator.new()
@@ -96,6 +101,7 @@ func _enter(team: Array, side: int, other_size: int) -> void:
 			"power": (float(rules.damage.base) + float(rules.damage.per_power) * kaiju.stat_value("power")) * kaiju.might() * kaiju.elemental(),
 			"guard": float(kaiju.stat_value("guard")), "element": kaiju.element(), "resist": kaiju.genome.resist,
 			"dodge": minf(float(rules.dodge_per_reflex) * reflex + traits.dodge, float(rules.dodge_most)),
+			"power_of": Powers.ready(kaiju), "effects": [],
 			"next": 1.0 + wait * _rng.randf_range(0.5, 1.0), "here": 0.0, "foe": -1})
 
 
@@ -116,6 +122,7 @@ static func traits_of(kaiju: RefCounted) -> Dictionary:
 func _run() -> void:
 	while time < float(data().longest):
 		time += TICK
+		Powers.tick(self)
 		for i in range(fighters.size()):
 			var one: Dictionary = fighters[i]
 			if one.health > 0.0 and time >= one.next and time >= one.here:
@@ -150,11 +157,16 @@ func _act(i: int) -> void:
 	var foes: Array[int] = standing(1 - one.side, one.lane).filter(func(foe: int) -> bool: return time >= fighters[foe].here)
 	if foes.is_empty():
 		return
-	one.next = time + one.wait
+	one.next = time + one.wait / maxf(Powers.left(one, "slow"), 0.1)
+	if not one.effects.is_empty() and _rng.randf() >= Powers.left(one, "stun"):
+		log.append({"t": time, "kind": "stunned", "who": i})
+		return
+	if Powers.use(self, i, foes):
+		return
 	if one.traits["all"] > 0.0:
 		for foe in foes:
 			if one.health > 0.0:
-				_strike(i, foe)
+				strike(i, foe)
 		return
 	# It keeps at the same enemy until that falls, unless another steps in.
 	if one.foe not in foes:
@@ -164,22 +176,24 @@ func _act(i: int) -> void:
 		if fighters[foe].traits.shield > 0.0:
 			target = foe
 			break
-	_strike(i, target)
+	strike(i, target)
 	if _rng.randf() < one.traits.again and fighters[target].health > 0.0 and one.health > 0.0:
-		_strike(i, target)
+		strike(i, target)
 
 
-func _strike(by: int, to: int) -> void:
+## One blow, or one hit of a power, worth so many times a blow. Returns the
+## damage it did: 0 when dodged.
+func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> float:
 	var one: Dictionary = fighters[by]
 	var foe: Dictionary = fighters[to]
 	if _rng.randf() < foe.dodge:
-		log.append({"t": time, "kind": "miss", "by": by, "to": to})
-		return
+		log.append({"t": time, "kind": "miss", "by": by, "to": to, "special": special})
+		return 0.0
 	var rules: Dictionary = data()
 	var strong: float = match_up(one.element, foe.element, foe.resist)
-	var amount: float = one.power * one.traits.dealt * foe.traits.taken
+	var amount: float = one.power * worth * Powers.left(one, "weak") * one.traits.dealt * foe.traits.taken
 	amount *= 1.0 + _rng.randf_range(-1.0, 1.0) * float(rules.damage.spread)
-	amount *= 100.0 / (100.0 + foe.guard * float(rules.guard_worth) * (1.0 - one.traits.pierce))
+	amount *= 100.0 / (100.0 + foe.guard * Powers.left(foe, "guard") * float(rules.guard_worth) * (1.0 - one.traits.pierce))
 	amount *= lerpf(1.0, float(rules.strong if strong > 0.0 else rules.weak), absf(strong))
 	if one.health < one.most * 0.5:
 		amount *= one.traits.rage
@@ -187,17 +201,26 @@ func _strike(by: int, to: int) -> void:
 		amount *= one.traits.finish
 	for scary in standing(foe.side, one.lane):
 		amount *= fighters[scary].traits.scare
-	_hurt("hit", by, to, amount, int(signf(strong)))
-	if foe.traits.thorns > 0.0:
-		_hurt("thorns", to, by, amount * foe.traits.thorns, 0)
+	hurt("hit", by, to, amount, int(signf(strong)), special)
+	if foe.traits.thorns > 0.0 and not special:
+		hurt("thorns", to, by, amount * foe.traits.thorns, 0)
+	return amount
 
 
-func _hurt(kind: String, by: int, to: int, amount: float, strong: int) -> void:
+func heal(who: int, amount: float) -> void:
+	var one: Dictionary = fighters[who]
+	var whole: float = minf(roundf(amount), one.most - one.health)
+	if one.health > 0.0 and whole > 0.0:
+		one.health += whole
+		log.append({"t": time, "kind": "heal", "to": who, "amount": whole, "left": one.health})
+
+
+func hurt(kind: String, by: int, to: int, amount: float, strong: int, special: bool = false) -> void:
 	var foe: Dictionary = fighters[to]
 	# Not an int: far realms outgrow one.
 	var whole: float = maxf(roundf(amount), 1.0)
 	foe.health = maxf(foe.health - whole, 0.0)
-	log.append({"t": time, "kind": kind, "by": by, "to": to, "amount": whole, "left": foe.health, "edge": strong})
+	log.append({"t": time, "kind": kind, "by": by, "to": to, "amount": whole, "left": foe.health, "edge": strong, "special": special})
 	if foe.health <= 0.0:
 		log.append({"t": time, "kind": "down", "who": to})
 

@@ -29,6 +29,9 @@ var _beyond: Dictionary = {}
 ## The element grown all over it, or "" (see `Kaiju.manifest`).
 var shown: String = ""
 var element: String = ""
+## Its power, once awake, and how much of it: 1 when its own evolution founded it.
+var power: String = ""
+var power_strength: float = 0.0
 ## Extra heads: {at, size} beside the main one, mirrored to the other side.
 var side_head: Dictionary = {}
 var second_hand_at := Vector3.ZERO
@@ -61,6 +64,8 @@ static func of(kaiju: RefCounted) -> RefCounted:
 	it.growth = clampf(kaiju.growth, 0.0, 1.0)
 	it.shown = kaiju.manifest()
 	it.element = kaiju.element()
+	it.power = kaiju.power()
+	it.power_strength = kaiju.power_strength()
 	for id: String in kaiju.forms:
 		it._forms.append(Genes.form(id))
 		it.form = Genes.form(id)

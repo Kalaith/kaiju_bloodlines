@@ -7,6 +7,9 @@ const PATH: String = "res://data/genes.json"
 const SHAPE: Array[String] = ["pitch", "torso", "chest", "hips", "neck", "head", "arm",
 	"arm_girth", "leg", "leg_girth", "tail", "tail_girth", "plant"]
 const SLOTS: Array[String] = ["head", "horns", "arms", "back", "tail", "pattern"]
+## Slots nobody can see from outside, "none" in every wild kaiju. Mutation never
+## fills them: what is in them was founded by someone's evolution.
+const INNER: Array[String] = ["organ"]
 const STATS: Array[String] = ["power", "guard", "reflex", "endurance"]
 
 static var _data: Dictionary = {}
@@ -94,7 +97,7 @@ static func problems() -> Array[String]:
 		for key: String in SHAPE:
 			if not parsed.frames[id].has(key):
 				errors.append("genes.json: frame %s has no %s" % [id, key])
-	for slot: String in SLOTS:
+	for slot: String in SLOTS + INNER:
 		if not parsed.slots.has(slot) or parsed.slots[slot].parts.is_empty():
 			errors.append("genes.json: slot %s has no parts" % slot)
 	for id: String in parsed.forms:

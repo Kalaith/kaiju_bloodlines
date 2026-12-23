@@ -2,6 +2,7 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## Where battles are fought: each fight is a row across the square, the
 ## player's kaiju on the left and the rivals on the right. It only shows what
 ## it is told (`strike`, `struck`, `fall`, `join`); the battle is rules code.
+const ElementFx = preload("res://scripts/presentation/kaiju/element_fx.gd")
 const TILT: float = 0.52
 ## Shares of the camera's distance that stay clear of panels.
 const WIDTH_CHOOSING: float = 0.5
@@ -171,6 +172,43 @@ func strike(by: int, to: int) -> void:
 	create_tween().tween_method(lean, 0.0, 0.55, 0.16).set_delay(0.26)
 
 
+## The start of a breath over all these enemies, which reaches them about 0.4
+## seconds later. A compound blows both its elements at once.
+func breathe(by: int, foes: Array, elements: Array) -> void:
+	var actor: Dictionary = actors[by]
+	if actor.down or actor.view.plan == null or foes.is_empty():
+		return
+	actor.foe = foes[0]
+	actor.view.breathe()
+	# A step back first, so that there is air to cross.
+	var way: Vector3 = (actors[foes[0]].view.position - actor.view.position).normalized()
+	var back: float = 0.7 + 0.5 * actor.view.plan.scale
+	var step := create_tween()
+	step.tween_method(func(far: float) -> void: actor.push = -way * far, 0.0, back, 0.25)
+	step.tween_method(func(_far: float) -> void: actor.push = -way * back, 0.0, 1.0, KaijuView.BLOWS)
+	var blow := func() -> void:
+		if actor.down:
+			return
+		var mouths: Array[Vector3] = actor.view.mouths()
+		for i in range(maxi(mouths.size(), foes.size())):
+			var to: Vector3 = _middle(foes[i % foes.size()])
+			for element: String in elements:
+				ElementFx.stream(self, mouths[i % mouths.size()], to, element, KaijuView.BLOWS / maxf(1.0, foes.size() * 0.6), 1.0 + 0.3 * actor.view.plan.scale)
+	create_tween().tween_callback(blow).set_delay(KaijuView.BREATH - 0.05)
+
+
+## What an element left on it, for as long as it lasts.
+func afflict(who: int, element: String, seconds: float) -> void:
+	var actor: Dictionary = actors[who]
+	if actor.down or actor.view.plan == null:
+		return
+	var old: Variant = actor.get("on_" + element)
+	if is_instance_valid(old):
+		old.queue_free()
+	var tall: float = actor.view.plan.head_at.y * actor.view.plan.scale
+	actor["on_" + element] = ElementFx.cling(actor.view, Vector3(tall * 0.6, tall, tall * 0.8), element, seconds)
+
+
 func struck(by: int, to: int, hard: bool) -> void:
 	var actor: Dictionary = actors[to]
 	var way: Vector3 = (actor.view.position - actors[by].view.position).normalized()
@@ -183,6 +221,9 @@ func struck(by: int, to: int, hard: bool) -> void:
 func fall(who: int) -> void:
 	actors[who].down = true
 	actors[who].view.walking = false
+	for key: String in actors[who]:
+		if key.begins_with("on_") and is_instance_valid(actors[who][key]):
+			actors[who][key].emitting = false
 	for actor in actors:
 		if actor.foe == who:
 			actor.foe = -1
