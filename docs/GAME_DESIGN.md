@@ -31,7 +31,9 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   can grow again.
 - Offspring should be born weak, with higher growth potential than their parents.
 - Parents and their children may not breed, and neither may siblings (siblings: not
-  built yet). Cousins may, at no price. They are giant monsters; they will be fine.
+  built yet). Half-siblings and cousins may, at no price. They are giant monsters; they will be fine.
+- A new game tells the player little. More is learned by raising kaiju, or by buying
+  machines for the lab, but dangers are always shown. (Not built yet.)
 - The player runs a funded lab. The people who rebuild the city pay for the
   rampages, because they need a reason to rebuild it.
 - The paddock stays homely. Lab machines may stand in it, but it never becomes

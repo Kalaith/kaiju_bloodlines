@@ -4,7 +4,8 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** F1 and F2 (small, and they give each day a purpose), P1 to P4 (one kaiju earns fire breath, passes it on, and it
+**Suggested order:** H4 (tiny), F1 and F2 (small, and they give each day a
+purpose), F4, P1 to P4 (one kaiju earns fire breath, passes it on, and it
 is seen in a fight), then G1 to G4. After that B1, H1, B2, B3, H2, H3, L1, L2:
 bodies and memory first, as legends are made of both. The rest as it appeals. P1 to P3 only
 make sense together: a breath nobody can see is just a number.
@@ -58,10 +59,35 @@ helps with raising.
 - Second tiers that each do something different, such as room for a third kaiju
   or better teaching. Then a softer bed, a warmer nest, paddock places and
   defences for the watch.
-- **Seeing more.** A gene scanner for the nest and the young: first it shows a
-  sleeping power, then hidden genes, then who carries a species gene (L2). Until
-  bought, those are surprises.
 - Nothing has a last level, so tiers live in `data/`.
+
+### F4. Little is known at first
+- A new game shows little, and knowing more is something to earn. Now a kaiju's
+  card and genes page give away nearly everything on the first day.
+- **Always shown:** name, species, age, what it can do now, tiredness, wounds, and
+  why something is not allowed. Also the risk of dying on watch: a kaiju must
+  never be lost to something the player was not told.
+- **Learned by playing, for free:** which training it loves or dislikes, once it has
+  tried it; what a form's ability does, once seen in a fight; a hidden gene, once
+  it has shown in a child.
+- **Bought for the lab,** each machine for every kaiju from then on:
+
+| Machine | Shows | Before that |
+|---|---|---|
+| Scales and charts | growth potential in numbers | "promising", "ordinary" |
+| Essence meter | the exact blend | the main element, and "something else stirs in it" |
+| Gene scanner | hidden genes | "not known yet" |
+| Gene scanner, second tier | sleeping powers and organs | "not known yet" |
+| Gene scanner, third tier | who carries a species gene (L2) | "something unknown" |
+
+- What it takes to evolve or become a legend is **never** for sale. That stays
+  secret for good.
+- What is known of a kaiju is part of the save, so raise `VERSION`. The lab on the
+  title screen goes on showing everything.
+- Comes after F1 and F2, as it needs money to spend. Until then nothing is
+  hidden, or there would be no way to find it out.
+- *Done when* a new player's first card fits in a few lines, and each machine
+  visibly adds to it.
 
 ## Powers and elemental evolutions
 
@@ -120,7 +146,7 @@ compounds, without writing each one.
   poison breath about 1 time in 6, which is what we want. Two breathing parents: about 2 in 3.
 - **A sleeping power is a surprise.** Until the child is grown, neither its body
   nor its genes page gives it away; the page says "not known yet". A lab
-  upgrade can change that (F3). Once grown, the page shows the power and where it
+  upgrade can change that (F4). Once grown, the page shows the power and where it
   came from. The first of each
   power in each element is a First.
 - Changes the save, so raise `VERSION`.
