@@ -48,10 +48,13 @@ static func use(battle: RefCounted, by: int, foes: Array[int]) -> bool:
 	var now: Dictionary = own.powers[own.used % own.powers.size()]
 	own.used += 1
 	var how: Dictionary = data().powers[now.organ]
+	var traits: Dictionary = battle.fighters[by].traits
 	own.turn = own.blows + maxi(int(how.every) - int(own.sooner), 1)
+	if traits.twin > 0.0 and battle._rng.randf() < traits.twin:
+		own.turn = own.blows + 1
 	var aimed: Array[int] = _aim(battle, by, foes, now.organ)
 	battle.log.append({"t": battle.time, "kind": "power", "power": now.organ, "by": by, "foes": aimed.duplicate(), "element": battle.fighters[by].element})
-	var worth: float = float(how.worth) * now.strength
+	var worth: float = float(how.worth) * now.strength * (1.0 + traits.deep)
 	match now.organ:
 		"breath":
 			for foe in aimed:
@@ -143,13 +146,19 @@ static func burst(battle: RefCounted, who: int) -> void:
 
 ## A power's hit on one enemy, and what its element leaves there. False when dodged.
 static func _hit(battle: RefCounted, by: int, to: int, worth: float) -> bool:
-	var dealt: float = battle.strike(by, to, worth, true)
+	var last: bool = battle.fighters[to].effects.any(func(one: Dictionary) -> bool: return one.by == by)
+	var dealt: float = battle.strike(by, to, worth * (1.0 + (battle.fighters[by].traits.kindle if last else 0.0)), true)
 	if dealt <= 0.0:
 		return false
+	leave_behind(battle, by, to, dealt)
+	return true
+
+
+## Everything its element does to someone it hit for so much.
+static func leave_behind(battle: RefCounted, by: int, to: int, dealt: float) -> void:
 	var parts: Array = Genes.makeup(battle.fighters[by].element)
 	for element: String in parts:
 		_leave(battle, by, to, element, dealt, 1.0 if parts.size() == 1 else float(data().compound))
-	return true
 
 
 static func _leave(battle: RefCounted, by: int, to: int, element: String, dealt: float, share: float) -> void:
@@ -161,8 +170,9 @@ static func _leave(battle: RefCounted, by: int, to: int, element: String, dealt:
 		return
 	if not how.get("stacks", false):
 		foe.effects = foe.effects.filter(func(one: Dictionary) -> bool: return one.id != element)
-	foe.effects.append({"id": element, "by": by, "share": share, "until": battle.time + float(how.seconds), "next": battle.time + float(how.get("tick", INF)), "hurt": dealt * float(how.get("hurt", 0.0)) * share})
-	battle.log.append({"t": battle.time, "kind": "effect", "to": to, "id": element, "until": battle.time + float(how.seconds)})
+	var seconds: float = float(how.seconds) * (1.0 + battle.fighters[by].traits.lasting)
+	foe.effects.append({"id": element, "by": by, "share": share, "until": battle.time + seconds, "next": battle.time + float(how.get("tick", INF)), "hurt": dealt * float(how.get("hurt", 0.0)) * share})
+	battle.log.append({"t": battle.time, "kind": "effect", "to": to, "id": element, "until": battle.time + seconds})
 	foe.next += foe.wait * float(how.get("slow", 0.0)) * share
 
 

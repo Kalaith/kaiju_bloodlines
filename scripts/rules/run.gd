@@ -583,7 +583,7 @@ func _perhaps_evolve(kaiju: RefCounted) -> void:
 func _perhaps_ascend(kaiju: RefCounted) -> void:
 	if rng.randf() >= kaiju.evolve_chance():
 		return
-	var gift: String = Realm.random_gift(rng)
+	var gift: String = Realm.random_gift(kaiju, rng)
 	var called: Dictionary = Growth.called_for(kaiju)
 	var before: int = kaiju.grown.size()
 	var legend: String = Legends.ready(self, kaiju)

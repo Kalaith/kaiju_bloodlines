@@ -50,7 +50,7 @@ static func _mix(genome: RefCounted, how: Dictionary, rank: int) -> void:
 ## Takes one up to a realm at least, with a gift for each on the way.
 static func reach(kaiju: RefCounted, realm: int, rng: RandomNumberGenerator) -> void:
 	while kaiju.realm < realm:
-		kaiju.enter_realm(Realm.random_gift(rng))
+		kaiju.enter_realm(Realm.random_gift(kaiju, rng))
 
 
 ## [at the first rank, more each rank, the most]

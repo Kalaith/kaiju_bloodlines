@@ -57,7 +57,7 @@ func check_a_realm_apart_is_felt():
 	var far: RefCounted = _final(1)
 	far.realm = 2000
 	for i in range(2000):
-		far.gifts.append(Realm.data().gifts.keys()[i % 11])
+		far.gifts.append(Realm.data().gifts.keys()[i % Realm.data().gifts.size()])
 	var battle: RefCounted = Battle.between([far], [far.from_snapshot(far.snapshot())], 1)
 	_check("the farthest realms still fight", battle.fighters.all(func(one: Dictionary) -> bool: return is_finite(one.health) and one.most > 0.0) and far.strength() > 0)
 	return verdict()
@@ -84,6 +84,44 @@ func check_bodies_keep_changing():
 	var slot: String = one.grown[-1].slot
 	_check("what changed is passed on", one.heritage().slots[slot][0] == one.grown[-1].part)
 	_check("and saved", one.from_snapshot(JSON.parse_string(JSON.stringify(one.snapshot()))).parts() == one.parts())
+	return verdict()
+
+
+func check_gifts_fit_who_gets_them():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var fitting: int = 0
+	for form: String in ["drake", "hydra", "wyvern", "fortress", "asura"]:
+		for element: String in ["fire", "poison", "steam"]:
+			var kaiju: RefCounted = _final(1, form)
+			kaiju.genome.slots.organ = ["none", "none"]
+			kaiju.turned = element
+			for i in range(40):
+				var gift: String = Realm.random_gift(kaiju, rng)
+				var whom: Dictionary = Realm.data().gifts[gift].get("for", {})
+				fitting += int(not whom.is_empty())
+				_check("%s for a %s %s" % [gift, element, form], (not whom.has("forms") or form in whom.forms) and (not whom.has("powers") or form == "drake")
+					and (not whom.has("elements") or Genes.makeup(element).any(func(one: String) -> bool: return one in whom.elements)))
+	_check("a good share fit", fitting > 180 and fitting < 420, str(fitting))
+	return verdict()
+
+
+## Every gift helps whoever it is for, and none is worth nearly a realm.
+func check_every_gift_helps():
+	var told: Array[String] = []
+	for gift: String in Realm.data().gifts:
+		var whom: Dictionary = Realm.data().gifts[gift].get("for", {})
+		var won: int = 0
+		for i in range(120):
+			var plain: RefCounted = _final(i, whom.get("forms", ["drake"])[0])
+			plain.turned = whom.get("elements", ["fire"])[0]
+			var gifted: RefCounted = plain.from_snapshot(plain.snapshot())
+			gifted.gifts.append(gift)
+			var friend: RefCounted = _final(i + 500, "asura")
+			won += int(Battle.between([gifted, friend], [plain, friend], i * 7).won)
+		told.append("%s %.2f" % [gift, won / 120.0])
+		_check("%s helps a little" % gift, won > 54 and won < 102, told[-1])
+	print("    each gift against none: " + ", ".join(told))
 	return verdict()
 
 

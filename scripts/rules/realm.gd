@@ -41,9 +41,26 @@ static func of_rank(rank: int) -> int:
 	return 0 if rank < int(how.from) else 1 + (rank - int(how.from)) / int(how.each)
 
 
-static func random_gift(rng: RandomNumberGenerator) -> String:
-	var all: Array = data().gifts.keys()
-	return all[rng.randi_range(0, all.size() - 1)]
+## A gift for a kaiju: any plain one, or one made for its element, form or power,
+## which is so many times as likely.
+static func random_gift(kaiju: RefCounted, rng: RandomNumberGenerator) -> String:
+	var bag: Array[String] = []
+	for id: String in data().gifts:
+		if fits(id, kaiju):
+			for i in range(int(data().fitting) if data().gifts[id].has("for") else 1):
+				bag.append(id)
+	return bag[rng.randi_range(0, bag.size() - 1)]
+
+
+static func fits(id: String, kaiju: RefCounted) -> bool:
+	var whom: Dictionary = data().gifts[id].get("for", {})
+	if whom.has("elements"):
+		return Genes.makeup(kaiju.element()).any(func(one: String) -> bool: return one in whom.elements)
+	if whom.has("forms"):
+		return kaiju.form() in whom.forms
+	if whom.has("powers"):
+		return kaiju.powers().any(func(one: String) -> bool: return whom.powers.is_empty() or one in whom.powers)
+	return true
 
 
 ## What the realms so far did to its proportions (proportion -> factor).
@@ -85,7 +102,12 @@ static func problems() -> Array[String]:
 	if not parsed is Dictionary:
 		return ["realms.json is not a JSON object"]
 	var errors: Array[String] = []
-	for key: String in ["step", "insight", "training_kept", "first_form", "first_realm", "size_most", "limb_chance", "stretch", "stretch_most", "rivals", "gifts"]:
+	for key: String in ["step", "insight", "training_kept", "first_form", "first_realm", "size_most", "limb_chance", "stretch", "stretch_most", "rivals", "fitting", "gifts"]:
 		if not parsed.has(key):
 			errors.append("realms.json: %s is missing" % key)
+	for id: String in parsed.get("gifts", {}):
+		var whom: Dictionary = parsed.gifts[id].get("for", {})
+		if not (whom.get("elements", []).all(func(one: String) -> bool: return Genes.data().elements.has(one)) and whom.get("forms", []).all(func(one: String) -> bool: return Genes.data().forms.has(one))
+				and whom.get("powers", []).all(func(one: String) -> bool: return one in Genes.parts("organ"))):
+			errors.append("realms.json: gift %s is for something unknown" % id)
 	return errors

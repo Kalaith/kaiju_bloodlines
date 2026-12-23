@@ -335,6 +335,13 @@ Numbers are in `data/realms.json`; rules in `realm.gd`.
   picked at random, that adds up when it comes again) and changes its body: a
   new part, different proportions, brighter veins. Its training falls back to
   half, so the grounds matter again. Each realm needs more insight than the last.
+- Eleven gifts are for anyone. Fourteen are made for an element, a form or a power
+  (`for` in the data), only go to a kaiju they fit, and are then three times as
+  likely as a plain one. Those for powers: used twice in a row, lasting longer, used
+  first of all, or harder on whoever still suffers from the last one. A Hydra's heads
+  bite once more, a Wyvern or Thunderbird falls on its enemy before anyone moves, and a
+  Fortress or Frostmaw shields allies in other fights too. Hydra gets no extra head to
+  see: the body has room for three.
 - What a realm changed on the body is passed on to children like a form's parts.
 - **Firsts**: the first of every element and form, the first in every realm, and
   the first of every element and form in every realm make the whole bloodline a

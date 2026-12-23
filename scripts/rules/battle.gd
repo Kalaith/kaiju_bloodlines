@@ -13,9 +13,10 @@ const PATH: String = "res://data/fights.json"
 const TICK: float = 0.05
 const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1.0, "again": 0.0, "pierce": 0.0,
 	"shield": 0.0, "thorns": 0.0, "dodge": 0.0, "finish": 1.0, "all": 0.0, "dealt": 1.0, "scare": 1.0,
-	"sure": 0.0, "mend": 0.0, "survive": 0.0, "rise": 0.0, "tend": 0.0}
+	"sure": 0.0, "mend": 0.0, "survive": 0.0, "rise": 0.0, "tend": 0.0,
+	"twin": 0.0, "lasting": 0.0, "deep": 0.0, "kindle": 0.0, "dive": 0.0, "brand": 0.0, "cover": 1.0}
 ## These multiply when a kaiju has passed through several forms; the rest add.
-const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare"]
+const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare", "cover"]
 
 ## Side 0 first, then side 1: {side, lane, health, most, power, guard, haste,
 ## dodge, element, resist, traits, next (when it strikes), here (when it arrives), foe,
@@ -108,6 +109,10 @@ func _enter(team: Array, side: int, other_size: int, share: float = 1.0) -> void
 			"dodge": minf(float(rules.dodge_per_reflex) * reflex + traits.dodge, float(rules.dodge_most)),
 			"power_of": Powers.ready(kaiju), "effects": [], "mended": 0.0,
 			"next": 1.0 + wait * _rng.randf_range(0.5, 1.0), "here": 0.0, "foe": -1})
+		if traits.dive > 0.0:
+			fighters[-1].next = 0.9
+		if traits.deep > 0.0:
+			fighters[-1].power_of.turn = 1
 
 
 static func traits_of(kaiju: RefCounted) -> Dictionary:
@@ -213,11 +218,19 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 		amount *= one.traits.rage
 	if foe.health < foe.most * 0.5:
 		amount *= one.traits.finish
+	for ally in standing(foe.side):
+		if ally != to:
+			amount *= fighters[ally].traits.cover
+	# Only the first blow falls from above.
+	amount *= 1.0 + one.traits.dive
+	one.traits.dive = 0.0
 	for scary in standing(foe.side, one.lane):
 		amount *= fighters[scary].traits.scare
 	amount = Powers.behind_shell(self, to, amount)
 	hurt("hit", by, to, amount, int(signf(strong)), special)
 	Powers.burst(self, to)
+	if not special and one.traits.brand > 0.0 and one.health > 0.0 and _rng.randf() < one.traits.brand:
+		Powers.leave_behind(self, by, to, amount)
 	if foe.traits.thorns > 0.0 and not special:
 		hurt("thorns", to, by, amount * foe.traits.thorns, 0)
 	return amount
@@ -308,6 +321,6 @@ static func problems() -> Array[String]:
 				errors.append("fights.json: form %s has an unknown trait %s" % [id, key])
 	for gift: String in Realm.data().gifts:
 		for key: String in Realm.data().gifts[gift]:
-			if key not in ["name", "text"] and not TRAITS.has(key):
+			if key not in ["name", "text", "for"] and not TRAITS.has(key):
 				errors.append("realms.json: gift %s has an unknown trait %s" % [gift, key])
 	return errors

@@ -4,21 +4,13 @@ What to build next, in order within each part. Take an item, build it, move what
 was decided into `GAME_DESIGN.md` and delete it here. Numbers are first guesses
 to tune in `data/`.
 
-**Suggested order:** P6, P7, more legends, G5, G6, G7, then the rest.
+**Suggested order:** P7, more legends, G5, G6, G7, then the rest.
 
 ## Powers and elemental evolutions
 
 All seven elemental forms, their powers, inheritance and the element effects are built (see Powers
 in the design). A power is a gene and takes the element of whoever has it, so 7
 powers and 7 effects make 49 combinations without writing each one.
-
-### P6. Upgrades that fit the kaiju
-- Realm gifts are 11 small bonuses picked blindly. Make some specific: only for
-  an element, form or power, and likelier than the plain ones when they fit.
-- For powers: Twin Breath (breathes twice), Lingering (effects last longer),
-  Deep Lungs (used sooner), Backdraft (breath hits burning enemies harder).
-- For forms: Hydra grows another head, Wyvern strikes from above first, Fortress
-  shields allies in the next fight too.
 
 ### P7. Compound forms
 - A few hidden forms for compounds only, needing a power as well: a Plasma kaiju
