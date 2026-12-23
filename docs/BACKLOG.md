@@ -199,6 +199,17 @@ as with powers, mutation may not hand these out freely.
 - **Organs:** the powers of P1 to P5, and quiet ones that use the same slot.
   *Second heart:* slowly heals in a fight and overnight, seen as a pulsing chest.
   *Ember gland:* essence absorbed counts for more.
+- **Two organs are possible, but earned.** The hidden organ gene sleeps at first.
+  After its first evolution, a hard life or a new realm may wake it, and both then
+  work: breath and a second heart, say, or two hearts for twice the healing. The
+  price is that powers come a little slower. A child still gets one gene from each
+  parent, so a good pair of organs has to be bred for and then woken.
+- **Organs can open evolutions.** Besides an `element` (P2), a form can name the
+  organs it needs, awake: one that takes a second heart, or a rarer one that takes
+  two hearts or breath and a heart together. The first to build is the *Titan*,
+  after Colossus, for a kaiju with two hearts: huge, and it survives, once a fight,
+  a blow that would bring it down. As with elements, such a form is always taken
+  when it is open.
 - **Senses:** *Third eye:* ignores dodging. *Antennae:* on watch, raids are seen
   sooner. *Heat pits:* finds more essence and wild kaiju on rampages. All new to
   draw, on five kinds of head.
@@ -281,6 +292,9 @@ Called *legends*, since "breakthrough" already means entering a realm.
   the kaiju enters the realm *as* the legend. A further form after the final ones
   would break retiring, realms and training capacity, which all take a final form
   to be the last.
+- **Any line can reach a legend again**, with the same body and ability. Only the
+  first is an event: a big First for the bloodline and a scene of its own. Later
+  ones get ordinary news, a page in the book and a small bonus at most.
 - Each has its own body and one ability nobody else has. Rare, so stronger, but
   about one realm's worth and not more.
 - Start with three, using what is there by then:
@@ -303,7 +317,7 @@ Called *legends*, since "breakthrough" already means entering a realm.
 - By the present rules a legend and an ordinary kaiju give a carrier 7 times in
   10. Two carriers, or a legend and a carrier, give the new species 1 time in 4
   and 1 in 3. So a species takes at least two more generations and some planning,
-  and siblings can do it, as only parent and child may not breed.
+  and siblings can do it: close relatives are no worse a match than others.
 - One born to it has its own body from birth, a fifth frame beside Tyrant, Brute,
   Crawler and Stalker, and keeps one feature through every form. It has part of
   the legend's ability, and evolves like any other.
@@ -384,10 +398,5 @@ in the game; the world around them lets them down.
 
 ## To decide
 
-- Is one shown organ per kaiju right? One slot makes Breath, Spit or a second
-  heart a real choice when breeding; two would make for wilder late generations.
-- Should close relatives be a bad match? The family tree makes it possible to
-  tell. More mutations but less health would make it a gamble, not a ban.
-- May a legend be reached only once in a game, or again by another line?
 - Should a sleeping power be visible before the child grows up, or a surprise?
 - Is 1 in 6 for poison breath right, with an egg every few days and ten places?
