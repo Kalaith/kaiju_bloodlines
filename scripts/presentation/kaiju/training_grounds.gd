@@ -165,6 +165,15 @@ func stand(job: String, index: int, count: int) -> Vector3:
 	return Vector3((index % columns - (in_row - 1) * 0.5) * step, 0, ((_rows(count) - 1) * 0.5 - row) * 0.98 + 0.42) * _patch
 
 
+## The nearest point to this one that is still inside a place.
+func within(job: String, point: Vector3) -> Vector3:
+	if not spots.has(job):
+		return point
+	var away: Vector3 = point - spots[job].at
+	var room: Vector2 = spots[job].half
+	return spots[job].at + Vector3(clampf(away.x, -room.x, room.x), away.y, clampf(away.z, -room.y, room.y))
+
+
 ## The place at a point on the ground: a job, or "" outside the fence.
 func place_at(point: Vector3) -> String:
 	for job: String in spots:

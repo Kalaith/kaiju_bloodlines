@@ -19,12 +19,13 @@ var selected: int = -1
 var before: Dictionary = {}
 ## id -> how each one feels (see rules/mood.gd).
 var moods: Dictionary = {}
-## id -> {view, body, fine, home, goal, wait, job}
+## id -> {view, body, fine, home, goal, wait, job, place}
 var _living: Dictionary = {}
 var _patch: float = 4.0
 var grounds: Grounds
 var nest: Nest
-var _opened: bool = false
+## Whether the newly hatched come out of the nest, not already at their place.
+var opened: bool = false
 var _ring: MeshInstance3D
 var _seen_target: Vector3 = Vector3.ZERO
 var _seen_distance: float = 10.0
@@ -72,11 +73,12 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 	nest.position = grounds.nest_at()
 	nest.scale = Vector3.ONE * _patch
 	nest.show_eggs(eggs)
-	_opened = true
+	opened = true
 	for now: RefCounted in kaiju:
 		var one: RefCounted = before.get(now.id, now)
 		var life: Dictionary = _living[one.id]
 		life.job = "rest" if one.id in worn else one.job
+		life.place = one.job
 		life.view.mood = _feeling(one.id).mood
 		# Impatient to be off, it roars.
 		if one.id in party:
@@ -93,7 +95,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted]) -> void:
 	var most: float = 0.0
 	var crowd: Dictionary = {}
-	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return _opened and one.growth == 0.0).map(func(one: RefCounted) -> int: return one.id)
+	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return opened and one.growth == 0.0).map(func(one: RefCounted) -> int: return one.id)
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
 		var place: String = Grounds.CITY if one.id in party else (Grounds.WILD if one.id == 0 else (Grounds.MEADOW if one in elders else one.job))
@@ -133,7 +135,7 @@ func _settle(id: int, home: Vector3, hatched: bool) -> void:
 		view.position = grounds.nest_at() if hatched else home
 		view.rotation.y = 0.5
 		views.append(view)
-		_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest"}
+		_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest", "place": "rest"}
 	elif not _living[id].home.is_equal_approx(home):
 		_living[id].home = home
 		_living[id].goal = home
@@ -211,14 +213,15 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 	view.rotation.y = lerp_angle(view.rotation.y, facing, minf(delta * 3.0, 1.0))
 
 
-## After its playmate and round it, or round and round on its own.
+## After its playmate and round it, or round and round on its own, but
+## never out of the place it is in.
 func _play(id: int, life: Dictionary) -> void:
 	var angle: float = _rng.randf() * TAU
 	var middle: Vector3 = life.home
 	var with: KaijuView = view_of(_feeling(id).with)
 	if with != null and with.plan != null and with.position.distance_to(life.home) < _patch * 1.6:
 		middle = with.position + Vector3(0, 0, 0.3)
-	life.goal = middle + Vector3(sin(angle), 0, cos(angle)) * _patch * _rng.randf_range(0.16, 0.3)
+	life.goal = grounds.within(life.place, middle + Vector3(sin(angle), 0, cos(angle)) * _patch * _rng.randf_range(0.16, 0.3))
 	life.wait = _rng.randf_range(0.4, 2.6)
 
 

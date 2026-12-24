@@ -56,10 +56,15 @@ static func _rests(run: RefCounted, kaiju: RefCounted) -> bool:
 	return kaiju.id not in run.party and (kaiju.job == "rest" or run.too_tired(kaiju, kaiju.job))
 
 
+## Both rest, and in the same place: nobody leaves its ground for company.
+static func _rests_by(run: RefCounted, other: RefCounted, kaiju: RefCounted) -> bool:
+	return other.job == kaiju.job and _rests(run, other)
+
+
 static func _parent_beside(run: RefCounted, kaiju: RefCounted) -> int:
 	for id: int in kaiju.parents:
 		var parent: RefCounted = run.find(id)
-		if parent != null and _rests(run, parent):
+		if parent != null and _rests_by(run, parent, kaiju):
 			return id
 	return 0
 
@@ -67,7 +72,7 @@ static func _parent_beside(run: RefCounted, kaiju: RefCounted) -> int:
 ## Another young one that is awake, or a parent with time for it.
 static func _playmate(run: RefCounted, kaiju: RefCounted) -> int:
 	for other: RefCounted in run.roster:
-		if other != kaiju and not other.is_adult() and _rests(run, other) and other.fatigue < SLEEPY_YOUNG:
+		if other != kaiju and not other.is_adult() and _rests_by(run, other, kaiju) and other.fatigue < SLEEPY_YOUNG:
 			return other.id
 	return _parent_beside(run, kaiju)
 

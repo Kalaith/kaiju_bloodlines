@@ -20,6 +20,16 @@ func check_moods_follow_from_life():
 	child.fatigue = 40
 	parent.fatigue = 40
 	_check("tired, it sleeps against them", Mood.of(run, child) == {"mood": Mood.ASLEEP, "with": parent.id, "name": ""})
+	child.job = "power"
+	child.fatigue = 100
+	_check("worn out at its training, it stays there", Mood.of(run, child) == {"mood": Mood.ASLEEP, "with": 0, "name": ""})
+	parent.job = "power"
+	parent.fatigue = 100
+	_check("beside a parent worn out there too", Mood.of(run, child).with == parent.id)
+	child.job = "rest"
+	parent.job = "rest"
+	child.fatigue = 40
+	parent.fatigue = 40
 	run.set_job(parent, "watch")
 	_check("or alone when they are out", Mood.of(run, child).with == 0 and Mood.of(run, parent).mood == Mood.CALM)
 	parent.job = parent.dislikes()

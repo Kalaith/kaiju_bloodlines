@@ -489,7 +489,8 @@ filling up (`ui/fight_meters.gd`), read from the log of the battle.
 it moves and as a line on its card, and no number depends on it.
 
 - **Asleep** when it rests and is tired: it lies down, shuts its eyes and has "zz" beside
-  its name. A child sleeps against a parent who rests too. Elders doze one day in three.
+  its name. A child sleeps against a parent who rests in the same
+  place; one worn out at its training rests there and never leaves its ground. Elders doze one day in three.
 - **At play** when it is young, rested and at home: it chases another young one, a parent
   or its own tail.
 - **Glad** or **sulking** in a training it is known to love or dislike.
