@@ -50,6 +50,9 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   training into bones and muscles, `skin_mesher.gd` sculpts one continuous skin
   over them and weights it to the bones, and `hard_parts.gd` seats horns,
   plates, claws and wings on that skin. No model files are used.
+- **Mouths** (`mouth.gd`): teeth stand in gums, the upper row on the skull alone and the
+  lower on the jaw alone, and in front of the corner of the mouth the skin follows one or
+  the other. `tools/capture_heads.gd` shows every head close up.
 - **Legs** stand on the whole foot when thick and on the toes, heel raised, when long
   and thin. **Wings** (`wings.gd`) hang in folds and wear their element's own pattern,
   a compound's both. **Eyes** have lids that blink, narrow in a blow and widen in a

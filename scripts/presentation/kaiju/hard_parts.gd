@@ -5,6 +5,7 @@ extends RefCounted
 const HardMesh = preload("res://scripts/presentation/kaiju/hard_mesh.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const PowerParts = preload("res://scripts/presentation/kaiju/power_parts.gd")
+const Mouth = preload("res://scripts/presentation/kaiju/mouth.gd")
 const SenseParts = preload("res://scripts/presentation/kaiju/sense_parts.gd")
 const FormParts = preload("res://scripts/presentation/kaiju/form_parts.gd")
 const LegendParts = preload("res://scripts/presentation/kaiju/legend_parts.gd")
@@ -89,14 +90,21 @@ func _eyes() -> void:
 			spots = [[Vector3(0, 0.05, 0.12), Vector3(0.85, 0.35, 0.45), 0.07], [Vector3(0, 0.08, 0.1), Vector3(0.45, 0.8, 0.65), 0.038], [Vector3(0, 0.02, 0.2), Vector3(0.8, 0.12, 0.55), 0.032]]
 		"maw":
 			spots = [[Vector3(0, 0.08, 0.16), Vector3(0.7, 0.62, 0.42), 0.052]]
+	mesh.finish = mesh.WET
 	for spot: Array in spots:
 		var way: Vector3 = spot[1].normalized()
 		var at: Vector3 = plan.skin(plan.head_point(spot[0].x, spot[0].y, spot[0].z), way)
 		var radius: float = spot[2] * h * plan.eye_scale
 		mesh.ball(at - way * radius * 0.25, Vector3.ONE * radius, Color(glow, 0.3), bone, true)
 		var pupil: Vector3 = (way + Vector3(-0.1, -0.05, 0.55)).normalized()
+		mesh.finish = 0.0
 		_lids(at - way * radius * 0.25, way, radius, spot == spots[0])
+		mesh.finish = mesh.WET
 		mesh.ball(at - way * radius * 0.25 + pupil * radius * 0.72, Vector3(0.34, 0.62, 0.34) * radius, Color(0.03, 0.02, 0.04, 0.0), bone, true)
+		# A glint, up and forward of the pupil.
+		var glint: Vector3 = (way + Vector3(-0.1, 0.42, 0.75)).normalized()
+		mesh.ball(at - way * radius * 0.25 + glint * radius * 0.93, Vector3.ONE * radius * 0.13, Color(1, 1, 1, 0.9), bone, true)
+	mesh.finish = 0.0
 
 
 ## An upper lid that can close and a lower one that stays. Only the first pair of
@@ -122,60 +130,31 @@ func _lids(at: Vector3, way: Vector3, radius: float, blinks: bool) -> void:
 
 
 func _mouth() -> void:
-	var h: float = plan.head_size
-	var head: int = plan.bone("head")
-	var jaw: int = plan.bone("jaw")
-	var grown: float = lerpf(0.35, 1.0, size)
-	var big: float = 1.0 + 0.35 * plan.raised.power
-	var kind: String = plan.part("head")
-	var upper: int = 0
-	var lower: int = 0
-	var reach: float = 0.5
-	var fang: float = 0.075
-	match kind:
-		"saurian":
-			upper = 6
-			lower = 5
-		"maw":
-			upper = 4
-			lower = 5
-			reach = 0.4
-			fang = 0.1
-		"hammer":
-			upper = 4
-			lower = 3
-			reach = 0.32
+	match plan.part("head"):
 		"beak":
-			_beak(head, jaw)
+			_beak(plan.bone("head"), plan.bone("jaw"))
 		"mandible":
-			_mandibles(jaw)
-	for i in range(upper):
-		var t: float = lerpf(0.2, reach, float(i) / maxi(upper - 1, 1))
-		var at: Vector3 = plan.skin(plan.head_point(0, -0.01, t), Vector3(0.75, -0.62, 0.12))
-		var length: float = fang * h * grown * (1.5 if i == upper - 1 else 1.0)
-		mesh.horn(at + Vector3(0, 0.01, 0), Vector3(0.05, -1, 0.05), length, length * 0.3, Vector3.ZERO, horn_tip, horn_tip, head, true, 6)
-	for i in range(lower):
-		var t: float = lerpf(0.2, reach * 0.94, float(i) / maxi(lower - 1, 1))
-		var axis: Vector3 = plan.head_point(0, lerpf(-0.17, -0.3, t / 0.5) - (0.05 if kind == "maw" else 0.0), t)
-		var at: Vector3 = plan.skin(axis, Vector3(0.85, 0.5, 0.1))
-		var tusk: bool = kind == "maw" and i in [1, 4]
-		var length: float = fang * h * grown * (2.7 * big if tusk else 0.85)
-		mesh.horn(at - Vector3(0, 0.01, 0), Vector3(0.22 if tusk else 0.05, 1, 0.05).normalized(), length, length * (0.22 if tusk else 0.32), Vector3(0, 0, 0.12), horn_root if tusk else horn_tip, horn_tip, jaw, true, 6)
-	if upper > 0:
-		# A dark throat with a warm glow behind the teeth.
-		mesh.ball(plan.head_point(0, -0.13, 0.12), Vector3(0.13, 0.05, 0.17) * h, Color(glow.lerp(mark, 0.55), 0.35), head, false)
+			_mandibles(plan.bone("jaw"))
+	Mouth.grow(self)
 
 
 func _beak(head: int, jaw: int) -> void:
 	var h: float = plan.head_size
 	var path: PackedVector3Array = []
 	var radii: PackedFloat32Array = []
-	for i in range(8):
-		var t: float = i / 7.0
+	for i in range(14):
+		var t: float = i / 13.0
 		path.append(plan.head_point(0, 0.03 - 0.3 * t * t * t, 0.2 + 0.46 * sin(t * 1.45)))
 		radii.append(h * maxf(0.155 * pow(1.0 - t, 0.62), 0.008))
-	mesh.tube(path, radii, horn_root, horn_tip, head, false, 10, Vector3.RIGHT, 0.82)
-	mesh.horn(plan.head_point(0, -0.25, 0.24), (plan.head_point(0, -0.33, 0.6) - plan.head_point(0, -0.25, 0.24)).normalized(), 0.26 * h, 0.085 * h, Vector3(0, 0.18, 0), horn_root, horn_tip, jaw, false)
+	mesh.tube(path, radii, horn_root, horn_tip, head, false, 14, Vector3.RIGHT, 0.82)
+	# The lower half sheathes the end of the jaw and closes inside the hook.
+	path = []
+	radii = []
+	for i in range(10):
+		var t: float = i / 9.0
+		path.append(plan.head_point(0, -0.25 - 0.1 * t + 0.07 * t * t, 0.17 + 0.34 * t))
+		radii.append(h * maxf(0.108 * pow(1.0 - t, 0.55), 0.006))
+	mesh.tube(path, radii, horn_root, horn_tip, jaw, false, 14, Vector3.UP, 0.8)
 
 
 func _mandibles(jaw: int) -> void:
@@ -210,7 +189,7 @@ func _horns() -> void:
 				var reach: float = 0.23 * (1.0 - 0.5 * t) * grown
 				path.append(at + Vector3(0.05 + 0.26 * t, 0, 0) * grown + Vector3(0, cos(angle) - 1.0, -sin(angle)) * reach + Vector3(-0.03, 0.0, 0) * grown)
 				radii.append(grown * maxf(0.105 * (1.0 - t * 0.9), 0.01))
-			mesh.tube(path, radii, horn_root, horn_tip, bone, true, 9)
+			mesh.tube(path, radii, horn_root, horn_tip, bone, true, 11, Vector3.ZERO, 1.0, 1.5)
 		"nose":
 			var forward: float = 0.42 if plan.part("head") == "saurian" else 0.24
 			var at: Vector3 = plan.skin(plan.head_point(0, 0, forward), Vector3(0, 1, 0.15))

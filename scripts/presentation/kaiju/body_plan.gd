@@ -64,6 +64,16 @@ var foot_at := Vector3.ZERO
 ## Off the ground on a thin leg, which stands on its toes.
 var heel_at := Vector3.ZERO
 var second_foot_at := Vector3.ZERO
+## The middle of the upper jaw and of the lower, [back, front] in head space, how
+## much wider than high the lower is, and how far forward the lips part.
+var snout: Array[Vector3] = []
+var jaw_line: Array[Vector3] = []
+var jaw_wide: float = 1.0
+## Its thickness at the back and at the front, in head sizes.
+var jaw_thick := Vector2.ZERO
+var mouth_corner: float = 0.0
+## The muscles of only the head and of only the jaw, laid out as in `flat`.
+var _alone: Dictionary = {}
 ## What the left eyelid turns about to close.
 var lid_axis := Vector3.RIGHT
 var eye_scale: float = 1.0
@@ -335,11 +345,10 @@ func _build_side_heads(chest: Vector3) -> void:
 		var from: Dictionary = muscles[i]
 		if from.bone != bone("head") and from.bone != bone("jaw"):
 			continue
-		for way: float in [1.0, -1.0]:
+		# One down the middle is its own mirror image; twice would swell it.
+		for way: float in ([1.0] if from.a.x == 0.0 and from.b.x == 0.0 else [1.0, -1.0]):
 			var copy: Dictionary = from.duplicate()
 			var flip := Vector3(way, 1, 1)
-			# Width is measured from the middle of the body, so none here.
-			copy.wide = 1.0
 			copy.a = at + (from.a - head_at) * flip * size
 			copy.b = at + (from.b - head_at) * flip * size
 			copy.ra *= size
@@ -408,6 +417,17 @@ static func _bend(from: Vector3, to: Vector3, upper: float, lower: float, way: V
 	return from + direction * along + side * out
 
 
+## A direction in head space.
+func head_way(x: float, y: float, z: float) -> Vector3:
+	return (Vector3(x, 0, 0) + Vector3(0, head_forward.z, -head_forward.y) * y + head_forward * z).normalized()
+
+
+## The other way round: a place in head space, for the main head.
+func in_head(p: Vector3) -> Vector3:
+	var from: Vector3 = (p - head_at) / head_size
+	return Vector3(from.x, from.dot(Vector3(0, head_forward.z, -head_forward.y)), from.dot(head_forward))
+
+
 ## A point in head space: x out, y up, z forward, in head sizes.
 func head_point(x: float, y: float, z: float) -> Vector3:
 	var up: Vector3 = Vector3(0, head_forward.z, -head_forward.y)
@@ -417,36 +437,62 @@ func head_point(x: float, y: float, z: float) -> Vector3:
 func _build_head() -> void:
 	var h: float = head_size
 	_muscle(head_point(0, 0.02, -0.05), head_point(0, 0.03, 0.1), 0.27 * h, 0.25 * h, "head", 0.08, 1.05)
+	snout = [Vector3(0, 0.01, 0.12), Vector3(0, -0.03, 0.56)]
 	match part("head"):
 		"saurian":
 			_muscle(head_point(0, 0.01, 0.12), head_point(0, -0.03, 0.56), 0.2 * h, 0.115 * h, "head", 0.06, 1.15)
 			_muscle(head_point(0.07, 0.04, 0.54), head_point(0.07, 0.03, 0.58), 0.05 * h, 0.05 * h, "head", 0.03)
 			_jaw(0.0, 0.52, 0.12, 0.085, 1.15)
 		"beak":
+			snout = [Vector3(0, 0.02, 0.1), Vector3(0, 0.0, 0.3)]
 			_muscle(head_point(0, 0.02, 0.1), head_point(0, 0.0, 0.3), 0.2 * h, 0.13 * h, "head", 0.05, 0.95)
 			_jaw(0.0, 0.28, 0.1, 0.07, 0.95)
 		"maw":
+			snout = [Vector3(0, 0.03, 0.1), Vector3(0, 0.02, 0.36)]
 			_muscle(head_point(0, 0.03, 0.1), head_point(0, 0.02, 0.36), 0.24 * h, 0.19 * h, "head", 0.06, 1.4)
 			_jaw(-0.05, 0.46, 0.17, 0.15, 1.5)
 		"mandible":
+			snout = [Vector3(0, 0.0, 0.1), Vector3(0, -0.04, 0.3)]
 			_muscle(head_point(0, 0.0, 0.1), head_point(0, -0.04, 0.3), 0.23 * h, 0.15 * h, "head", 0.05, 1.1)
 			_jaw(0.03, 0.2, 0.09, 0.06, 0.9)
 		"hammer":
+			snout = [Vector3(0, 0.0, 0.1), Vector3(0, -0.01, 0.36)]
 			_muscle(head_point(0, 0.05, 0.12), head_point(0.5, 0.09, 0.1), 0.17 * h, 0.115 * h, "head", 0.07)
 			_muscle(head_point(0, 0.0, 0.1), head_point(0, -0.01, 0.36), 0.2 * h, 0.13 * h, "head", 0.06, 1.2)
 			_jaw(0.0, 0.34, 0.11, 0.08, 1.2)
 	if part("head") != "hammer":
 		_muscle(head_point(0.1, 0.2, 0.06), head_point(0.17, 0.15, 0.24), 0.07 * h, 0.055 * h, "head", 0.05)
+	mouth_corner = _find_corner()
+
+
+## How far forward the lips come apart.
+func _find_corner() -> float:
+	var z: float = 0.1
+	while z < jaw_line[1].z - 0.1:
+		var above: float = lerpf(snout[0].y, snout[1].y, clampf(inverse_lerp(snout[0].z, snout[1].z, z), 0.0, 1.0))
+		var below: float = lerpf(jaw_line[0].y, jaw_line[1].y, inverse_lerp(jaw_line[0].z, jaw_line[1].z, z))
+		var lip: Vector3 = skin_of("head", head_point(0, above, z), head_way(0, -1, 0))
+		var gum: Vector3 = skin_of("jaw", head_point(0, below, z), head_way(0, 1, 0))
+		if in_head(lip).y - in_head(gum).y > 0.01:
+			break
+		z += 0.02
+	return z
 
 
 ## The lower jaw, hanging open a little.
 func _jaw(drop: float, length: float, ra: float, rb: float, wide: float) -> void:
+	jaw_line = [Vector3(0, -0.17 + drop, 0.04), Vector3(0, -0.31 + drop, length)]
+	jaw_wide = wide
+	jaw_thick = Vector2(ra, rb)
 	_muscle(head_point(0, -0.17 + drop, 0.04), head_point(0, -0.31 + drop, length), ra * head_size, rb * head_size, "jaw", 0.025, wide, Vector3.DOWN)
 
 
 ## Distance from the skin; negative inside.
 func distance(p: Vector3) -> float:
-	var on: SkinMesher.Muscles = flat()
+	return _distance_to(flat(), p)
+
+
+static func _distance_to(on: SkinMesher.Muscles, p: Vector3) -> float:
 	var gaps: PackedFloat32Array = on.distances(Vector3(absf(p.x), p.y, p.z))
 	var d: float = 1000.0
 	for i in range(gaps.size()):
@@ -465,10 +511,31 @@ func flat() -> SkinMesher.Muscles:
 
 ## Where the skin is, going from `inside` toward `way`.
 func skin(inside: Vector3, way: Vector3) -> Vector3:
+	return _march(flat(), inside, way)
+
+
+## Where the skin of the "head" or the "jaw" would be if it had nothing else.
+func skin_of(alone: String, inside: Vector3, way: Vector3) -> Vector3:
+	return _march(_only(alone), inside, way)
+
+
+## Distance from the skin of the "head" or the "jaw" alone; negative inside.
+func distance_to(alone: String, p: Vector3) -> float:
+	return _distance_to(_only(alone), p)
+
+
+func _only(alone: String) -> SkinMesher.Muscles:
+	if not _alone.has(alone):
+		var on: int = bone(alone)
+		_alone[alone] = SkinMesher.Muscles.of(muscles.filter(func(one: Dictionary) -> bool: return one.bone == on))
+	return _alone[alone]
+
+
+static func _march(on: SkinMesher.Muscles, inside: Vector3, way: Vector3) -> Vector3:
 	var out: Vector3 = way.normalized()
 	var t: float = 0.0
 	for i in range(28):
-		var d: float = distance(inside + out * t)
+		var d: float = _distance_to(on, inside + out * t)
 		if d > -0.004:
 			break
 		t += maxf(-d * 0.85, 0.006)

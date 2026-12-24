@@ -3,13 +3,20 @@ extends RefCounted
 ## belongs to one bone; `pair` also adds its mirror image on the other side.
 ## COLOR is the colour (sRGB) with the glow in alpha. Drawn without culling,
 ## so the winding does not matter.
+## UV is how far along a horn, in root thicknesses, and how ridged it is there;
+## a `finish` of WET instead for eyes, gums and teeth, which shine.
+const WET: float = -1.0
+
 var points: PackedVector3Array = []
 var normals: PackedVector3Array = []
 var colours: PackedColorArray = []
 var bones: PackedInt32Array = []
 var weights: PackedFloat32Array = []
 var indices: PackedInt32Array = []
+var details: PackedVector2Array = []
 var mirror: PackedInt32Array = []
+## Given to everything that has no ridges, until it is changed.
+var finish: float = 0.0
 
 
 func _init(mirror_bones: PackedInt32Array) -> void:
@@ -20,10 +27,11 @@ func is_empty() -> bool:
 	return indices.is_empty()
 
 
-func _vertex(at: Vector3, normal: Vector3, colour: Color, bone: int) -> int:
+func _vertex(at: Vector3, normal: Vector3, colour: Color, bone: int, detail: Vector2 = Vector2.ZERO) -> int:
 	points.append(at)
 	normals.append(normal)
 	colours.append(colour)
+	details.append(detail if detail != Vector2.ZERO else Vector2(0, finish))
 	bones.append_array([bone, 0, 0, 0])
 	weights.append_array([1.0, 0.0, 0.0, 0.0])
 	return points.size() - 1
@@ -41,12 +49,14 @@ func triangle(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Colo
 
 
 ## A tapering, bending round (or flattened) shape through `path`.
-func tube(path: PackedVector3Array, radii: PackedFloat32Array, root: Color, tip: Color, bone: int, pair: bool, sides: int = 9, flat_way: Vector3 = Vector3.ZERO, flat: float = 1.0) -> void:
+func tube(path: PackedVector3Array, radii: PackedFloat32Array, root: Color, tip: Color, bone: int, pair: bool, sides: int = 9, flat_way: Vector3 = Vector3.ZERO, flat: float = 1.0, ridges: float = 0.0) -> void:
 	for side in range(2 if pair else 1):
 		var flip := Vector3(-1 if side == 1 else 1, 1, 1)
 		var on: int = mirror[bone] if side == 1 else bone
 		var start: int = points.size()
+		var along: float = 0.0
 		for i in range(path.size()):
+			along += path[i].distance_to(path[maxi(i - 1, 0)]) / maxf(radii[0], 0.001)
 			var way: Vector3 = (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
 			var across: Vector3 = flat_way if flat_way != Vector3.ZERO else (Vector3.RIGHT if absf(way.x) < 0.8 else Vector3.UP)
 			across = (across - way * across.dot(way)).normalized()
@@ -56,7 +66,7 @@ func tube(path: PackedVector3Array, radii: PackedFloat32Array, root: Color, tip:
 				var angle: float = TAU * j / sides
 				var out: Vector3 = across * cos(angle) * flat + other * sin(angle)
 				var normal: Vector3 = (across * cos(angle) + other * sin(angle) * flat).normalized()
-				_vertex((path[i] + out * radii[i]) * flip, normal * flip, colour, on)
+				_vertex((path[i] + out * radii[i]) * flip, normal * flip, colour, on, Vector2(along, ridges * (1.0 - float(i) / (path.size() - 1))))
 		for i in range(path.size() - 1):
 			for j in range(sides):
 				var a: int = start + i * sides + j
@@ -65,14 +75,14 @@ func tube(path: PackedVector3Array, radii: PackedFloat32Array, root: Color, tip:
 
 
 ## A horn or claw from `at` toward `way`, bending toward `bend`.
-func horn(at: Vector3, way: Vector3, length: float, radius: float, bend: Vector3, root: Color, tip: Color, bone: int, pair: bool, sides: int = 9) -> void:
+func horn(at: Vector3, way: Vector3, length: float, radius: float, bend: Vector3, root: Color, tip: Color, bone: int, pair: bool, sides: int = 9, ridges: float = 1.0) -> void:
 	var path: PackedVector3Array = []
 	var radii: PackedFloat32Array = []
 	for i in range(8):
 		var t: float = i / 7.0
 		path.append(at - way * radius * 0.6 + way * length * t + bend * length * t * t)
 		radii.append(radius * maxf(pow(1.0 - t, 0.75), 0.03))
-	tube(path, radii, root, tip, bone, pair, sides)
+	tube(path, radii, root, tip, bone, pair, sides, Vector3.ZERO, 1.0, ridges)
 
 
 ## A sharp faceted crystal.
@@ -171,7 +181,7 @@ func repeat(onto: Dictionary, from: Vector3, to: Vector3, size: float, first: in
 		var moved: Dictionary = {}
 		for i in range(first, end):
 			if onto.has(bones[i * 4]):
-				moved[i] = _vertex((to + (points[i] - from) * size) * flip, normals[i] * flip, colours[i], onto[bones[i * 4]][side])
+				moved[i] = _vertex((to + (points[i] - from) * size) * flip, normals[i] * flip, colours[i], onto[bones[i * 4]][side], details[i])
 		for i in range(0, faces, 3):
 			if moved.has(indices[i]) and moved.has(indices[i + 1]) and moved.has(indices[i + 2]):
 				indices.append_array([moved[indices[i]], moved[indices[i + 1]], moved[indices[i + 2]]])
@@ -183,6 +193,7 @@ func arrays() -> Array:
 	out[Mesh.ARRAY_VERTEX] = points
 	out[Mesh.ARRAY_NORMAL] = normals
 	out[Mesh.ARRAY_COLOR] = colours
+	out[Mesh.ARRAY_TEX_UV] = details
 	out[Mesh.ARRAY_BONES] = bones
 	out[Mesh.ARRAY_WEIGHTS] = weights
 	out[Mesh.ARRAY_INDEX] = indices

@@ -44,6 +44,36 @@ vec2 cells(vec3 p) {
 	return vec2(first, second - first);
 }
 
+// The same, and which way the distance to the edge grows.
+vec2 cells_sloped(vec3 p, out vec3 rise) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	float first = 8.0;
+	float second = 8.0;
+	vec3 to_first = vec3(1.0);
+	vec3 to_second = vec3(1.0);
+	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+		vec3 g = vec3(float(x), float(y), float(z));
+		vec3 away = f - g - vec3(hash(i + g), hash(i + g + 17.3), hash(i + g + 41.7)) * 0.75;
+		float d = length(away);
+		if (d < first) { second = first; to_second = to_first; first = d; to_first = away; } else if (d < second) { second = d; to_second = away; }
+	}
+	rise = to_second / max(second, 0.001) - to_first / max(first, 0.001);
+	return vec2(first, second - first);
+}
+
+// Tilts a normal by a height that grows along `rise` in rest space `p`. Only
+// places are compared between pixels, as they change evenly.
+vec3 bumped(vec3 normal, vec3 at, vec3 p, vec3 rise) {
+	vec3 right = dFdx(at);
+	vec3 up = dFdy(at);
+	vec3 across = cross(up, normal);
+	vec3 along = cross(normal, right);
+	float size = dot(right, across);
+	vec3 slope = sign(size) * (dot(rise, dFdx(p)) * across + dot(rise, dFdy(p)) * along);
+	return normalize(abs(size) * normal - slope);
+}
+
 void vertex() {
 	rest = vec3(UV.x, UV.y, UV2.x);
 }
@@ -121,18 +151,28 @@ void fragment() {
 	vec3 horny = shell * mix(0.5, 1.12, smoothstep(0.02, 0.2, plates.y)) * mix(0.85, 1.1, blotch);
 	colour = mix(colour, horny, COLOR.r);
 	// Small scales, as a bump the light catches.
-	vec2 scale = cells(p * 15.0);
+	vec3 rise;
+	vec2 scale = cells_sloped(p * 15.0, rise);
 	float relief = smoothstep(0.0, 0.3, scale.y);
 	colour *= mix(0.84, 1.05, mix(relief, 1.0, soft * 0.6));
 	float crease = mix(0.42, 1.0, smoothstep(0.1, 0.95, COLOR.b));
+	// Flesh inside the mouth, lit by what burns further down.
+	float mouth = smoothstep(0.25, 0.75, COLOR.a);
+	colour = mix(colour, vec3(0.2, 0.022, 0.03) * mix(0.75, 1.1, blotch), mouth);
+	lit = mix(lit, glow * 0.07 * pow(1.0 - COLOR.b, 2.0), mouth);
 	ALBEDO = colour * crease;
-	ROUGHNESS = mix(mix(0.8, 0.5, relief * 0.7), 0.18, gloss);
-	SPECULAR = 0.35;
+	ROUGHNESS = mix(mix(mix(0.8, 0.5, relief * 0.7), 0.18, gloss), 0.35, mouth);
+	// Too small to see, scales would only shimmer.
+	float near = smoothstep(0.5, 0.12, fwidth(p.x) * 15.0 + fwidth(p.y) * 15.0 + fwidth(p.z) * 15.0);
+	float dip = (1.0 - smoothstep(0.1, 0.32, scale.y)) * near * (1.0 - mouth) * (1.0 - soft * 0.5);
+	// Never in a branch: neighbouring pixels must all work out their slopes.
+	NORMAL = bumped(NORMAL, VERTEX, p, rise * dip * 0.3);
+	SPECULAR = mix(0.35, 0.12, mouth);
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5);
 	if (burn > 0.0) {
 		float gap = smoothstep(0.02 + burn * 0.3, 0.0, cells(p * 2.4 + 9.0).y) * smoothstep(0.0, 0.2, burn);
 		float all = smoothstep(0.6, 1.0, burn);
 		lit += mix(glow, vec3(1.0), 0.35 + 0.65 * all) * max(gap * 1.8, all * 2.4);
 	}
-	EMISSION = lit + mix(hide, glow, 0.4) * rim * 0.28 * crease;
+	EMISSION = lit + mix(hide, glow, 0.4) * rim * 0.28 * crease * (1.0 - mouth);
 }
