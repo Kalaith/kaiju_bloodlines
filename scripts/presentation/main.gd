@@ -55,7 +55,7 @@ var analytics: SignalsClient
 var run: RefCounted = null
 ## The sandbox, while it is open. Never saved.
 var lab: RefCounted = null
-## Whether evolving, breaking through and hatching are shown in the morning.
+## Whether a raid, evolving, breaking through and hatching are shown in the morning.
 ## Checks and tours press on to the next day without them.
 var shows_changes: bool = true
 ## Problems in the game's data; play stays shut while there are any.
@@ -157,21 +157,27 @@ func open_book(id: int = run.selected) -> void:
 	screens.show(BookScreen.new(self, id), open_paddock)
 
 
-## Last night's raid, played back.
-func open_raid() -> void:
-	var fight: Control = FightScreen.new(self, run.raid_report)
+## Last night's raid, played back, and then what `next` opens.
+func open_raid(next: Callable = open_paddock) -> void:
+	var fight: Control = FightScreen.new(self, run.raid_report, next)
 	fight.process_mode = Node.PROCESS_MODE_PAUSABLE
-	screens.show(fight, open_paddock)
+	screens.show(fight, next)
+
+
+## The paddock on the morning after a raid was watched, with the night's changes.
+func open_morning(changes: Array[Dictionary]) -> void:
+	_play(run, changes)
 
 
 func open_paddock() -> void:
 	_play(run)
 
 
-func _play(next: RefCounted) -> void:
+## `morning` is the night's changes still to be shown, or null.
+func _play(next: RefCounted, morning: Variant = null) -> void:
 	run = next
 	Sound.song("paddock")
-	var play: Control = PlayScreen.new(self)
+	var play: Control = PlayScreen.new(self, morning)
 	play.process_mode = Node.PROCESS_MODE_PAUSABLE
 	screens.show(play, pause.open)
 	# The menu sits above the new screen.

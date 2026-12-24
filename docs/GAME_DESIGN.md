@@ -369,7 +369,8 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
   must be grown and rested enough to fight.
 - A raid comes every week or so and is seen three days ahead, with who is in
   it. It is fought at the end of its day by whoever is on watch, by the same
-  rules as any fight, and can be watched the next morning.
+  rules as any fight, and the fight is shown at once, before the morning and what
+  the night changed. It can be skipped, or watched again from the morning's report.
 - Raids grow harder with each one beaten, and stay as they are when lost.
 - A guard brought down may die: less likely if the raid is beaten off. The risk
   is worked out from the real teams and shown before a kaiju is put there.

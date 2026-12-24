@@ -1,5 +1,5 @@
 extends "res://tools/capture_game.gd"
-## Standing watch, a raid led by an exile, its replay and the morning after,
+## Standing watch, a raid led by an exile, shown by itself, and the morning after,
 ## and parting with a kaiju.
 ## Run: .\tools\Capture.ps1 -Tour res://tools/capture_raid.gd
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
@@ -35,14 +35,17 @@ func tour() -> void:
 	await press("next")
 	await seconds(1.0)
 	await shot("raid_watch")
+	main.shows_changes = true
 	await press("next")
-	await seconds(0.8)
+	await frames(2)
+	main.shows_changes = false
 	if run.raid_report.is_empty() or run.raid_report.battle == null:
 		push_error("There was no raid")
 		failed = true
-	await shot("raid_report")
-	await press("raid_watch")
 	play = main.screens.current
+	if play.name != "FightScreen" and not play.buttons.has("skip"):
+		push_error("The raid did not show itself")
+		failed = true
 	await sculpted("", 5.0)
 	await shot("raid_replay")
 	await press("skip")
@@ -50,7 +53,12 @@ func tour() -> void:
 	await shot("raid_replay_over")
 	await press("back")
 	play = main.screens.current
-	await sculpted("", 0.3)
+	await sculpted("", 0.6)
+	# Whatever the night changed comes first.
+	for scene: Node in play.get_children().filter(func(one: Node) -> bool: return one.has_method("_skip")):
+		scene._skip(true)
+	await seconds(1.0)
+	await shot("raid_report")
 	await press("raid_done")
 	await choose(run.roster.filter(func(one: RefCounted) -> bool: return one.next_forms().is_empty())[0].id)
 	await press("leave")

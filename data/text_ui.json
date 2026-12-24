@@ -396,7 +396,7 @@
 		"raid_taken": "They took {amount} essence.",
 		"raid_nothing": "They found nothing worth taking.",
 		"raid_egg": "They took an egg, too.",
-		"raid_watch": "Watch it",
+		"raid_watch": "Watch again",
 		"raid_done": "Continue",
 		"raid_won_text": "The raiders ran, and left {amount} {element} essence behind.",
 		"raid_lost_text": "The watch fell back, and the raiders took what they came for.",

@@ -67,10 +67,13 @@ var _carrying: bool = false
 var _over_place: String = ""
 ## Whom the card was placed beside, so it stays put while they walk.
 var _beside: int = NOBODY
+## The night's changes still to be shown when this opens after a raid, or null.
+var _morning: Variant
 
 
-func _init(owner_main: Node) -> void:
+func _init(owner_main: Node, morning: Variant = null) -> void:
 	main = owner_main
+	_morning = morning
 	name = "PlayScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -128,7 +131,16 @@ func _ready() -> void:
 	_hand.size = Vector2(420, 40)
 	_hand.hide()
 	add_child(_hand)
+	if _morning == null:
+		refresh()
+		return
+	stage.opened = true
+	if not _morning.is_empty():
+		_show_changes(_morning)
+		return
 	refresh()
+	# Once the camera has found its place.
+	create_tween().tween_callback(_wake).set_delay(0.3)
 
 
 static func _clear(box: Container) -> void:
@@ -700,10 +712,17 @@ func _on_next_day() -> void:
 	Sound.play("night")
 	main.save()
 	var changes: Array[Dictionary] = ChangeScene.found(before, main.run) if main.shows_changes else ([] as Array[Dictionary])
+	if main.shows_changes and main.run.raid_report.get("battle") != null:
+		main.open_raid(main.open_morning.bind(changes))
+		return
 	if not changes.is_empty():
 		_show_changes(changes)
 		return
 	refresh()
+	_wake()
+
+
+func _wake() -> void:
 	_float_gains()
 	buttons.next.grab_focus.call_deferred()
 
@@ -719,8 +738,7 @@ func _show_changes(changes: Array[Dictionary]) -> void:
 		for one: Control in seen:
 			one.show()
 		refresh()
-		_float_gains()
-		buttons.next.grab_focus.call_deferred())
+		_wake())
 	add_child(scene)
 
 

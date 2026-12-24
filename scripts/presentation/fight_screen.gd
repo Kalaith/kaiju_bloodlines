@@ -37,6 +37,8 @@ var theirs: Array = []
 var battle: RefCounted
 ## A raid already fought (`run.raid_report`), played back; empty for a challenge.
 var replay: Dictionary = {}
+## Opens what comes after a replay.
+var _after_replay: Callable
 var _rank: int = 0
 ## Where in the city this is.
 var _district: String = ""
@@ -68,9 +70,10 @@ var _call: Label
 var _meters: FightMeters
 
 
-func _init(owner_main: Node, raid: Dictionary = {}) -> void:
+func _init(owner_main: Node, raid: Dictionary = {}, after: Callable = owner_main.open_paddock) -> void:
 	main = owner_main
 	replay = raid
+	_after_replay = after
 	name = "FightScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
@@ -403,7 +406,7 @@ func _fill_watch_bar() -> void:
 		buttons.skip = _bar_button("fight_skip", _on_skip)
 		buttons.speed.grab_focus()
 	else:
-		buttons.back = _bar_button("fight_back", main.open_paddock, true)
+		buttons.back = _bar_button("fight_back", _after_replay, true)
 		buttons.back.grab_focus()
 
 
