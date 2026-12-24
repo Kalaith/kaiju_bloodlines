@@ -9,7 +9,7 @@ What you raise a kaiju to be shows on its body.
 
 Raising works: days pass, kaiju train, rampage and rest, grow up, evolve, breed
 and hatch, and teams of up to three fight a ladder of rivals. The paddock is
-limited, so kaiju retire, are exiled or fall guarding it, and evolution goes on
+limited, so kaiju retire, are exiled, fall guarding it or are lost in the wilds, and evolution goes on
 through endless realms. The generator's lab stays on the title screen as an unsaved sandbox.
 
 ## Decided
@@ -24,6 +24,7 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   element changes hide, horns and growths.
 - The paddock holds only so many, and what leaves it matters: retiring makes
   the bloodline stronger, an exile comes back as an enemy, and a guard can die.
+- The fastest way to evolve is also the likeliest to kill: a journey into the wilds.
 - Nothing has a last level. Every way of getting stronger multiplies with the
   others and none has a ceiling, so there is always a next thing. What that
   thing is stays hidden until it happens.
@@ -325,7 +326,26 @@ Numbers are in `data/raids.json`; rules in `leaving.gd` and `raid.gd`.
   it is worth more to the bloodline than retiring it would have been; losing
   leaves it out there, stronger.
 - **Falling**: a guard brought down in a raid may die. Its living children gain
-  some of its insight. Nobody else can ever die, and the last two kaiju never do.
+  some of its insight. Only watch and the wilds ever kill, and the last two kaiju
+  never die.
+
+### The wilds
+
+Numbers are in `data/wilds.json`; rules in `wilds.gd`.
+
+- A grown kaiju dropped on the trail at the front left of the paddock can be sent
+  into the wilds. Its card asks first, with the days and the real risk. It cannot be
+  called back. Two may be out at once, and two must always stay home.
+- It is gone for five days and keeps its place. It does nothing for the paddock
+  meanwhile: no fights, no eggs, no watch.
+- The risk of dying is settled as it leaves: 65% for one untrained, down to 40% for
+  one fully trained, a little less for each form and realm, never under 30%. Setting
+  out tired or hurt adds to it.
+- One that lives has an even chance to come home evolved, into the form its training
+  was closest to. Otherwise most of the training it lacked is there, and enough
+  insight to change soon. A final form breaks through to its next realm the same way.
+- One that dies is mourned like a fallen guard, and its children learn from it. Unlike
+  an exile, nobody comes back as an enemy.
 
 ### The meadow
 

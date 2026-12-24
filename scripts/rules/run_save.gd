@@ -18,6 +18,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 		"visitor": {} if run.visitor == null else run.visitor.snapshot(), "visitor_days": run.visitor_days, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
 		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile,
 		"meadow": run.meadow.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "eggs": one.eggs, "rest": one.rest}),
+		"wilds": run.wilds.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back, "risk": one.risk}),
 		"exiles": run.exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
 
 
@@ -53,6 +54,8 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 		run.gone.append({"id": int(one.id), "name": one.name, "how": one.how, "day": int(one.day), "kaiju": Kaiju.from_snapshot(one.kaiju).snapshot()})
 	for one: Dictionary in data.meadow:
 		run.meadow.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "eggs": int(one.eggs), "rest": int(one.rest)})
+	for one: Dictionary in data.wilds:
+		run.wilds.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "back": int(one.back), "risk": float(one.risk)})
 	for one: Dictionary in data.exiles:
 		run.exiles.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "back": int(one.back)})
 	run.raid_day = int(data.raid_day)
@@ -112,6 +115,9 @@ static func problems(data: Dictionary) -> Array[String]:
 	if not data.get("meadow") is Array or not data.meadow.all(func(one: Variant) -> bool:
 			return one is Dictionary and Genome._number(one.get("eggs")) and Genome._number(one.get("rest")) and Kaiju.problems(one.get("kaiju")).is_empty()):
 		errors.append("save: the meadow is damaged")
+	if not data.get("wilds") is Array or not data.wilds.all(func(one: Variant) -> bool:
+			return one is Dictionary and Genome._number(one.get("back")) and Genome._number(one.get("risk")) and Kaiju.problems(one.get("kaiju")).is_empty()):
+		errors.append("save: those in the wilds are damaged")
 	if not data.get("exiles") is Array:
 		errors.append("save: the exiles are damaged")
 	else:

@@ -24,6 +24,7 @@ const Meadow = preload("res://scripts/rules/meadow.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
+const Wilds = preload("res://scripts/rules/wilds.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
 
@@ -60,12 +61,16 @@ var visitor_days: int = 0
 var bloodline: float = 1.0
 ## Every form, realm and form in a realm that was ever reached here.
 var firsts: Array[String] = []
-## Who has left: {id, name, how ("retired", "exiled", "fallen" or "beaten"), day}
+## Who has left: {id, name, how ("retired", "exiled", "fallen", "lost" or "beaten"), day}
 var gone: Array[Dictionary] = []
 ## Out in the wild: {kaiju, back (the first day it may lead a raid)}
 var exiles: Array[Dictionary] = []
 ## Retired kaiju that still breed (see meadow.gd).
 var meadow: Array[Dictionary] = []
+## On a journey into the wilds (see wilds.gd).
+var wilds: Array[Dictionary] = []
+## Whose journey ended last night: {name, end, species}. Not saved, like the news.
+var wilds_report: Array[Dictionary] = []
 ## The night the next raid is fought, how many were beaten, and the id of the
 ## exile leading it, or 0.
 var raid_day: int = 0
@@ -120,9 +125,9 @@ func find(id: int) -> RefCounted:
 	return null
 
 
-## The same, also in the meadow.
+## The same, also in the meadow and out in the wilds.
 func anyone(id: int) -> RefCounted:
-	for kaiju in Meadow.kaiju_in(self):
+	for kaiju in Meadow.kaiju_in(self) + Wilds.kaiju_in(self):
 		if kaiju.id == id:
 			return kaiju
 	return find(id)
@@ -239,14 +244,15 @@ func _first(what: Array, share: float, title: String) -> void:
 		return
 	firsts.append(key)
 	bloodline *= 1.0 + share
-	for kaiju in roster:
+	for kaiju in roster + Wilds.kaiju_in(self):
 		kaiju.blood *= 1.0 + share
 	_tell("news_first", {"what": title, "worth": "%d%%" % roundi(share * 100.0)})
 
 
-## How many more kaiju or eggs the paddock can hold.
+## How many more kaiju or eggs the paddock can hold. Those in the wilds keep
+## their places.
 func room() -> int:
-	return maxi(places() - roster.size() - eggs.size(), 0)
+	return maxi(places() - roster.size() - wilds.size() - eggs.size(), 0)
 
 
 ## How many the paddock holds in all.
@@ -294,6 +300,11 @@ func is_all_kin() -> bool:
 ## Everyone who could be a parent, those in the meadow last.
 func breeders() -> Array[RefCounted]:
 	return roster + Meadow.kaiju_in(self)
+
+
+## Everyone alive that belongs here, wherever they are.
+func living() -> Array[RefCounted]:
+	return breeders() + Wilds.kaiju_in(self)
 
 
 ## "" when these two can breed, or the label key that says why not.
@@ -474,6 +485,7 @@ func next_day() -> void:
 		_perhaps_turn(kaiju)
 		_perhaps_grow(kaiju)
 		_perhaps_evolve(kaiju)
+	Wilds.night(self)
 	Meadow.night(self)
 	party.clear()
 	district = 0
@@ -587,8 +599,13 @@ func _perhaps_evolve(kaiju: RefCounted) -> void:
 	if kaiju.can_ascend():
 		_perhaps_ascend(kaiju)
 		return
-	if open.is_empty() or rng.randf() >= kaiju.evolve_chance():
-		return
+	if not open.is_empty() and rng.randf() < kaiju.evolve_chance():
+		take_a_form(kaiju)
+
+
+## Evolves it now, into one of the forms open to it.
+func take_a_form(kaiju: RefCounted) -> void:
+	var open: Array[String] = kaiju.next_forms().filter(kaiju.can_evolve)
 	# A rare form never loses to a common one.
 	var rare: Array[String] = open.filter(Genes.is_rare)
 	if not rare.is_empty():
@@ -602,8 +619,12 @@ func _perhaps_evolve(kaiju: RefCounted) -> void:
 
 
 func _perhaps_ascend(kaiju: RefCounted) -> void:
-	if rng.randf() >= kaiju.evolve_chance():
-		return
+	if rng.randf() < kaiju.evolve_chance():
+		break_through(kaiju)
+
+
+## Into the next realm now, with all that comes of it.
+func break_through(kaiju: RefCounted) -> void:
 	var gift: String = Realm.random_gift(kaiju, rng)
 	var called: Dictionary = Growth.called_for(kaiju)
 	var before: int = kaiju.grown.size()

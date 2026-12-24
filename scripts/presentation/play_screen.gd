@@ -11,9 +11,11 @@ const Raid = preload("res://scripts/rules/raid.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
+const Wilds = preload("res://scripts/rules/wilds.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
 const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
+const WildsPanel = preload("res://scripts/presentation/ui/wilds_panel.gd")
 const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
 const ChangeScene = preload("res://scripts/presentation/change_scene.gd")
 const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
@@ -31,6 +33,7 @@ const NOBODY: int = -1
 const CITY: String = PaddockStage.Grounds.CITY
 const REST: String = PaddockStage.Grounds.REST
 const WATCH: String = PaddockStage.Grounds.WATCH
+const WILDS: String = PaddockStage.Grounds.WILDS
 
 var main: Node
 var stage: PaddockStage
@@ -43,6 +46,7 @@ var _row: HBoxContainer
 var _offer: PanelContainer
 var _rampage: RampagePanel
 var _raid: RaidPanel
+var _wilds: WildsPanel
 ## The district last night's rampage was in: {day, district}.
 var _smoking: Dictionary = {}
 ## The risk of standing watch for whoever is being carried, worked out once.
@@ -85,7 +89,7 @@ func _ready() -> void:
 	_floats.rise = 34.0
 	_floats.life = 2.4
 	_floats.fade = 0.8
-	_labels = PaddockLabels.new(stage, Genes.STATS + [CITY, REST, WATCH])
+	_labels = PaddockLabels.new(stage, Genes.STATS + [CITY, REST, WATCH, WILDS])
 	_over.add_child(_labels)
 	_heading = DayHeading.new()
 	add_child(_heading)
@@ -93,11 +97,13 @@ func _ready() -> void:
 	_offer.custom_minimum_size.x = 828
 	_rampage = RampagePanel.new(self)
 	_raid = RaidPanel.new(self)
+	_wilds = WildsPanel.new(self)
 	var top: VBoxContainer = Style.ui.vbox(8)
 	top.position = Vector2(546, 14)
 	top.custom_minimum_size.x = 828
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(_raid)
+	top.add_child(_wilds)
 	top.add_child(_offer)
 	top.add_child(_rampage)
 	_top = top
@@ -138,6 +144,7 @@ func refresh() -> void:
 	_fill_offer()
 	_rampage.fill(main.run)
 	_raid.fill(main.run.raid_report)
+	_wilds.fill(main.run.wilds_report)
 	show_paddock()
 	if card.visible:
 		card.fill(main.run.current())
@@ -207,7 +214,7 @@ func _process(delta: float) -> void:
 func _keep_words_clear() -> void:
 	_labels.blocked.clear()
 	_labels.blocked.append(Rect2(_heading.position + _heading.plate().position, _heading.plate().size))
-	for panel: Control in [_raid, _offer, _rampage, _bar]:
+	for panel: Control in [_raid, _wilds, _offer, _rampage, _bar]:
 		if panel.is_visible_in_tree():
 			_labels.blocked.append(panel.get_global_rect())
 	_labels.rising.clear()
@@ -378,6 +385,8 @@ func step_choice(by: int) -> void:
 
 ## "" when it can be sent there, or the label key that says why not.
 func place_block(kaiju: RefCounted, place: String) -> String:
+	if place == WILDS:
+		return Wilds.block(main.run, kaiju)
 	return main.run.rampage_block(kaiju) if place == CITY else main.run.ground_block(kaiju, place)
 
 
@@ -426,6 +435,8 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 		return Text.label("promise_city")
 	if job == WATCH:
 		return _promise_watch(kaiju)
+	if job == WILDS:
+		return Text.format("promise_wilds", {"risk": Style.percent(Wilds.risk(kaiju))})
 	if job == REST:
 		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, main.run.rest_worth(kaiju))}) if kaiju.fatigue > 0 else Text.label("place_rest")
 	if main.run.too_tired(kaiju, job):
@@ -470,6 +481,12 @@ func _drop(at: Vector2) -> void:
 	var block: String = place_block(kaiju, place)
 	if block != "":
 		_rise(at, Text.label(block), Style.palette.bad)
+	elif place == WILDS:
+		# Too grave for a slip of the hand: its card asks first.
+		open_card(kaiju.id)
+		card.page = "wilds"
+		_done("cancel")
+		return
 	else:
 		_send(kaiju, place)
 	_done("next")
@@ -595,6 +612,17 @@ func _on_leave(kaiju: RefCounted, honoured: bool, to_meadow: bool = false) -> vo
 	if not (Leaving.retire(main.run, kaiju, to_meadow) if honoured else Leaving.exile(main.run, kaiju)):
 		return
 	main.run.news.push_front({"text": ("news_meadow" if to_meadow else "news_retired") if honoured else "news_exiled", "args": {"name": name_was, "worth": worth}, "id": 0})
+	_see_off()
+
+
+func _on_wilds(kaiju: RefCounted) -> void:
+	if Wilds.send(main.run, kaiju):
+		main.run.news.push_front({"text": "news_wilds", "args": {"name": kaiju.genome.name}, "id": 0})
+		_see_off()
+
+
+## It is gone: its card closes and the camera steps back.
+func _see_off() -> void:
 	card.page = "about"
 	card.hide()
 	_beside = NOBODY
@@ -666,7 +694,7 @@ func _on_next_day() -> void:
 		_pairing = false
 		card.hide()
 	var before: Dictionary = {}
-	for one: RefCounted in main.run.roster:
+	for one: RefCounted in main.run.living():
 		before[one.id] = one.snapshot()
 	main.run.next_day()
 	Sound.play("night")

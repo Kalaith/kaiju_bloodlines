@@ -1,6 +1,7 @@
 extends RefCounted
 ## How a kaiju leaves the paddock for good: it retires and strengthens the
-## bloodline, is exiled and comes back with a raid, or falls on watch.
+## bloodline, is exiled and comes back with a raid, falls on watch or is lost in
+## the wilds.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Life = preload("res://scripts/rules/life.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
@@ -29,7 +30,7 @@ static func retire(run: RefCounted, kaiju: RefCounted, to_meadow: bool = false) 
 	if retire_block(run, kaiju) != "" or (to_meadow and not Meadow.has_room(run)):
 		return false
 	run.bloodline *= 1.0 + worth(kaiju)
-	_leave_roster(run, kaiju)
+	take_out(run, kaiju)
 	if to_meadow:
 		Meadow.enter(run, kaiju)
 	else:
@@ -46,9 +47,9 @@ static func exile(run: RefCounted, kaiju: RefCounted) -> bool:
 	return true
 
 
-## It died on watch. Its children learn from that.
-static func fall(run: RefCounted, kaiju: RefCounted) -> void:
-	_go(run, kaiju, "fallen")
+## It died, on watch or as `how` says. Its children learn from that.
+static func fall(run: RefCounted, kaiju: RefCounted, how: String = "fallen") -> void:
+	_go(run, kaiju, how)
 	var grief: Dictionary = Raid.data().grief
 	for child: RefCounted in run.roster:
 		if kaiju.id in child.parents:
@@ -57,10 +58,11 @@ static func fall(run: RefCounted, kaiju: RefCounted) -> void:
 
 static func _go(run: RefCounted, kaiju: RefCounted, how: String) -> void:
 	run.gone.append(Life.page(kaiju, how, run.day))
-	_leave_roster(run, kaiju)
+	take_out(run, kaiju)
 
 
-static func _leave_roster(run: RefCounted, kaiju: RefCounted) -> void:
+## Off the roster, and out of everything planned for today.
+static func take_out(run: RefCounted, kaiju: RefCounted) -> void:
 	run.roster.erase(kaiju)
 	run.party.erase(kaiju.id)
 	run.team.erase(kaiju.id)

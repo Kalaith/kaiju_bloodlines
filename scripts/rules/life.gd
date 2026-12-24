@@ -22,6 +22,8 @@ const BLOWS: String = "blows"
 const MOST_FOES: String = "most_foes"
 ## Days it trained beside another.
 const COMPANY: String = "company"
+## Journeys into the wilds it came home from.
+const WILDS: String = "wilds"
 
 
 static func count(kaiju: RefCounted, what: String, much: int = 1) -> void:
@@ -59,10 +61,10 @@ static func page(kaiju: RefCounted, how: String, day: int) -> Dictionary:
 	return {"id": kaiju.id, "name": kaiju.genome.name, "how": how, "day": day, "kaiju": kaiju.snapshot()}
 
 
-## Everyone who ever lived here, as snapshots by id: those here, then those gone.
+## Everyone who ever lived here, as snapshots by id: those alive, then those gone.
 static func everyone(run: RefCounted) -> Dictionary:
 	var found: Dictionary = {}
-	for kaiju: RefCounted in run.breeders():
+	for kaiju: RefCounted in run.living():
 		found[kaiju.id] = kaiju.snapshot()
 	for one: Dictionary in run.gone:
 		if not found.has(one.id):
@@ -73,7 +75,7 @@ static func everyone(run: RefCounted) -> Dictionary:
 ## The ids of all its children, living and gone.
 static func children(run: RefCounted, id: int) -> Array[int]:
 	var found: Array[int] = []
-	for kaiju: RefCounted in run.breeders():
+	for kaiju: RefCounted in run.living():
 		if id in kaiju.parents:
 			found.append(kaiju.id)
 	for one: Dictionary in run.gone:

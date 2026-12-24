@@ -9,10 +9,12 @@ const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const PATH: String = "res://data/titles.json"
-## What became of someone. The first three are alive.
+## What became of someone. The first four are alive.
 const HERE: String = "here"
 const MEADOW: String = "meadow"
 const WILD: String = "wild"
+## On a journey into the wilds.
+const AWAY: String = "away"
 
 static var _data: Dictionary = {}
 
@@ -42,8 +44,9 @@ func _gather() -> void:
 	for exile: Dictionary in run.exiles:
 		if found.has(exile.kaiju.id):
 			found[exile.kaiju.id].how = WILD
-	for kaiju: RefCounted in run.breeders():
-		found[kaiju.id] = {"id": kaiju.id, "name": kaiju.genome.name, "how": HERE if kaiju in run.roster else MEADOW, "day": 0, "kaiju": kaiju}
+	for kaiju: RefCounted in run.living():
+		var how: String = HERE if kaiju in run.roster else (MEADOW if kaiju in run.breeders() else AWAY)
+		found[kaiju.id] = {"id": kaiju.id, "name": kaiju.genome.name, "how": how, "day": 0, "kaiju": kaiju}
 	var ids: Array = found.keys()
 	ids.sort()
 	for id: int in ids:
@@ -55,7 +58,7 @@ func _gather() -> void:
 
 
 func is_living(id: int) -> bool:
-	return pages[id].how in [HERE, MEADOW, WILD]
+	return pages[id].how in [HERE, MEADOW, WILD, AWAY]
 
 
 ## Its parents that the book knows, or none for one from the wild.

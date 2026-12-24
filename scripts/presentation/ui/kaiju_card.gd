@@ -13,6 +13,7 @@ const Book = preload("res://scripts/rules/book.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
+const Wilds = preload("res://scripts/rules/wilds.gd")
 const PairPlan = preload("res://scripts/presentation/ui/pair_plan.gd")
 const Mood = preload("res://scripts/rules/mood.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
@@ -23,7 +24,7 @@ const SMALL: int = 20
 const WIDE: float = 372.0
 
 var screen: Control
-## "about", "genes", "essence", "mates", "plan" (what two would pass on), "leave", or "parents": choosing who breeds, from the bar
+## "about", "genes", "essence", "mates", "plan" (what two would pass on), "leave", "wilds", or "parents": choosing who breeds, from the bar
 var page: String = "about"
 ## Whom the chosen one would have a child with, on the page "plan".
 var mate: int = 0
@@ -61,6 +62,8 @@ func fill(kaiju: RefCounted) -> void:
 		_add("cancel", Text.label("breed_cancel"), screen.cancel_breeding)
 	elif page == "leave":
 		_fill_leave(kaiju)
+	elif page == "wilds":
+		_fill_wilds(kaiju)
 	elif page == "parents":
 		_fill_parents()
 	else:
@@ -329,6 +332,18 @@ func _fill_leave(kaiju: RefCounted) -> void:
 	if block != "":
 		_note(Text.label(block), Style.palette.warn)
 	_add("exile", Text.label("leave_exile"), screen._on_leave.bind(kaiju, false)).disabled = block != ""
+	_add("cancel", Text.label("breed_cancel"), screen.show_page.bind("about"))
+
+
+## Asked when it is dropped at the trail into the wilds, as many never return.
+func _fill_wilds(kaiju: RefCounted) -> void:
+	var title: Label = Style.ui.wrapped(Text.format("wilds_ask", {"name": kaiju.genome.name}), 28, Style.palette.accent)
+	title.custom_minimum_size.x = WIDE
+	_box.add_child(title)
+	_note(Text.format("wilds_text", {"days": int(Wilds.data().days)}), Style.palette.text)
+	_note(Text.format("wilds_risk", {"risk": Style.percent(Wilds.risk(kaiju))}), Style.palette.bad)
+	_note(Text.label("wilds_prize"), Style.palette.good)
+	_add("wilds_go", Text.label("wilds_go"), screen._on_wilds.bind(kaiju)).disabled = Wilds.block(screen.main.run, kaiju) != ""
 	_add("cancel", Text.label("breed_cancel"), screen.show_page.bind("about"))
 
 

@@ -76,7 +76,7 @@ static func _misses(run: RefCounted, kaiju: RefCounted) -> String:
 	for i in range(run.gone.size() - 1, -1, -1):
 		var lost: Dictionary = run.gone[i]
 		var ago: int = run.day - lost.day
-		if lost.how != "fallen" or ago > MISSED:
+		if lost.how not in ["fallen", "lost"] or ago > MISSED:
 			continue
 		var theirs: Array = lost.kaiju.parents
 		var kin: bool = lost.id in kaiju.parents or theirs.any(func(id: Variant) -> bool: return int(id) == kaiju.id or int(id) in kaiju.parents)

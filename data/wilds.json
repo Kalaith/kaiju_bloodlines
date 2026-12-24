@@ -1,0 +1,9 @@
+{
+	"days": 5,
+	"places": 2,
+	"risk": {"base": 0.65, "trained": 0.25, "per_step": 0.03, "tired": 0.15, "hurt": 0.2, "least": 0.3, "most": 0.85},
+	"changed": 0.5,
+	"closer": 0.8,
+	"insight": 25,
+	"fatigue": 70
+}

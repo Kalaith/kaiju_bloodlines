@@ -67,7 +67,7 @@ func _fill_stores(run: RefCounted) -> void:
 	_essence.visible = _essence.get_child_count() > 0
 	var lines: Array[String] = []
 	var held: int = run.places()
-	var paddock: String = Text.format("play_room", {"count": run.roster.size() + run.eggs.size(), "most": held})
+	var paddock: String = Text.format("play_room", {"count": run.roster.size() + run.wilds.size() + run.eggs.size(), "most": held})
 	if run.bloodline > 1.0:
 		paddock += "   " + Text.format("play_bloodline", {"worth": Style.percent(run.bloodline - 1.0)})
 	lines.append(paddock)
@@ -75,6 +75,8 @@ func _fill_stores(run: RefCounted) -> void:
 	if not run.eggs.is_empty():
 		var soonest: int = run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
 		lines.append(Text.format("play_eggs", {"count": run.eggs.size(), "days": soonest}))
+	for trip: Dictionary in run.wilds:
+		lines.append(Text.format("wilds_away", {"name": trip.kaiju.genome.name, "days": trip.back - run.day}))
 	_stores.text = "\n".join(lines)
 
 

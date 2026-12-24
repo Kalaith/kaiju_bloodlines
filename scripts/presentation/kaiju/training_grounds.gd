@@ -13,6 +13,8 @@ const WILD: String = "wild"
 const MEADOW: String = "meadow"
 ## Standing watch, outside the front fence.
 const WATCH: String = "watch"
+## The trail into the wilds, outside the front fence on the left.
+const WILDS: String = "wilds"
 ## How far the watch reaches out in front of the fence, in patches.
 const FRONT: float = 1.0
 ## Where the lab's own machines stand in front of the fence, in patches from the
@@ -24,7 +26,7 @@ const EARTH: Dictionary = {"power": Color("5a4433"), "guard": Color("4a505e"), "
 ## What each place is made of, as `kind` in pad.gdshader.
 const GRASS: int = 0
 const TAR: int = 7
-const MADE_OF: Dictionary = {"power": 1, "guard": 2, "reflex": 3, "endurance": 4, "rest": 5, "city": 6, "watch": 1}
+const MADE_OF: Dictionary = {"power": 1, "guard": 2, "reflex": 3, "endurance": 4, "rest": 5, "city": 6, "watch": 1, "wilds": 1}
 ## How square the fence is: 2 is an ellipse, more fills out the corners.
 const SQUARE: float = 4.0
 
@@ -71,6 +73,8 @@ func arrange(patch: float, resting: int) -> void:
 	_make_bed(Vector3(0, 0, 0.42 * patch), Vector2(1.16, 0.12 + rows * 0.49) * patch)
 	_add_spot(CITY, Vector3(0, 0, -(1.5 + extra) * patch), Vector2(1.14, 0.46) * patch, Color("3a3d48"))
 	_add_spot(WATCH, Vector3(0, 0, half.y + 0.46 * patch), Vector2(1.5, 0.38) * patch, Color("5a4a38"))
+	_add_spot(WILDS, Vector3(-3.0 * patch, 0, half.y + 0.88 * patch), Vector2(0.62, 0.32) * patch, Color("2f3a2c"))
+	_build_trail()
 	_build_stakes()
 	_grow_tufts()
 	_boxes(_built, Color("8d8798"), [[Vector3(-0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)], [Vector3(0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)]])
@@ -262,6 +266,32 @@ func _build_stakes() -> void:
 		var lean := Basis(Vector3.RIGHT, 0.2) * Basis(Vector3.BACK, 0.16 * sin(i * 2.3))
 		places.append(Transform3D(lean.scaled(Vector3.ONE * _patch), Vector3(along * 1.62, 0.14, 0.0) * _patch + Vector3(0, 0, half.y + 0.95 * bend * _patch)))
 	_built.add_child(many(stake, places))
+
+
+## Dark firs crowding the trail into the wilds, and a sign with a claw mark.
+func _build_trail() -> void:
+	var trail := Node3D.new()
+	trail.position = spots[WILDS].at
+	trail.scale = Vector3.ONE * _patch
+	_built.add_child(trail)
+	var fir := CylinderMesh.new()
+	fir.top_radius = 0.0
+	fir.bottom_radius = 0.13
+	fir.height = 0.34
+	fir.radial_segments = 7
+	fir.material = plain(Color("24402f"))
+	var firs: Array[Transform3D] = []
+	var trunks: Array = []
+	for one: Array in [[-0.7, -0.22, 1.1], [-0.84, 0.06, 1.35], [-0.66, 0.34, 0.9], [-0.44, -0.36, 0.95], [-1.04, -0.2, 1.5], [-1.08, 0.3, 1.2]]:
+		var tall: float = one[2]
+		trunks.append([Vector3(one[0], 0.06, one[1]), Vector3(0.05, 0.14, 0.05)])
+		for i in range(3):
+			var wide: float = tall * (1.0 - i * 0.24)
+			firs.append(Transform3D(Basis(Vector3.UP, one[0] * 9.0 + i).scaled(Vector3(wide, tall, wide)), Vector3(one[0], 0.1 + tall * (0.17 + i * 0.17), one[1])))
+	trail.add_child(many(fir, firs))
+	_boxes(trail, Color("4a3828"), trunks)
+	_boxes(trail, Color("8a6a44"), [[Vector3(0.6, 0.14, -0.2), Vector3(0.04, 0.28, 0.04)], [Vector3(0.6, 0.26, -0.17), Vector3(0.28, 0.15, 0.03)]])
+	_boxes(trail, Color("d9523f"), [[Vector3(0.54, 0.26, -0.15), Vector3(0.02, 0.1, 0.01)], [Vector3(0.6, 0.26, -0.15), Vector3(0.02, 0.12, 0.01)], [Vector3(0.66, 0.26, -0.15), Vector3(0.02, 0.1, 0.01)]])
 
 
 ## Tufts of grass wherever nothing else is, thickest along the fence.

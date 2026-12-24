@@ -149,7 +149,7 @@ static func _parentage(run: RefCounted) -> Dictionary:
 	var found: Dictionary = {}
 	for page: Dictionary in run.gone:
 		found[page.id] = page.kaiju.parents
-	for one: RefCounted in run.breeders():
+	for one: RefCounted in run.living():
 		found[one.id] = one.parents
 	return found
 
@@ -178,7 +178,7 @@ static func _is_last(run: RefCounted, kaiju: RefCounted, members: int) -> bool:
 		for founder: int in _above(parentage, id):
 			ever[founder] = ever.get(founder, 0) + 1
 	var others: Dictionary = {}
-	for one: RefCounted in run.breeders():
+	for one: RefCounted in run.living():
 		if one != kaiju:
 			for id: int in _above(parentage, one.id):
 				others[id] = true
@@ -214,6 +214,8 @@ static func _parents(run: RefCounted, id: int) -> Array:
 static func _how(run: RefCounted, id: int) -> String:
 	if run.find(id) != null:
 		return "here"
+	if run.wilds.any(func(trip: Dictionary) -> bool: return trip.kaiju.id == id):
+		return "away"
 	return "meadow" if run.anyone(id) != null else _page(run, id).get("how", "")
 
 
