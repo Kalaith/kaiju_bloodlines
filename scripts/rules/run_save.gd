@@ -16,7 +16,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
 		"visitor": {} if run.visitor == null else run.visitor.snapshot(), "visitor_days": run.visitor_days, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
-		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile,
+		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile, "guard_order": run.guard_order.duplicate(),
 		"meadow": run.meadow.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "eggs": one.eggs, "rest": one.rest}),
 		"wilds": run.wilds.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back, "risk": one.risk}),
 		"exiles": run.exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
@@ -61,6 +61,8 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.raid_day = int(data.raid_day)
 	run.raid_rank = int(data.raid_rank)
 	run.raid_exile = int(data.raid_exile)
+	for id: Variant in data.guard_order:
+		run.guard_order.append(int(id))
 	Det.load_state(run.rng, data.rng)
 	return run
 
@@ -118,6 +120,8 @@ static func problems(data: Dictionary) -> Array[String]:
 	if not data.get("wilds") is Array or not data.wilds.all(func(one: Variant) -> bool:
 			return one is Dictionary and Genome._number(one.get("back")) and Genome._number(one.get("risk")) and Kaiju.problems(one.get("kaiju")).is_empty()):
 		errors.append("save: those in the wilds are damaged")
+	if not data.get("guard_order") is Array or not data.guard_order.all(Genome._number):
+		errors.append("save: the order of the guards is damaged")
 	if not data.get("exiles") is Array:
 		errors.append("save: the exiles are damaged")
 	else:

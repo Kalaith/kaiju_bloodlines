@@ -371,6 +371,9 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
   it. It is fought at the end of its day by whoever is on watch, by the same
   rules as any fight, and the fight is shown at once, before the morning and what
   the night changed. It can be skipped, or watched again from the morning's report.
+- While a raid is in sight, a panel shows which guard meets which raider, who is strong
+  against whom, and each guard's risk. Clicking two guards swaps them, as in a challenge.
+  The order is saved; someone new on watch goes last.
 - Raids grow harder with each one beaten, and stay as they are when lost.
 - A guard brought down may die: less likely if the raid is beaten off. The risk
   is worked out from the real teams and shown before a kaiju is put there.

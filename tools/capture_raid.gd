@@ -35,6 +35,14 @@ func tour() -> void:
 	await press("next")
 	await seconds(1.0)
 	await shot("raid_watch")
+	var order: Array = Raid.guards(run).map(func(one: RefCounted) -> int: return one.id)
+	await press("guard_%d" % order[0])
+	await press("guard_%d" % order[1])
+	if Raid.guards(run)[0].id != order[1]:
+		push_error("Swapping guards did nothing")
+		failed = true
+	await seconds(0.3)
+	await shot("raid_swapped")
 	main.shows_changes = true
 	await press("next")
 	await frames(2)

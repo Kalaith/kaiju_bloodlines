@@ -155,7 +155,7 @@ func refresh() -> void:
 	_fill_bar()
 	_fill_offer()
 	_rampage.fill(main.run)
-	_raid.fill(main.run.raid_report)
+	_raid.fill(main.run)
 	_wilds.fill(main.run.wilds_report)
 	show_paddock()
 	if card.visible:

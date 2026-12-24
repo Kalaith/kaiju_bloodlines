@@ -1,15 +1,25 @@
 extends PanelContainer
-## The morning after a raid: how it went and what it cost. Hidden otherwise.
-## It asks the play screen to act and registers its buttons there.
+## While a raid is in sight and someone stands watch: which guard meets which
+## raider, to swap them. The morning after: how it went and what it cost. Hidden
+## otherwise. It asks the play screen to act and registers its buttons there.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Raid = preload("res://scripts/rules/raid.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
+const Icon = preload("res://scripts/presentation/ui/icon.gd")
 
 const SMALL: int = 20
 const WIDE: float = 800.0
 
 var screen: Control
 var _box: VBoxContainer
+## The guard picked to be swapped, or 0.
+var _swapping: int = 0
+## The guards' risks, and a mark of all they follow from: working them out takes
+## many battles.
+var _risks: Array[float] = []
+var _risks_of: int = 0
 
 
 func _init(owner_screen: Control) -> void:
@@ -19,13 +29,88 @@ func _init(owner_screen: Control) -> void:
 	add_child(_box)
 
 
-func fill(report: Dictionary) -> void:
+func fill(run: RefCounted) -> void:
 	for child in _box.get_children():
 		_box.remove_child(child)
 		child.queue_free()
-	visible = not report.is_empty()
-	if not visible:
-		return
+	var report: Dictionary = run.raid_report
+	var guards: Array[RefCounted] = Raid.guards(run)
+	var planning: bool = report.is_empty() and run.party.is_empty() and Raid.is_seen(run) and not guards.is_empty()
+	visible = planning or not report.is_empty()
+	if planning:
+		_fill_plan(run, guards)
+	elif visible:
+		_fill_report(report)
+	# It must not keep the height of what it showed before.
+	reset_size()
+
+
+## A column for each fight: the guards in it, and below them whom they meet.
+func _fill_plan(run: RefCounted, guards: Array[RefCounted]) -> void:
+	var raiders: Array[RefCounted] = run.raiders()
+	var ours: Array[int] = Battle.lanes(guards.size(), raiders.size())
+	var others: Array[int] = Battle.lanes(raiders.size(), guards.size())
+	var count: int = mini(guards.size(), raiders.size())
+	if not guards.any(func(one: RefCounted) -> bool: return one.id == _swapping):
+		_swapping = 0
+	_work_out(run, guards)
+	_line(Text.label("raid_plan"), Style.palette.accent, 24)
+	var row: HBoxContainer = Style.ui.hbox(10)
+	_box.add_child(row)
+	var wide: float = (WIDE - 10.0 * (count - 1)) / count
+	for lane in range(count):
+		var column: VBoxContainer = Style.ui.vbox(4)
+		row.add_child(column)
+		var edges: Dictionary = {}
+		for i in range(guards.size()):
+			if ours[i] != lane:
+				continue
+			var id: int = guards[i].id
+			var button: Button = Style.ui.button(Text.format("raid_guard", {"name": guards[i].genome.name, "risk": Style.percent(_risks[i])}), _on_guard.bind(id), id == _swapping, SMALL)
+			button.custom_minimum_size = Vector2(wide, 66)
+			# With one fight there is nothing to swap.
+			button.disabled = count == 1
+			Icon.onto(button, guards[i].element(), 22.0)
+			column.add_child(button)
+			screen.buttons["guard_%d" % id] = button
+			for j in range(raiders.size()):
+				var edge: int = Battle.advantage(guards[i], raiders[j])
+				if others[j] == lane and edge != 0:
+					edges[Text.format("fight_strong" if edge > 0 else "fight_weak", {"element": Genes.element(guards[i].element()).name, "other": Genes.element(raiders[j].element()).name})] = edge
+		for j in range(raiders.size()):
+			if others[j] == lane:
+				var line: String = Text.format("fight_line", {"name": raiders[j].genome.name, "species": raiders[j].species(), "strength": Style.short(raiders[j].strength())})
+				_words(column, Text.format("fight_against", {"line": line}), Style.palette.text, wide)
+		for text: String in edges:
+			_words(column, text, Style.palette.good if edges[text] > 0 else Style.palette.bad, wide)
+	if count > 1:
+		_line(Text.label("fight_swap" if _swapping == 0 else "fight_swap_with"), Style.palette.muted if _swapping == 0 else Style.palette.warn)
+
+
+func _work_out(run: RefCounted, guards: Array[RefCounted]) -> void:
+	var mark: int = hash([run.raid_day, run.raid_rank, run.raid_exile, run.roster.size(), Raid.held_up(run), guards.map(func(one: RefCounted) -> Dictionary: return one.snapshot())])
+	if mark != _risks_of:
+		_risks_of = mark
+		_risks = Raid.risks(run, guards)
+
+
+## The first click picks a guard, the second whom it trades with.
+func _on_guard(id: int) -> void:
+	if _swapping == 0 or _swapping == id:
+		_swapping = id if _swapping == 0 else 0
+	else:
+		Raid.swap(screen.main.run, _swapping, id)
+		_swapping = 0
+	screen._done("guard_%d" % id)
+
+
+func _words(into: Container, text: String, colour: Color, wide: float) -> void:
+	var label: Label = Style.ui.wrapped(text, SMALL, colour)
+	label.custom_minimum_size.x = wide
+	into.add_child(label)
+
+
+func _fill_report(report: Dictionary) -> void:
 	var title: String = "raid_open" if report.battle == null else ("raid_won" if report.won else "raid_lost")
 	_line(Text.label(title), Style.palette.accent if report.won else Style.palette.bad, 24)
 	for fallen: String in report.fallen:

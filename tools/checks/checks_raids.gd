@@ -89,6 +89,34 @@ func check_exiles_come_back():
 	return verdict()
 
 
+func check_guards_meet_whom_they_are_told_to():
+	var run: RefCounted = _grown(7, 6)
+	for i in range(3):
+		run.set_job(run.roster[i], "watch")
+	var ids: Callable = func(some: Array) -> Array: return some.map(func(one: RefCounted) -> int: return one.id)
+	var all: Array = ids.call(run.roster)
+	_check("at first as they came", ids.call(Raid.guards(run)) == all.slice(0, 3))
+	Raid.swap(run, all[0], all[2])
+	var wanted: Array = [all[2], all[1], all[0]]
+	_check("two trade places", ids.call(Raid.guards(run)) == wanted)
+	Raid.swap(run, all[0], all[5])
+	_check("only with another guard", ids.call(Raid.guards(run)) == wanted)
+	var loaded: RefCounted = Run.from_snapshot(run.snapshot())
+	_check("it is saved", Run.problems(run.snapshot()).is_empty() and ids.call(Raid.guards(loaded)) == wanted)
+	var damaged: Dictionary = run.snapshot()
+	damaged.guard_order = ["x"]
+	_check("a damaged order is found", not Run.problems(damaged).is_empty())
+	run.set_job(run.roster[1], "rest")
+	run.set_job(run.roster[4], "watch")
+	_check("a newcomer goes last", ids.call(Raid.guards(run)) == [all[2], all[0], all[4]])
+	var risks: Array[float] = Raid.risks(run, Raid.guards(run))
+	_check("the risk is of that order", is_equal_approx(Raid.risk(run, run.roster[0]), risks[1]))
+	run.day = run.raid_day
+	run.next_day()
+	_check("and so they fight", ids.call(run.raid_report.guards) == [all[2], all[0], all[4]])
+	return verdict()
+
+
 func check_an_open_paddock_is_plundered():
 	var run: RefCounted = _grown(6, 4)
 	run.day = run.raid_day

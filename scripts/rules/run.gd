@@ -76,6 +76,8 @@ var wilds_report: Array[Dictionary] = []
 var raid_day: int = 0
 var raid_rank: int = 0
 var raid_exile: int = 0
+## Ids of guards in the order they meet the raiders, as the player chose.
+var guard_order: Array[int] = []
 ## Last night's raid: {battle (null when nobody stood watch), guards, raiders,
 ## won, element, amount, lost (essence), egg (taken), fallen (names), beaten
 ## (an exile's name or ""), worth}, or empty. Not saved, like the news.

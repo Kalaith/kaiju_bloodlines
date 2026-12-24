@@ -85,10 +85,32 @@ static func warning(run: RefCounted) -> int:
 	return int(data().warning) + int(sooner)
 
 
-## Everyone on watch who would fight tonight.
+## Everyone on watch who would fight tonight, in the order they meet the raiders.
 static func guards(run: RefCounted) -> Array[RefCounted]:
-	return run.roster.filter(func(kaiju: RefCounted) -> bool:
-		return kaiju.job == WATCH and kaiju.id not in run.party and not run.too_tired(kaiju, WATCH))
+	return in_order(run, run.roster.filter(func(kaiju: RefCounted) -> bool:
+		return kaiju.job == WATCH and kaiju.id not in run.party and not run.too_tired(kaiju, WATCH)))
+
+
+## Those the player has put in order first, then the rest as they are in the roster.
+static func in_order(run: RefCounted, some: Array) -> Array[RefCounted]:
+	var found: Array[RefCounted] = []
+	found.assign(some)
+	var place: Callable = func(kaiju: RefCounted) -> int:
+		var at: int = run.guard_order.find(kaiju.id)
+		return at if at != -1 else run.guard_order.size() + run.roster.find(kaiju)
+	found.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return place.call(a) < place.call(b))
+	return found
+
+
+## Two guards trade whom they meet.
+static func swap(run: RefCounted, a: int, b: int) -> void:
+	var ids: Array = guards(run).map(func(kaiju: RefCounted) -> int: return kaiju.id)
+	if a not in ids or b not in ids:
+		return
+	var at: int = ids.find(a)
+	ids[ids.find(b)] = a
+	ids[at] = b
+	run.guard_order.assign(ids)
 
 
 ## The share of their health raiders still have once past the watchtowers.
@@ -99,19 +121,27 @@ static func held_up(run: RefCounted) -> float:
 ## How likely `kaiju` is to die in the raid now in sight, 0 to 1, with everyone
 ## else on watch beside it.
 static func risk(run: RefCounted, kaiju: RefCounted) -> float:
-	if run.roster.size() <= int(data().never_below):
-		return 0.0
 	var beside: Array[RefCounted] = guards(run)
 	if kaiju not in beside:
 		beside.append(kaiju)
-	var at: int = beside.find(kaiju)
+		beside = in_order(run, beside)
+	return risks(run, beside)[beside.find(kaiju)]
+
+
+## The same for each of these, standing watch together in this order.
+static func risks(run: RefCounted, beside: Array[RefCounted]) -> Array[float]:
+	var found: Array[float] = []
+	found.resize(beside.size())
+	found.fill(0.0)
+	if run.roster.size() <= int(data().never_below):
+		return found
 	var against: Array[RefCounted] = run.raiders()
-	var total: float = 0.0
 	for i in range(TRIALS):
 		var battle: RefCounted = Battle.between(beside, against, i * 101 + 7, held_up(run))
-		if battle.fighters[at].health <= 0.0:
-			total += float(data().death_won if battle.won else data().death_lost)
-	return total / TRIALS
+		for at in range(beside.size()):
+			if battle.fighters[at].health <= 0.0:
+				found[at] += float(data().death_won if battle.won else data().death_lost) / TRIALS
+	return found
 
 
 static func problems() -> Array[String]:
