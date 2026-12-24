@@ -11,6 +11,8 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const PATH: String = "res://data/fights.json"
 const TICK: float = 0.05
+## How much harder something must make a blow for the log to tell of it.
+const TELLING: float = 1.065
 const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1.0, "again": 0.0, "pierce": 0.0,
 	"shield": 0.0, "thorns": 0.0, "dodge": 0.0, "finish": 1.0, "all": 0.0, "dealt": 1.0, "scare": 1.0,
 	"sure": 0.0, "mend": 0.0, "survive": 0.0, "rise": 0.0, "tend": 0.0,
@@ -29,6 +31,7 @@ var won: bool = false
 ## "miss" by, to; "thorns" by, to, amount, left; "down" who; "join" who, lane;
 ## "power" by, foes, power, element, whose hits follow it and say `special`;
 ## "effect" to, id, until; "burn" by, to, amount, left, id; "heal" to, amount, left;
+## "trait" by, trait: one of TRAITS that matters to the blow told next;
 ## "stunned" who; "survive" who, right after what should have brought it down;
 ## "rise" who, left, when a Phoenix comes back.
 var log: Array[Dictionary] = []
@@ -65,6 +68,13 @@ static func match_up(element: String, other: String, resist: Dictionary = {}) ->
 			elif a in data().beats[b]:
 				total -= 1.0
 	return total / (mine.size() * theirs.size())
+
+
+## How `mine` stands against `foe` by element, -1 to 1. Weak only as far as it is
+## not hardened to it.
+static func advantage(mine: RefCounted, foe: RefCounted) -> int:
+	var found: int = edge(mine.element(), foe.element(), foe.genome.resist)
+	return 0 if found < 0 and edge(foe.element(), mine.element(), mine.genome.resist) <= 0 else found
 
 
 ## Who struck fighter `index`, each once.
@@ -130,6 +140,56 @@ static func traits_of(kaiju: RefCounted) -> Dictionary:
 	return total
 
 
+## How much one entry of traits has of `key`, to compare entries with.
+static func _size(trait_data: Dictionary, key: String) -> float:
+	if not TRAITS.has(key) or not trait_data.has(key):
+		return 0.0
+	return absf(log(float(trait_data[key]))) if key in FACTORS else float(trait_data[key])
+
+
+## The name of what gives a kaiju most of a trait: a part of its body, a form, a
+## gift or what it has of a legend. "" when nothing does.
+static func source_of(kaiju: RefCounted, key: String) -> String:
+	var named: Array[Dictionary] = []
+	var parts: Dictionary = kaiju.working()
+	for slot: String in parts:
+		var of: String = "organ" if slot == Parts.SECOND else slot
+		if parts[slot] != "none" and not Parts.one(of, parts[slot]).is_empty():
+			named.append({"name": Genes.part_name(of, parts[slot]), "has": Parts.one(of, parts[slot])})
+	for form: String in kaiju.forms:
+		named.append({"name": Genes.form(form).name, "has": data().traits[form]})
+	for gift: String in kaiju.gifts:
+		named.append({"name": Realm.data().gifts[gift].name, "has": Realm.data().gifts[gift]})
+	for trait_data: Dictionary in Legends.traits(kaiju):
+		var kin: Dictionary = Legends.one(kaiju.legend if kaiju.legend != "" else Legends.species_of(kaiju.genome))
+		named.append({"name": kin.name if kaiju.legend != "" else kin.species, "has": trait_data})
+	var best: String = ""
+	var most: float = 0.0
+	for one: Dictionary in named:
+		if _size(one.has, key) > most:
+			most = _size(one.has, key)
+			best = one.name
+	return best
+
+
+## The names of the parts that do most for it in a fight, powers aside.
+static func main_parts(kaiju: RefCounted, count: int) -> Array[String]:
+	var found: Array[Dictionary] = []
+	var parts: Dictionary = kaiju.working()
+	for slot: String in Parts.data():
+		if slot == Powers.SLOT or parts.get(slot, "none") == "none":
+			continue
+		var worth: float = 0.0
+		for key: String in Parts.one(slot, parts[slot]):
+			worth += _size(Parts.one(slot, parts[slot]), key)
+		if worth > 0.0:
+			found.append({"name": Genes.part_name(slot, parts[slot]), "worth": worth})
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.worth > b.worth)
+	var names: Array[String] = []
+	names.assign(found.slice(0, count).map(func(one: Dictionary) -> String: return one.name))
+	return names
+
+
 func _run() -> void:
 	while time < float(data().longest):
 		time += TICK
@@ -186,6 +246,7 @@ func _act(i: int) -> void:
 	var at: int = target(i, foes)
 	strike(i, at)
 	if _rng.randf() < one.traits.again and fighters[at].health > 0.0 and one.health > 0.0:
+		log.append({"t": time, "kind": "trait", "by": i, "trait": "again"})
 		strike(i, at)
 
 
@@ -217,12 +278,19 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 		strong = minf(strong, 0.0)
 	var amount: float = one.power * worth * Powers.left(one, "weak") * one.traits.dealt * foe.traits.taken
 	amount *= 1.0 + _rng.randf_range(-1.0, 1.0) * float(rules.damage.spread)
-	amount *= 100.0 / (100.0 + foe.guard * Powers.left(foe, "guard") * float(rules.guard_worth) * (1.0 - one.traits.pierce))
+	var guarded: float = foe.guard * Powers.left(foe, "guard") * float(rules.guard_worth)
+	amount *= 100.0 / (100.0 + guarded * (1.0 - one.traits.pierce))
+	if not special:
+		_tell_trait(by, "pierce", (100.0 + guarded) / (100.0 + guarded * (1.0 - one.traits.pierce)))
 	amount *= lerpf(1.0, float(rules.strong if strong > 0.0 else rules.weak), absf(strong))
 	if one.health < one.most * 0.5:
 		amount *= one.traits.rage
+		if not special:
+			_tell_trait(by, "rage", one.traits.rage)
 	if foe.health < foe.most * 0.5:
 		amount *= one.traits.finish
+		if not special:
+			_tell_trait(by, "finish", one.traits.finish)
 	for ally in standing(foe.side):
 		if ally != to:
 			amount *= fighters[ally].traits.cover
@@ -243,6 +311,12 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 	if foe.traits.thorns > 0.0 and not special:
 		hurt("thorns", to, by, amount * foe.traits.thorns, 0)
 	return amount
+
+
+## Logs what makes the coming blow this many times as hard, if that is much.
+func _tell_trait(by: int, key: String, times: float) -> void:
+	if times >= TELLING:
+		log.append({"t": time, "kind": "trait", "by": by, "trait": key})
 
 
 ## Heals a share of all its health. Whole points only, so what is less is kept

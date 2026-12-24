@@ -1,10 +1,10 @@
 extends HBoxContainer
-## Along the bottom while a battle is watched: everyone's face, and their power
-## filling up until it is used. The battle is already over, so when each power
-## comes is read from its log.
+## Along the bottom while a battle is watched: everyone's face, the parts that do
+## most for them, and their power, if any, filling up until it is used. The battle
+## is already over, so when each power comes is read from its log.
 const Style = preload("res://scripts/presentation/ui/style.gd")
-const Text = preload("res://scripts/core/text.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
+const Battle = preload("res://scripts/rules/battle.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 const FACE: float = 84.0
 
@@ -39,8 +39,9 @@ func fill(fighters: Array, own: int, battle: RefCounted, portraits: Node) -> voi
 		column.add_child(title)
 		var tile: Dictionary = {"box": row, "meter": null, "times": []}
 		_tiles.append(tile)
+		var parts: Array[String] = Battle.main_parts(kaiju, 2 if kaiju.powers().is_empty() else 1)
 		if kaiju.powers().is_empty():
-			column.add_child(Style.ui.label(Text.label("fight_no_power"), 18, Style.palette.muted))
+			_name_parts(column, parts)
 			continue
 		tile.times = battle.log.filter(func(one: Dictionary) -> bool: return one.kind == "power" and one.by == i).map(func(one: Dictionary) -> float: return one.t)
 		var power: HBoxContainer = Style.ui.hbox(6)
@@ -51,6 +52,12 @@ func fill(fighters: Array, own: int, battle: RefCounted, portraits: Node) -> voi
 		tile.meter.step = 0.0
 		tile.meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		power.add_child(tile.meter)
+		_name_parts(column, parts)
+
+
+static func _name_parts(column: Container, parts: Array[String]) -> void:
+	for part: String in parts:
+		column.add_child(Style.ui.label(part, 18, Style.palette.muted))
 
 
 ## `down` says who is out of it.

@@ -24,6 +24,8 @@ const SWING: float = 0.4
 ## Seconds before a power lands when its owner starts it.
 const BREATH: float = 0.65
 const FAST: float = 2.5
+## Seconds before the same word is called out again over the same kaiju.
+const AGAIN: float = 8.0
 
 var main: Node
 var stage: ArenaStage
@@ -66,6 +68,8 @@ var _row: HBoxContainer
 var _over: Control
 var _tags: Array[VBoxContainer] = []
 var _floats := FloatText.new()
+## "who:trait" -> when it was last called out.
+var _called: Dictionary = {}
 var _call: Label
 var _meters: FightMeters
 
@@ -233,10 +237,7 @@ func _note_edges(my_lanes: Array[int], lane: int, foe: RefCounted) -> void:
 	var seen: Array[String] = []
 	for i in range(mine.size()):
 		var own: String = mine[i].element()
-		# Weak only as far as this one is not hardened to it.
-		var edge: int = Battle.edge(own, rival, foe.genome.resist)
-		if edge < 0 and Battle.edge(rival, own, mine[i].genome.resist) <= 0:
-			edge = 0
+		var edge: int = Battle.advantage(mine[i], foe)
 		if my_lanes[i] == lane and edge != 0 and own not in seen:
 			seen.append(own)
 			_note(_pairs, Text.format("fight_strong" if edge > 0 else "fight_weak", {"element": Genes.element(own).name, "other": Genes.element(rival).name}),
@@ -473,6 +474,10 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 			stage.struck(one.by, one.to, one.get("edge", 0) > 0)
 			var colour: Color = [Style.palette.muted, Style.palette.text, Style.palette.accent][one.edge + 1]
 			_float(one.to, Style.short(one.amount), colour)
+			if one.kind == "thorns":
+				_call_out(one.by, "thorns")
+	elif one.kind == "trait" and not quiet:
+		_call_out(one.by, one.trait)
 	elif one.kind in ["burn", "heal"]:
 		_health[one.to] = one.left
 		if not quiet:
@@ -507,6 +512,17 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 
 func _name(who: int) -> String:
 	return (mine + theirs)[who].genome.name
+
+
+## Names the part, form or gift that just made the difference, but not at every blow.
+func _call_out(who: int, key: String) -> void:
+	var what: String = "%d:%s" % [who, key]
+	if _clock - _called.get(what, -AGAIN) < AGAIN:
+		return
+	_called[what] = _clock
+	var source: String = Battle.source_of((mine + theirs)[who], key)
+	if source != "":
+		_float(who, Text.format("fight_called", {"what": source}), Style.palette.good if who < mine.size() else Style.palette.warn)
 
 
 func _float(who: int, text: String, colour: Color) -> void:

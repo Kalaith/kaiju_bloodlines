@@ -66,6 +66,27 @@ func _against_each_other(slot: String) -> String:
 	return verdict()
 
 
+func check_the_log_names_what_matters():
+	var plain: RefCounted = _with("arms", "pincers")
+	for part: Array in [["arms", "claws", "again"], ["arms", "fists", "pierce"], ["arms", "scythes", "finish"], ["back", "spikes", "thorns"]]:
+		var it: RefCounted = _with(part[0], part[1])
+		_check("%s give it" % part[1], Battle.source_of(it, part[2]) == Genes.part_name(part[0], part[1]), Battle.source_of(it, part[2]))
+		var seen: bool = false
+		for i in range(12):
+			var last: Dictionary = {}
+			for one: Dictionary in Battle.between([it], [plain], i).log:
+				if last.get("kind", "") == "trait":
+					_check("its blow follows at once", one.t == last.t and one.kind in ["trait", "hit", "miss"] and one.by == last.by)
+				seen = seen or (one.kind == "thorns" and part[2] == "thorns" and one.by == 0) or (one.kind == "trait" and one.trait == part[2] and one.by == 0)
+				last = one
+		_check("%s are told of" % part[1], seen)
+	_check("a form can be the reason", Battle.source_of(plain.imagined("behemoth"), "thorns") != "")
+	_check("nothing is made up", Battle.source_of(plain, "dive") == "")
+	var main: Array[String] = Battle.main_parts(_with("arms", "scythes"), 2)
+	_check("its main parts are named", main.size() == 2 and "Scythes" in main, str(main))
+	return verdict()
+
+
 func check_drawn_as_it_fights():
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3

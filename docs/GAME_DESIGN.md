@@ -481,8 +481,11 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
 - A battle is settled and saved the moment it starts. The screen plays its log
   back, so skipping or leaving cannot change it.
 
-While a fight is watched, a bar along the bottom has everyone's face and their power
-filling up (`ui/fight_meters.gd`), read from the log of the battle.
+While a fight is watched, a bar along the bottom has everyone's face, the parts that do
+most for them and their power, if they have one, filling up (`ui/fight_meters.gd`), read
+from the log of the battle. When a part, form or gift makes a blow clearly harder, strikes
+again or returns damage, its name is called out over its owner ("Scythes!"), at most once
+in eight seconds each. The log says which trait mattered; it changes no outcome.
 
 ## Character
 
