@@ -31,8 +31,9 @@ static func of(what: String, size_of: float = 24.0, tint: Variant = null) -> Con
 	return it
 
 
-## At the left end of a button, whose text keeps clear of it.
-static func onto(button: Button, what: String, size_of: float = 24.0, tint: Variant = null) -> Button:
+## At the left end of a button, or in its top left corner when its text has
+## several lines that need the width.
+static func onto(button: Button, what: String, size_of: float = 24.0, tint: Variant = null, corner: bool = false) -> Button:
 	var sign: Control = of(what, size_of, tint)
 	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child: Node in sign.get_children():
@@ -43,6 +44,9 @@ static func onto(button: Button, what: String, size_of: float = 24.0, tint: Vari
 	sign.offset_right = 10.0 + size_of
 	sign.offset_top = -size_of * 0.5
 	sign.offset_bottom = size_of * 0.5
+	if corner:
+		sign.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		sign.position = Vector2(10, 10)
 	return button
 
 

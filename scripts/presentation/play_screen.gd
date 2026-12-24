@@ -151,11 +151,11 @@ func _float_gains() -> void:
 	_floats.clear()
 	for one: Dictionary in main.run.news:
 		if one.text == "news_trained" and one.args.gain > 0:
-			_floats.add(stage.head_point(one.id), "+%d" % one.args.gain, Style.palette.good)
+			_rise(stage.head_point(one.id), "+%d" % one.args.gain, Style.palette.good)
 		elif one.text == "news_exhausted":
-			_floats.add(stage.head_point(one.id), Text.label("float_rested"), Style.palette.warn)
+			_rise(stage.head_point(one.id), Text.label("float_rested"), Style.palette.warn)
 		elif one.text == "news_watched":
-			_floats.add(stage.head_point(one.id), Text.label("float_insight"), Style.palette.accent)
+			_rise(stage.head_point(one.id), Text.label("float_insight"), Style.palette.accent)
 		elif one.text in ["news_evolved", "news_realm", "news_turned"]:
 			_roar_when_ready(one.id)
 
@@ -198,8 +198,44 @@ func _may_breed(kaiju: RefCounted) -> bool:
 
 func _process(delta: float) -> void:
 	_floats.step(delta)
+	_keep_words_clear()
 	_over.queue_redraw()
 	_over.visible = stage.focus == NOBODY
+
+
+## Tells the labels what lies over the paddock now.
+func _keep_words_clear() -> void:
+	_labels.blocked.clear()
+	_labels.blocked.append(Rect2(_heading.position + _heading.plate().position, _heading.plate().size))
+	for panel: Control in [_raid, _offer, _rampage, _bar]:
+		if panel.is_visible_in_tree():
+			_labels.blocked.append(panel.get_global_rect())
+	_labels.rising.clear()
+	for item: Dictionary in _floats.items:
+		var room: Rect2 = _float_room(item.at, item.text)
+		_labels.rising.append(room.grow_side(SIDE_TOP, _floats.rise * _floats.life))
+
+
+## What a rising word covers at the spot it starts from.
+func _float_room(at: Vector2, text: String) -> Rect2:
+	var wide: float = ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _floats.font_size).x + 12.0
+	return Rect2(at.x - wide * 0.5, at.y - _floats.font_size, wide, _floats.font_size + 8.0)
+
+
+## A rising word, started beside any name it would cross and above any other rising
+## word it would cover. All rise alike, so they stay apart.
+func _rise(at: Vector2, text: String, colour: Color) -> void:
+	for name_room: Rect2 in _labels.name_rooms():
+		var way: Rect2 = _float_room(at, text).grow_side(SIDE_TOP, _floats.rise * _floats.life)
+		if way.intersects(name_room):
+			var left: bool = at.x < name_room.get_center().x
+			at.x = name_room.position.x - way.size.x * 0.5 if left else name_room.end.x + way.size.x * 0.5
+	for i in range(_floats.items.size()):
+		for item: Dictionary in _floats.items:
+			var other: Rect2 = _float_room(item.at - Vector2(0, item.age * _floats.rise), item.text)
+			if _float_room(at, text).intersects(other):
+				at.y = other.position.y - 10.0
+	_floats.add(at, text, colour)
 
 
 func _fill_offer() -> void:
@@ -267,7 +303,7 @@ func _place_card() -> void:
 		card.position.y = at.y - card.size.y * 0.6
 	card.position.y = clampf(card.position.y, 12.0, maxf(most, 12.0))
 	# The districts and the card are used together, so neither may cover the other.
-	var panel := Rect2(_rampage.get_parent().position, Vector2(828, 330))
+	var panel := Rect2(_top.position, Vector2(_top.get_combined_minimum_size().x, 330))
 	if _rampage.visible and panel.intersects(Rect2(card.position, card.size)):
 		card.position.x = panel.end.x + 12.0 if card.position.x > 740.0 else panel.position.x - 12.0 - card.size.x
 
@@ -314,7 +350,7 @@ func _toggle_machines() -> void:
 
 func _on_buy(id: String) -> void:
 	if Machines.buy(main.run, id) and Machines.one(id).has("ground"):
-		_floats.add(stage.sign_point(Machines.one(id).ground) - Vector2(0, 120), Machines.one(id).name, Style.palette.good)
+		_rise(stage.sign_point(Machines.one(id).ground) - Vector2(0, 120), Machines.one(id).name, Style.palette.good)
 	_done("machines_close")
 
 
@@ -369,14 +405,15 @@ func _mark_places() -> void:
 	for job: String in _labels.signs:
 		var sign: Label = _labels.signs[job]
 		var colour: Color = Style.palette.muted
-		sign.text = _place_name(job)
+		var words: String = _place_name(job)
 		stage.grounds.glow(job)
 		if carried != null:
 			var block: String = place_block(carried, job)
 			var here: bool = _over_place == job
 			colour = Style.palette.bad if block != "" else (Style.palette.accent if here else Style.palette.text)
-			sign.text = _promise(carried, job)
+			words = _promise(carried, job)
 			stage.grounds.glow(job, colour if here else Color(colour, 1.0).darkened(0.45))
+		_labels.say(job, words)
 		sign.add_theme_color_override("font_color", colour)
 
 
@@ -432,7 +469,7 @@ func _drop(at: Vector2) -> void:
 		return
 	var block: String = place_block(kaiju, place)
 	if block != "":
-		_floats.add(at, Text.label(block), Style.palette.bad)
+		_rise(at, Text.label(block), Style.palette.bad)
 	else:
 		_send(kaiju, place)
 	_done("next")
@@ -469,7 +506,7 @@ func _on_feed(element: String) -> void:
 	var looked: String = kaiju.manifest()
 	if main.run.feed(kaiju, element):
 		_floats.clear()
-		_floats.add(stage.head_point(kaiju.id), Text.format("float_hurt" if harmed else "float_absorbed", {"element": Genes.element(element).name}),
+		_rise(stage.head_point(kaiju.id), Text.format("float_hurt" if harmed else "float_absorbed", {"element": Genes.element(element).name}),
 			Style.palette.bad if harmed else Style.palette.good)
 		if kaiju.manifest() != looked:
 			_roar_when_ready(kaiju.id)
@@ -619,7 +656,7 @@ func _on_lay() -> void:
 		card.hide()
 	if stage.focus != NOBODY:
 		stage.overview()
-	_floats.add(stage.nest_point() + Vector2(190, -110), Text.label("egg_laid"), Style.palette.good)
+	_rise(stage.nest_point() + Vector2(190, -110), Text.label("egg_laid"), Style.palette.good)
 	_done("next")
 
 

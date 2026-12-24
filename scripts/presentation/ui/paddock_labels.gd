@@ -10,13 +10,19 @@ const Mood = preload("res://scripts/rules/mood.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 const SMALL: int = 20
 ## Seconds between looking for better places.
-const PAUSE: float = 0.25
-const TRIES: Array[Vector2] = [Vector2.ZERO, Vector2(0, 30), Vector2(0, -30), Vector2(-90, 0), Vector2(90, 0), Vector2(0, 60), Vector2(0, -60), Vector2(-150, 20), Vector2(150, 20), Vector2(-90, 50), Vector2(90, 50)]
+const PAUSE: float = 0.1
+## How far right of a name its sign reaches.
+const BESIDE: float = 33.0
+## How much worse a label's own place may be before it moves to another.
+const KEEP: float = 60.0
+## How much worse covering a word is than covering as much of a body.
+const WORD: float = 200.0
+const SCREEN := Rect2(0, 0, 1920, 1080)
 
 var stage: Node3D
 var run: RefCounted
-## Of a place that must be read now, as while something is carried there: it
-## stays where it is.
+## Of a place that must be read now, as while something is carried there: the
+## others give way to it.
 var urgent: String = ""
 ## id -> label, job -> label
 var tags: Dictionary = {}
@@ -27,6 +33,12 @@ var _eggs: Array[Label] = []
 var _off: Dictionary = {}
 var _goal: Dictionary = {}
 var _wait: float = 0.0
+## Where a label may move to, nearest first.
+var _tries: Array[Vector2] = []
+## What no word may lie under: the panels and the heading.
+var blocked: Array[Rect2] = []
+## Where gains are rising, which the signs keep clear of.
+var rising: Array[Rect2] = []
 
 
 func _init(owner_stage: Node3D, places: Array) -> void:
@@ -37,6 +49,10 @@ func _init(owner_stage: Node3D, places: Array) -> void:
 		signs[job] = _word(24)
 	_nest = _word(24, Style.palette.muted)
 	_nest.text = Text.label("place_nest")
+	for x: float in [0.0, -45.0, 45.0, -90.0, 90.0, -150.0, 150.0]:
+		for y in range(-120, 121, 15):
+			_tries.append(Vector2(x, y))
+	_tries.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
 
 
 func _word(size_of: int, colour: Variant = null) -> Label:
@@ -44,6 +60,15 @@ func _word(size_of: int, colour: Variant = null) -> Label:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(label)
 	return label
+
+
+## New words on a sign: it finds its place at once, as it may be far wider now.
+func say(job: String, text: String) -> void:
+	if signs[job].text == text:
+		return
+	signs[job].text = text
+	_off.erase(signs[job])
+	_wait = 0.0
 
 
 ## Names for everyone here; `colours` (id -> colour) for those that stand out.
@@ -103,62 +128,81 @@ func _process(delta: float) -> void:
 		var size_of: Vector2 = label.get_minimum_size()
 		label.size = size_of
 		var goal: Vector2 = _goal.get(label, Vector2.ZERO)
-		_off[label] = _off[label].lerp(goal, minf(delta * 6.0, 1.0)) if _off.has(label) else goal
+		_off[label] = _off[label].lerp(goal, minf(delta * 14.0, 1.0)) if _off.has(label) else goal
 		label.position = (wanted[label] + _off[label] - Vector2(size_of.x * 0.5, 0)).round()
 	for id: int in tags:
 		if tags[id].get_child_count() > 0:
 			tags[id].get_child(0).position = Vector2(tags[id].size.x + 5.0, 0.0)
 
 
+## What the names cover at their owners' feet.
+func name_rooms() -> Array[Rect2]:
+	var rooms: Array[Rect2] = []
+	for id: int in tags:
+		rooms.append(_room(tags[id], stage.label_point(id)))
+	return rooms
+
+
+## What a label covers when it hangs at `at`, with the sign beside a name.
 func _room(label: Label, at: Vector2) -> Rect2:
 	var size_of: Vector2 = label.get_minimum_size()
-	return Rect2(at - Vector2(size_of.x * 0.5, 0), size_of).grow(2.0)
+	var room := Rect2(at - Vector2(size_of.x * 0.5, 0), size_of).grow(2.0)
+	return room.grow_side(SIDE_RIGHT, BESIDE) if label.get_child_count() > 0 else room
 
 
-## Names first, from the back of the paddock forward, each down past those before
-## it; then the signs, each wherever it covers least.
+## What must be read now first, then names from the back of the paddock forward,
+## then the signs, each wherever it covers least.
 func _make_room(wanted: Dictionary) -> void:
+	var before: Dictionary = _goal.duplicate()
 	_goal.clear()
 	var taken: Array[Rect2] = []
+	taken.append_array(blocked)
+	if signs.has(urgent):
+		_settle(signs[urgent], wanted, before, taken, [])
 	for egg: Label in _eggs:
 		taken.append(_room(egg, wanted[egg]))
 	var names: Array = tags.values()
 	names.sort_custom(func(a: Label, b: Label) -> bool: return wanted[a].y < wanted[b].y)
 	for tag: Label in names:
-		var room: Rect2 = _room(tag, wanted[tag])
-		var from: float = room.position.y
-		for i in range(4):
-			for other: Rect2 in taken:
-				if room.intersects(other):
-					room.position.y = other.end.y
-		if room.position.y - from > 70.0:
-			room.position.y = from
-		_goal[tag] = Vector2(0, room.position.y - from)
-		taken.append(room)
+		_settle(tag, wanted, before, taken, [])
+	taken.append_array(rising)
 	var bodies: Array[Rect2] = []
 	for id: int in tags:
 		var foot: Vector2 = stage.label_point(id)
 		var head: Vector2 = stage.head_point(id)
 		var tall: float = maxf(foot.y - head.y, 20.0)
 		bodies.append(Rect2(minf(head.x, foot.x) - tall * 0.28, head.y, absf(head.x - foot.x) + tall * 0.56, tall))
-	var all: Dictionary = signs.duplicate()
-	all["nest"] = _nest
-	for job: String in all:
-		var sign: Label = all[job]
-		if job == urgent:
-			taken.append(_room(sign, wanted[sign]))
-			continue
-		var best: Vector2 = Vector2.ZERO
-		var least: float = INF
-		for step: Vector2 in TRIES:
-			var room: Rect2 = _room(sign, wanted[sign] + step)
-			var covered: float = step.length() * 4.0
-			for other: Rect2 in taken:
-				covered += room.intersection(other).get_area() * 25.0
-			for other: Rect2 in bodies:
-				covered += room.intersection(other).get_area()
-			if covered < least:
-				least = covered
-				best = step
-		_goal[sign] = best
-		taken.append(_room(sign, wanted[sign] + best))
+	for sign: Label in signs.values() + [_nest]:
+		if not _goal.has(sign):
+			_settle(sign, wanted, before, taken, bodies)
+
+
+## Finds the nearest place for one label that covers no other word, and as little
+## of the `bodies` as can be. Where it already hangs is preferred, so it does not
+## hop about while its neighbours walk.
+func _settle(label: Label, wanted: Dictionary, before: Dictionary, taken: Array[Rect2], bodies: Array[Rect2]) -> void:
+	var best: Vector2 = Vector2.ZERO
+	var least: float = INF
+	var tries: Array[Vector2] = _tries
+	if before.has(label):
+		tries = [before[label]]
+		tries.append_array(_tries)
+	for i in range(tries.size()):
+		var step: Vector2 = tries[i]
+		var covered: float = step.length() * 4.0
+		if i == 0 and before.has(label):
+			covered = maxf(covered - KEEP, 0.0)
+		elif covered >= least:
+			# They go outward: nothing further can be better.
+			break
+		var room: Rect2 = _room(label, wanted[label] + step)
+		covered += (room.get_area() - room.intersection(SCREEN).get_area()) * WORD
+		for other: Rect2 in taken:
+			covered += room.intersection(other).get_area() * WORD
+		for other: Rect2 in bodies:
+			covered += room.intersection(other).get_area()
+		if covered < least:
+			least = covered
+			best = step
+	_goal[label] = best
+	taken.append(_room(label, wanted[label] + best))

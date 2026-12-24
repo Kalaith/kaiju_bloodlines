@@ -35,6 +35,18 @@ func _init() -> void:
 	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for part: Control in [_title, _stores, _essence, _warning, _news]:
 		add_child(part)
+	sort_children.connect(queue_redraw)
+	minimum_size_changed.connect(queue_redraw)
+
+
+## A dim plate, so the words do not get lost among the buildings behind them.
+func _draw() -> void:
+	draw_style_box(Style.ui.panel_box(0.6), plate())
+
+
+## What it covers, from its own corner.
+func plate() -> Rect2:
+	return Rect2(Vector2.ZERO, get_combined_minimum_size()).grow_individual(16, 4, 10, 10)
 
 
 func fill(run: RefCounted) -> void:

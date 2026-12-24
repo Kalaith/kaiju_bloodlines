@@ -50,7 +50,7 @@ func _fill_districts(run: RefCounted) -> void:
 			"pay": run.party.reduce(func(sum: int, id: int) -> int: return sum + Rampage.pay(run.find(id), offers[i].id), 0)})
 		var button: Button = Style.ui.button(text, screen._on_district.bind(i), i == run.district, SMALL)
 		button.custom_minimum_size = Vector2((WIDE - 16) / 3.0, 100)
-		Icon.onto(button, offers[i].element, 26.0)
+		Icon.onto(button, offers[i].element, 26.0, null, true)
 		row.add_child(button)
 		screen.buttons["district_%d" % i] = button
 	_line(Rampage.district(offers[run.district].id).text + " " + Text.label("rampage_hint"), Style.palette.muted)
