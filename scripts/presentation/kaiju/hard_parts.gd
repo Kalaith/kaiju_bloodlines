@@ -2,7 +2,7 @@ extends RefCounted
 ## Everything on a kaiju that is not skin: eyes, teeth, horns, claws, back
 ## and tail gear, and what its upbringing and element add. Every piece
 ## is seated on the real skin through the plan.
-const HardMesh = preload("res://scripts/presentation/kaiju/hard_mesh.gd")
+const HardMesh = preload("res://addons/hatchery/draw/hard_mesh.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const PowerParts = preload("res://scripts/presentation/kaiju/power_parts.gd")
 const Mouth = preload("res://scripts/presentation/kaiju/mouth.gd")

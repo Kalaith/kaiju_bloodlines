@@ -6,12 +6,13 @@ extends Node3D
 ## as when coming back to the paddock, costs nothing.
 signal sculpted
 
+const BackgroundJob = preload("res://addons/hatchery/core/background_job.gd")
 const SculptJob = preload("res://scripts/presentation/kaiju/sculpt_job.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
-const OUTLINE = preload("res://shaders/outline.gdshader")
+const OUTLINE = preload("res://addons/hatchery/draw/outline.gdshader")
 const PATTERNS: Array[String] = ["stripes", "spots", "scales", "bands"]
 ## The order the skin shader numbers elements in, from 1.
 const FED: Array[String] = ["fire", "water", "electric", "nature", "ice", "void", "poison"]
@@ -19,9 +20,8 @@ const FINE: float = 0.036
 const QUICK: float = 0.07
 ## How many finished bodies are kept.
 const KEPT: int = 24
-## Without threads, the microseconds of each frame that sculpting may take,
-## shared by every view: more while its kaiju is not on the stage at all.
-const SHARE: int = 10000
+## Without threads, the microseconds of each frame that sculpting may take while
+## its kaiju is not on the stage at all.
 const FIRST_SHARE: int = 25000
 ## How each kind of arms strikes.
 const MOVES: Dictionary = {"claws": "swipe", "fists": "slam", "scythes": "slash", "pincers": "thrust"}
@@ -29,11 +29,8 @@ const MOVES: Dictionary = {"claws": "swipe", "fists": "slam", "scythes": "slash"
 const BREATH: float = 0.3
 const BLOWS: float = 0.8
 
-static var threaded: bool = OS.has_feature("threads")
 ## What a body depends on -> {plan, top, skin_mesh, hard_mesh}, oldest first.
 static var _made: Dictionary = {}
-static var _frame: int = -1
-static var _spent: int = 0
 
 ## Whether its body is kept for the next time.
 var keeps: bool = true
@@ -55,8 +52,7 @@ var _asleep: float = 0.0
 var _low: float = 0.0
 var _merry: float = 0.0
 var _skeleton: Skeleton3D
-var _task: int = -1
-var _job: SculptJob
+var _work := BackgroundJob.new()
 ## Which entry of `_made` is being sculpted.
 var _key: String = ""
 var _result: Dictionary = {}
@@ -82,7 +78,7 @@ func is_sculpting() -> bool:
 
 
 func _is_busy() -> bool:
-	return _task != -1 or _job != null or not _result.is_empty()
+	return _work.is_busy() or not _result.is_empty()
 
 
 func _start() -> void:
@@ -95,11 +91,7 @@ func _start() -> void:
 	if _made.has(_key):
 		_result = _made[_key]
 		return
-	var job := SculptJob.new(kaiju, cell)
-	if threaded:
-		_task = WorkerThreadPool.add_task(_run.bind(job))
-	else:
-		_job = job
+	_work.start(SculptJob.new(kaiju, cell))
 
 
 ## Everything a body depends on. Only what shows: strength and hardening change
@@ -120,49 +112,20 @@ func room() -> AABB:
 	return AABB(whole.position * plan.scale, whole.size * plan.scale)
 
 
-func _run(job: SculptJob) -> void:
-	_result = job.finish()
-
-
 ## The whole body as mesh arrays. No nodes, so checks can call it too.
 static func sculpt(kaiju: RefCounted, cell: float) -> Dictionary:
 	return SculptJob.new(kaiju, cell).finish()
 
 
 func _exit_tree() -> void:
-	if _task != -1:
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
+	_work.stop()
 
 
 ## True when `_result` holds a body to put on the stage.
 func _is_done() -> bool:
-	if _task != -1:
-		if not WorkerThreadPool.is_task_completed(_task):
-			return false
-		WorkerThreadPool.wait_for_task_completion(_task)
-		_task = -1
-	elif _job != null:
-		if not _work():
-			return false
-		_result = _job.result
-		_job = null
+	if _work.poll(BackgroundJob.SHARE if _skeleton != null else FIRST_SHARE):
+		_result = _work.take()
 	return not _result.is_empty()
-
-
-## Sculpts for what is left of this frame's share. True once finished.
-func _work() -> bool:
-	if _frame != Engine.get_process_frames():
-		_frame = Engine.get_process_frames()
-		_spent = 0
-	var share: int = SHARE if _skeleton != null else FIRST_SHARE
-	while _spent < share:
-		var began: int = Time.get_ticks_usec()
-		var finished: bool = _job.step()
-		_spent += Time.get_ticks_usec() - began
-		if finished:
-			return true
-	return false
 
 
 func _process(delta: float) -> void:

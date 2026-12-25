@@ -6,7 +6,7 @@ extends RefCounted
 const Genes = preload("res://scripts/rules/genes.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
-const SkinMesher = preload("res://scripts/presentation/kaiju/skin_mesher.gd")
+const SkinShapes = preload("res://addons/hatchery/draw/skin_shapes.gd")
 
 const TAIL_BONES: int = 5
 
@@ -19,7 +19,7 @@ var mirror: PackedInt32Array = []
 var muscles: Array[Dictionary] = []
 ## Head to tail tip along the spine: {at, bone, radius}
 var spine: Array[Dictionary] = []
-var _flat: SkinMesher.Muscles
+var _flat: SkinShapes
 
 var genome: RefCounted
 ## The form's data from genes.json, or empty before it evolves.
@@ -492,20 +492,14 @@ func distance(p: Vector3) -> float:
 	return _distance_to(flat(), p)
 
 
-static func _distance_to(on: SkinMesher.Muscles, p: Vector3) -> float:
-	var gaps: PackedFloat32Array = on.distances(Vector3(absf(p.x), p.y, p.z))
-	var d: float = 1000.0
-	for i in range(gaps.size()):
-		var k: float = on.blend[i]
-		var h: float = maxf(k - absf(d - gaps[i]), 0.0)
-		d = minf(d, gaps[i]) - h * h * 0.25 / k
-	return d
+static func _distance_to(on: SkinShapes, p: Vector3) -> float:
+	return on.blended(Vector3(absf(p.x), p.y, p.z))
 
 
 ## The finished body's muscles, laid out for fast sums.
-func flat() -> SkinMesher.Muscles:
+func flat() -> SkinShapes:
 	if _flat == null:
-		_flat = SkinMesher.Muscles.of(muscles)
+		_flat = SkinShapes.of(muscles)
 	return _flat
 
 
@@ -524,14 +518,14 @@ func distance_to(alone: String, p: Vector3) -> float:
 	return _distance_to(_only(alone), p)
 
 
-func _only(alone: String) -> SkinMesher.Muscles:
+func _only(alone: String) -> SkinShapes:
 	if not _alone.has(alone):
 		var on: int = bone(alone)
-		_alone[alone] = SkinMesher.Muscles.of(muscles.filter(func(one: Dictionary) -> bool: return one.bone == on))
+		_alone[alone] = SkinShapes.of(muscles.filter(func(one: Dictionary) -> bool: return one.bone == on))
 	return _alone[alone]
 
 
-static func _march(on: SkinMesher.Muscles, inside: Vector3, way: Vector3) -> Vector3:
+static func _march(on: SkinShapes, inside: Vector3, way: Vector3) -> Vector3:
 	var out: Vector3 = way.normalized()
 	var t: float = 0.0
 	for i in range(28):
