@@ -18,6 +18,8 @@ var main: Node
 var errors: Array[String] = []
 var stage: LabStage
 var _wait: float = 2.5
+var _clock: float = 0.0
+var _framed: bool = false
 
 
 func _init(owner_main: Node, data_errors: Array[String]) -> void:
@@ -127,11 +129,30 @@ func _show_kaiju() -> void:
 func _process(delta: float) -> void:
 	if stage == null or stage.views.is_empty() or stage.views[0].plan == null:
 		return
-	stage.turn += delta * 0.05
+	if not _framed:
+		_frame_kaiju()
+	# Swaying to and fro, it never turns its face away.
+	_clock += delta
+	stage.turn = 0.5 + 0.32 * sin(_clock * 0.16)
 	_wait -= delta
 	if _wait <= 0.0:
 		_wait = 11.0
 		stage.views[0].roar()
+
+
+## Far enough away that wings, horns and tail stay in the picture from every side
+## it is seen from.
+func _frame_kaiju() -> void:
+	_framed = true
+	stage._measure()
+	var room: AABB = stage.views[0].room()
+	var half: float = tan(deg_to_rad(stage._camera.fov * 0.5))
+	var across: float = Vector2(room.size.x, room.size.z).length() * 0.5
+	var needed: float = maxf(across * 0.95 / (half * 1040.0 / 610.0), room.size.y / (1.5 * half)) + across * 0.2
+	stage.zoom = maxf((needed - 0.6 - stage._span * 0.3) / maxf(stage._span * 1.35, stage._height * 2.35), 0.8)
+	# Its feet on the grass, however big it is.
+	var away: float = maxf(stage._span * 1.35, stage._height * 2.35) * stage.zoom + 0.6 + stage._span * 0.3
+	stage.lift = -(0.64 * half - 0.42 * stage._height / away)
 
 
 func _button(column: VBoxContainer, key: String, action: Callable) -> Button:
