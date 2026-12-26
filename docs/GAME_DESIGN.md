@@ -266,6 +266,15 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
   Even an empty facility can be prepared. Its sign shows the element and
   days left, and its surface takes the element’s colour, including the Spa water.
   A new infusion is available once the current one expires.
+- Each owned facility has its own permanent **Mixer** upgrade ($60) under
+  Lab > Facilities. With one element active, the mixer previews each available
+  recipe. Spend one different essence to turn the infusion into a compound
+  for its remaining days. Ingredient order does not matter. A compound takes
+  no further ingredients. The Spa water shows both colours in motion.
+- Adding Water to a Poison Spa makes Acid. All 21 compounds use the same
+  recipes as kaiju. Each ingredient provides half of the daily exposure.
+  At Elemental Treatment, either ingredient can cause wounds or pause the
+  dose for an injured guest.
 - Each Next day applies the infusion to everyone using that facility that day.
   Guests can rotate freely. The timer ticks once per day, even when empty.
   The Spa, Garden and Academy give each occupant half a dose without wounds

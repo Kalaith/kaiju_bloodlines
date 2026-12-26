@@ -5,7 +5,6 @@ extends Control
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Facilities = preload("res://scripts/rules/facilities.gd")
-const Attune = preload("res://scripts/rules/attune.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
@@ -86,7 +85,7 @@ func facility_promise(kaiju: RefCounted, place: String) -> String:
 	var element: String = Facilities.active_element(run, place)
 	if element == "":
 		return Text.label("facility_" + place)
-	if place == "treatment" and Attune.harm(kaiju, element) > 0.0:
+	if place == "treatment" and Facilities.wounds(kaiju, element):
 		return Text.label("result_too_hurt") if Facilities.too_hurt(kaiju, element) else Text.format("result_clash", {"element": Genes.element(element).name})
 	return Machines.one(place).name
 
@@ -111,7 +110,7 @@ func mark_places(screen: Control, carried: RefCounted, over: String) -> void:
 			words += "\n" + Text.infusion(run.infusions[job])
 			if carried == null:
 				colour = Style.palette.accent
-			elif job == "treatment" and Attune.harm(carried, run.infusions[job].element) > 0.0:
+			elif job == "treatment" and Facilities.wounds(carried, run.infusions[job].element):
 				colour = Style.palette.bad
 		say(job, words)
 		sign.add_theme_color_override("font_color", colour)

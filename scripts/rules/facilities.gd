@@ -58,7 +58,7 @@ static func spend(run: RefCounted, kaiju: RefCounted, plan: Dictionary) -> void:
 			result = "needs_dose"
 		elif too_hurt(kaiju, element):
 			result = "too_hurt"
-		elif Attune.harm(kaiju, element) > 0.0:
+		elif wounds(kaiju, element):
 			result = "clash"
 	elif place == "academy" and plan.students == 0:
 		result = "no_students"
@@ -89,18 +89,43 @@ static func active_element(run: RefCounted, place: String) -> String:
 	return run.infusions.get(place, {}).get("element", "")
 
 
+## Exposure resolves each ingredient independently. A favourable matchup
+## against one ingredient cannot cancel a wound from the other.
+static func wounds(kaiju: RefCounted, element: String) -> bool:
+	for part: String in Genes.makeup(element):
+		if Attune.harm(kaiju, part) > 0.0:
+			return true
+	return false
+
+
 static func too_hurt(kaiju: RefCounted, element: String) -> bool:
-	return kaiju.wound >= Balance.number("essence.too_hurt") and Attune.harm(kaiju, element) > 0.0
+	return kaiju.wound >= Balance.number("essence.too_hurt") and wounds(kaiju, element)
+
+
+## Used by both the button preview and the purchase. A compound is final.
+static func mixture(run: RefCounted, place: String, ingredient: String) -> String:
+	if place not in Machines.FACILITIES or place not in run.machines or Machines.mixer(place) not in run.machines:
+		return ""
+	var base: String = active_element(run, place)
+	if base not in Genes.data().elements or ingredient == base or ingredient not in Genes.data().elements:
+		return ""
+	return Genes.compound(base, ingredient)
 
 
 ## A dose belongs to the facility even when nobody is here.
 static func infuse(run: RefCounted, place: String, element: String) -> bool:
-	if place not in Machines.FACILITIES or place not in run.machines or place in run.infusions:
+	if place not in Machines.FACILITIES or place not in run.machines:
 		return false
 	if element not in Genes.data().elements or run.essence.get(element, 0) < 1:
 		return false
+	if place in run.infusions:
+		var compound: String = mixture(run, place, element)
+		if compound == "":
+			return false
+		run.infusions[place].element = compound
+	else:
+		run.infusions[place] = {"element": element, "days": int(Machines.data().infusion_days)}
 	run.essence[element] -= 1
-	run.infusions[place] = {"element": element, "days": int(Machines.data().infusion_days)}
 	return true
 
 

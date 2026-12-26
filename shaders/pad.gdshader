@@ -2,6 +2,9 @@ shader_type spatial;
 // The surfaces of the paddock, worn away unevenly at their edges.
 // UV.x: 0 in the middle, 1 at the edge. Everything is measured in patches.
 uniform vec3 tint : source_color;
+uniform bool mixed_bath = false;
+uniform vec3 first_essence : source_color;
+uniform vec3 second_essence : source_color;
 uniform int kind = 0; // 0 grass, 1 dirt, 2 stone, 3 track, 4 bank, 5 quilt, 6 road, 7 tar
 uniform float room = 3.3;
 uniform float worn = 0.1; // how ragged the edge is
@@ -95,6 +98,13 @@ void fragment() {
 		colour = mix(tint, tint * 3.2 + vec3(0.02), ring * smoothstep(big - 0.12, big, s.x));
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(noise(p * 9.0 + TIME * 0.12) - 0.5, 0.0, noise(p * 9.0 - TIME * 0.1 + 7.0) - 0.5, 0.0)).xyz * 0.5);
 		rough = 0.22;
+	}
+	if (mixed_bath) {
+		// Two moving ribbons of the ingredients on the compound-coloured water.
+		float flow = noise(p * 2.5 + vec2(TIME * 0.17, 0.0));
+		float wave = sin(p.y * 16.0 + flow * 5.0 + sin(p.x * 6.0 + TIME) + TIME * 1.3);
+		colour = mix(colour, first_essence, 0.82 * smoothstep(0.35, 0.98, wave));
+		colour = mix(colour, second_essence, 0.72 * smoothstep(0.48, 0.98, -wave));
 	}
 	// Trodden and dirty towards the edge.
 	if (kind != 0 && kind != 5) {

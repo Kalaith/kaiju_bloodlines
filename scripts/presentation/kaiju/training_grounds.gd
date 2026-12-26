@@ -85,7 +85,7 @@ func arrange(patch: float, resting: int) -> void:
 ## Puts these machines on their grounds, where they are not there yet.
 func equip(owned: Array) -> void:
 	for id: String in owned:
-		if _machines.has(id):
+		if _machines.has(id) or (id not in Machines.works() and Machines.one(id).has("mixes")):
 			continue
 		var machine: Node3D = load("res://scripts/presentation/kaiju/ground_machine.gd").new(id)
 		if id in WINGS:
@@ -109,8 +109,17 @@ func tint_facilities(active: Dictionary) -> void:
 		if not spots.has(place):
 			continue
 		var colour: Color = SURFACES[place]
+		var material: ShaderMaterial = spots[place].material
+		material.set_shader_parameter("mixed_bath", false)
 		if active.has(place):
 			var tint := Color(Genes.element(active[place].element).glow)
+			if active[place].element in Genes.data().compounds:
+				tint = tint.lerp(Color(Genes.element(active[place].element).belly), 0.38)
+				if place == "spa":
+					var parts: Array = Genes.makeup(active[place].element)
+					material.set_shader_parameter("first_essence", Color(Genes.element(parts[0]).glow).darkened(0.35))
+					material.set_shader_parameter("second_essence", Color(Genes.element(parts[1]).glow).darkened(0.35))
+					material.set_shader_parameter("mixed_bath", true)
 			colour = tint.darkened(0.32)
 		spots[place].colour = colour
 		glow(place)

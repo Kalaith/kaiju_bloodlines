@@ -254,3 +254,42 @@ func check_facility_mentors():
 	run.party.append(mentor.id)
 	_check("absent mentor", run.company(pupil, "power").worth == 1.0)
 	return verdict()
+
+
+func check_facility_mixers():
+	var run: RefCounted = _game(["fire", "fire"], ["nature", "nature"])
+	run.funds = 105
+	run.essence = {"water": 2, "poison": 2, "ice": 1}
+	_check("facility first", not Run.Machines.buy(run, "spa_mixer"))
+	_check("buy spa", Run.Machines.buy(run, "spa"))
+	_check("start with poison", Run.Facilities.infuse(run, "spa", "poison"))
+	run.next_day()
+	_check("mixer needed", not Run.Facilities.infuse(run, "spa", "water") and run.essence.water == 2)
+	_check("permanent purchase", Run.Machines.buy(run, "spa_mixer") and run.funds == 0)
+	_check("different ingredients only", not Run.Facilities.infuse(run, "spa", "poison") and run.essence.poison == 1)
+	_check("make acid", Run.Facilities.infuse(run, "spa", "water") and run.infusions.spa.element == "acid")
+	_check("no refill", run.essence.water == 1 and run.infusions.spa.days == 2)
+	_check("two ingredients only", not Run.Facilities.infuse(run, "spa", "ice") and run.essence.ice == 1)
+	var save: Dictionary = run.snapshot()
+	_check("valid compound", Run.problems(save).is_empty(), str(Run.problems(save)))
+	save.machines.erase("spa_mixer")
+	_check("cannot load compound without mixer", not Run.problems(save).is_empty())
+	run.set_job(run.find(1), "spa")
+	run.next_day()
+	var guest: RefCounted = run.find(1)
+	_check("both ingredients without wounds", guest.blend.get("water", 0.0) > 0 and guest.blend.get("poison", 0.0) > 0 and guest.wound == 0)
+	run.next_day()
+	_check("normal expiry", run.infusions.is_empty())
+	run.machines.append("garden")
+	Run.Facilities.infuse(run, "garden", "poison")
+	_check("mixer local to spa", not Run.Facilities.infuse(run, "garden", "water"))
+	var nature: RefCounted = run.find(2)
+	_check("Acid warns about Poison even when Nature beats Water", Run.Facilities.wounds(nature, "acid"))
+	nature.wound = 75
+	_check("a harmful ingredient pauses treatment", Run.Facilities.too_hurt(nature, "acid"))
+	for compound: String in Genes.data().compounds:
+		var parts: Array = Genes.makeup(compound)
+		for i in range(2):
+			run.infusions.spa = {"element": parts[i], "days": 1}
+			_check("recipe " + compound, Run.Facilities.mixture(run, "spa", parts[1 - i]) == compound)
+	return verdict()

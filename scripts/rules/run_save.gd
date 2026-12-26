@@ -107,6 +107,9 @@ static func problems(data: Dictionary) -> Array[String]:
 	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
 		errors.append("save: the machines are damaged")
 	elif errors.is_empty():
+		for id: String in data.machines:
+			if Machines.one(id).has("mixes") and Machines.one(id).mixes not in data.machines:
+				errors.append("save: mixer without a facility")
 		if not _valid_infusions(data.get("infusions"), data.machines):
 			errors.append("save: the facility infusions are damaged")
 		var used: Dictionary = {}
@@ -167,7 +170,9 @@ static func _valid_infusions(active: Variant, owned: Array) -> bool:
 		if id not in Machines.FACILITIES or id not in owned:
 			return false
 		var bath: Variant = active[id]
-		if not bath is Dictionary or not bath.get("element") is String or bath.element not in Genes.data().elements:
+		if not bath is Dictionary or not bath.get("element") is String or not Genes.has_element(bath.element):
+			return false
+		if bath.element in Genes.data().compounds and Machines.mixer(id) not in owned:
 			return false
 		if not Genome._number(bath.get("days")) or bath.days < 1 or bath.days > Machines.data().infusion_days or bath.days != int(bath.days):
 			return false

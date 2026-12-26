@@ -19,6 +19,10 @@ static func one(id: String) -> Dictionary:
 	return data().machines[id]
 
 
+static func mixer(place: String) -> String:
+	return place + "_mixer"
+
+
 ## Every machine, or only those for one training ground.
 static func all(ground: String = "") -> Array:
 	return data().machines.keys().filter(func(id: String) -> bool: return ground in ["", one(id).get("ground", "")])
@@ -28,6 +32,8 @@ static func all(ground: String = "") -> Array:
 ## here, which then makes way for it.
 static func offered(run: RefCounted, ground: String = "") -> Array:
 	return all(ground).filter(func(id: String) -> bool: 
+		if one(id).has("mixes"):
+			return one(id).mixes in run.machines
 		return one(id).get("after", "") in [""] + Array(run.machines) \
 				and not run.machines.any(func(owned: String) -> bool: return one(owned).get("after", "") == id))
 
@@ -107,6 +113,8 @@ static func problems() -> Array[String]:
 	if typeof(parsed.get("infusion_days")) not in [TYPE_FLOAT, TYPE_INT] or parsed.infusion_days < 1 or parsed.infusion_days != int(parsed.infusion_days):
 		errors.append("machines.json: invalid infusion duration")
 	for id: String in FACILITIES:
+		if parsed.machines.get(mixer(id), {}).get("mixes", "") != id:
+			errors.append("machines.json: missing mixer for " + id)
 		var spec: Dictionary = parsed.machines.get(id, {})
 		var required: Array = ["places", "dose"]
 		if id != "treatment":

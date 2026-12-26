@@ -50,6 +50,8 @@ func fill(run: RefCounted) -> void:
 		for id: String in Machines.works():
 			_fill_work(run, id)
 	for id: String in Machines.offered(run, "" if ground in PAGES else ground):
+		if Machines.one(id).has("mixes"):
+			continue
 		if id in Machines.FACILITIES:
 			if ground == "facilities":
 				_fill_machine(run, id)
@@ -80,9 +82,19 @@ func _fill_machine(run: RefCounted, id: String) -> void:
 	words.add_child(Style.ui.label(Machines.one(id).name, 24, Style.palette.good if owned else Style.palette.text))
 	_words(words, Machines.one(id).text, Style.palette.muted, WIDE - 172.0)
 	if owned and id in Machines.FACILITIES:
-		var visit: Button = _button(row, "visit_" + id, Text.label("facility_open"), screen.open_machines.bind(id))
-		visit.custom_minimum_size.x = 160
-		visit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var actions: VBoxContainer = Style.ui.vbox(4)
+		actions.custom_minimum_size.x = 160
+		actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(actions)
+		_button(actions, "visit_" + id, Text.label("facility_open"), screen.open_machines.bind(id))
+		var mixer: String = Machines.mixer(id)
+		if mixer in run.machines:
+			_words(words, Text.label("mixer_ready"), Style.palette.good, WIDE - 172.0)
+		else:
+			var price: String = Text.format("mixer_buy", {"price": Style.short(Machines.one(mixer).price)})
+			var buy: Button = _button(actions, "buy_" + mixer, price, screen._on_buy.bind(mixer))
+			buy.tooltip_text = Machines.one(mixer).text
+			buy.disabled = Machines.block(run, mixer) != ""
 		return
 	if owned:
 		var here: Label = Style.ui.label(Text.label(block), SMALL, Style.palette.good)
@@ -155,9 +167,10 @@ func _fill_infusion(run: RefCounted) -> void:
 		_box.add_child(status)
 		status.add_child(Icon.of(bath.element, 30))
 		status.add_child(Style.ui.label(Text.infusion(bath), 26, Style.palette.accent))
-		if ground == "treatment" and not here.is_empty() and Attune.harm(here[0], bath.element) > 0:
+		if ground == "treatment" and not here.is_empty() and Facilities.wounds(here[0], bath.element):
 			var warning: String = Text.format("result_clash", {"element": Genes.element(bath.element).name})
 			_words(_box, Text.label("result_too_hurt") if Facilities.too_hurt(here[0], bath.element) else warning, Style.palette.bad, WIDE)
+		_mix_options(run, here, bath.element)
 	else:
 		_words(_box, Text.format("facility_cost", {"days": int(Machines.data().infusion_days)}), Style.palette.accent, WIDE)
 		_doses(run, here)
@@ -165,6 +178,38 @@ func _fill_infusion(run: RefCounted) -> void:
 	_box.add_child(row)
 	_button(row, "machines_page_facilities", Text.label("machines_facilities"), screen.open_machines.bind("facilities"))
 	_button(row, "machines_close", Text.label("play_hide_card"), screen.close_machines)
+
+
+func _mix_options(run: RefCounted, here: Array[RefCounted], base: String) -> void:
+	var mixer: String = Machines.mixer(ground)
+	if base in Genes.data().compounds:
+		var parts: Array = Genes.makeup(base)
+		var names: Dictionary = {"first": Genes.element(parts[0]).name, "second": Genes.element(parts[1]).name}
+		_words(_box, Text.format("mixer_done", names), Style.palette.muted, WIDE)
+		return
+	if mixer not in run.machines:
+		_fill_machine(run, mixer)
+		return
+	var available: bool = false
+	for id: String in Genes.data().elements:
+		if run.essence.get(id, 0) <= 0:
+			continue
+		var compound: String = Facilities.mixture(run, ground, id)
+		if compound == "":
+			continue
+		if not available:
+			_words(_box, Text.label("mixer_hint"), Style.palette.text, WIDE)
+			available = true
+		var recipe: String = Text.format("mixer_preview", {"ingredient": Genes.element(id).name, "count": run.essence[id], "compound": Genes.element(compound).name})
+		var risk: bool = ground == "treatment" and not here.is_empty() and Facilities.wounds(here[0], compound)
+		if risk:
+			recipe = Text.format("mixer_risk", {"recipe": recipe})
+		var button: Button = _button(_box, "mix_" + id, recipe, _infuse.bind(id))
+		Icon.onto(button, compound)
+		if risk:
+			button.add_theme_color_override("font_color", Style.palette.bad)
+	if not available:
+		_words(_box, Text.format("mixer_empty", {"element": Genes.element(base).name}), Style.palette.muted, WIDE)
 
 
 func _doses(run: RefCounted, here: Array[RefCounted]) -> void:
