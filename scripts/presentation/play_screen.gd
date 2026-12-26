@@ -168,14 +168,9 @@ func refresh() -> void:
 
 func _float_gains() -> void:
 	_floats.clear()
+	_labels.show_results(main.run.news)
 	for one: Dictionary in main.run.news:
-		if one.text == "news_trained" and one.args.gain > 0:
-			_rise(stage.head_point(one.id), "+%d" % one.args.gain, Style.palette.good)
-		elif one.text == "news_exhausted":
-			_rise(stage.head_point(one.id), Text.label("float_rested"), Style.palette.warn)
-		elif one.text == "news_watched":
-			_rise(stage.head_point(one.id), Text.label("float_insight"), Style.palette.accent)
-		elif one.text in ["news_evolved", "news_realm", "news_turned"]:
+		if one.text in ["news_evolved", "news_realm", "news_turned"]:
 			_roar_when_ready(one.id)
 
 

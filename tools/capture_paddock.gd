@@ -44,6 +44,7 @@ func tour() -> void:
 	await frames(3)
 	await press("next")
 	await seconds(0.5)
+	_check_results(run)
 	await shot("paddock_morning")
 	for id: int in [3, 5, 6]:
 		await drag_to(id, "city", "rampage_drag" if id == 6 else "")
@@ -52,6 +53,9 @@ func tour() -> void:
 		failed = true
 	await press("district_1")
 	await seconds(2.5)
+	if not play._labels.results.is_empty():
+		push_error("Morning results did not fade")
+		failed = true
 	await shot("rampage_gate")
 	await press("next")
 	await seconds(0.6)
@@ -93,3 +97,28 @@ func tour() -> void:
 		push_error("The camera did not go close")
 		failed = true
 	await sculpted("paddock_close", 1.5)
+
+
+func _check_results(run: RefCounted) -> void:
+	var results: Dictionary = play._labels.results
+	var expected: int = 0
+	for one: Dictionary in run.news:
+		if one.text != "news_trained" or one.args.gain <= 0:
+			continue
+		expected += 1
+		if not results.has(one.id):
+			push_error("Missing gain for %d" % one.id)
+			failed = true
+			continue
+		var plate: PanelContainer = results[one.id]
+		var row: HBoxContainer = plate.get_child(0)
+		if row.get_child(0).id != run.find(one.id).job or row.get_child(1).text != "+%d" % one.args.gain:
+			push_error("Wrong training result for %d" % one.id)
+			failed = true
+		for tag: Label in play._labels.tags.values():
+			if plate.get_global_rect().intersects(tag.get_global_rect()):
+				push_error("Training result covers " + tag.text)
+				failed = true
+	if expected == 0 or results.size() != expected:
+		push_error("Unexpected number of training results")
+		failed = true

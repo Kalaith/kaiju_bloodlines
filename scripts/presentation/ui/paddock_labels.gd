@@ -27,6 +27,11 @@ var urgent: String = ""
 ## id -> label, job -> label
 var tags: Dictionary = {}
 var signs: Dictionary = {}
+## Morning results follow their owners until they fade.
+var results: Dictionary[int, PanelContainer] = {}
+var _elapsed: float = 0.0
+const LIFE: float = 2.4
+const FADE: float = 0.8
 var _nest: Label
 var _eggs: Array[Label] = []
 ## Label -> how far it has moved out of the way, and how far it should.
@@ -109,10 +114,61 @@ func _state(kaiju: RefCounted) -> String:
 	return Text.label("doing_rest") if not kaiju.is_idle() and run.too_tired(kaiju, kaiju.job) else ""
 
 
+func show_results(news: Array) -> void:
+	_clear_results()
+	for one: Dictionary in news:
+		if not tags.has(one.id):
+			continue
+		match one.text:
+			"news_trained":
+				if one.args.gain > 0:
+					var stat: String = Genes.data().stats.find_key(one.args.stat)
+					_result(one.id, "+%d" % one.args.gain, Style.palette.good, stat)
+			"news_exhausted":
+				_result(one.id, Text.label("float_rested"), Style.palette.warn)
+			"news_watched":
+				_result(one.id, Text.label("float_insight"), Style.palette.accent)
+	_elapsed = 0.0
+	_wait = 0.0
+
+
+func _result(id: int, text: String, colour: Color, stat: String = "") -> void:
+	var plate: PanelContainer = Style.ui.panel(0.93, 8)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row: HBoxContainer = Style.ui.hbox(5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if stat != "":
+		var icon: Control = Icon.of(stat, 26.0)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
+	row.add_child(Style.ui.label(text, 24, colour))
+	plate.add_child(row)
+	add_child(plate)
+	results[id] = plate
+
+
+func _clear_results() -> void:
+	for plate: PanelContainer in results.values():
+		_off.erase(plate)
+		_goal.erase(plate)
+		plate.queue_free()
+	results.clear()
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	var wanted: Dictionary = {}
+	if not results.is_empty():
+		_elapsed += delta
+		if _elapsed >= LIFE:
+			_clear_results()
+		for id: int in results:
+			var plate: PanelContainer = results[id]
+			plate.visible = tags.has(id)
+			if plate.visible:
+				plate.modulate.a = clampf((LIFE - _elapsed) / FADE, 0.0, 1.0)
+				wanted[plate] = stage.head_point(id) - Vector2(0, plate.get_minimum_size().y + 6 + 12 * _elapsed)
 	for id: int in tags:
 		wanted[tags[id]] = stage.label_point(id)
 	for job: String in signs:
@@ -124,7 +180,7 @@ func _process(delta: float) -> void:
 	if _wait <= 0.0:
 		_wait = PAUSE
 		_make_room(wanted)
-	for label: Label in wanted:
+	for label: Control in wanted:
 		var size_of: Vector2 = label.get_minimum_size()
 		label.size = size_of
 		var goal: Vector2 = _goal.get(label, Vector2.ZERO)
@@ -144,10 +200,10 @@ func name_rooms() -> Array[Rect2]:
 
 
 ## What a label covers when it hangs at `at`, with the sign beside a name.
-func _room(label: Label, at: Vector2) -> Rect2:
+func _room(label: Control, at: Vector2) -> Rect2:
 	var size_of: Vector2 = label.get_minimum_size()
 	var room := Rect2(at - Vector2(size_of.x * 0.5, 0), size_of).grow(2.0)
-	return room.grow_side(SIDE_RIGHT, BESIDE) if label.get_child_count() > 0 else room
+	return room.grow_side(SIDE_RIGHT, BESIDE) if label is Label and label.get_child_count() > 0 else room
 
 
 ## What must be read now first, then names from the back of the paddock forward,
@@ -172,6 +228,9 @@ func _make_room(wanted: Dictionary) -> void:
 		var head: Vector2 = stage.head_point(id)
 		var tall: float = maxf(foot.y - head.y, 20.0)
 		bodies.append(Rect2(minf(head.x, foot.x) - tall * 0.28, head.y, absf(head.x - foot.x) + tall * 0.56, tall))
+	for plate: PanelContainer in results.values():
+		if wanted.has(plate):
+			_settle(plate, wanted, before, taken, bodies)
 	for sign: Label in signs.values() + [_nest]:
 		if not _goal.has(sign):
 			_settle(sign, wanted, before, taken, bodies)
@@ -180,7 +239,7 @@ func _make_room(wanted: Dictionary) -> void:
 ## Finds the nearest place for one label that covers no other word, and as little
 ## of the `bodies` as can be. Where it already hangs is preferred, so it does not
 ## hop about while its neighbours walk.
-func _settle(label: Label, wanted: Dictionary, before: Dictionary, taken: Array[Rect2], bodies: Array[Rect2]) -> void:
+func _settle(label: Control, wanted: Dictionary, before: Dictionary, taken: Array[Rect2], bodies: Array[Rect2]) -> void:
 	var best: Vector2 = Vector2.ZERO
 	var least: float = INF
 	var tries: Array[Vector2] = _tries

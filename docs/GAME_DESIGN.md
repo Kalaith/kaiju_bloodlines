@@ -70,7 +70,9 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 - **Signs** (`ui/icon.gd`): elements, stats and powers each have a small drawn one, used
   wherever there would be a list of words. Its name shows under the pointer.
 - **Words over the paddock** (`ui/paddock_labels.gd`) keep off each other: names stay at
-  their owners' feet, and the places' signs move aside. Being idle is a sleepy sign.
+  their owners' feet, and the places' signs move aside. Morning gains rise with the
+  trained stat's sign and follow the kaiju as it moves. Names take priority over gains.
+  Three dots mean idle, and sleeping kaiju have a sleep sign.
 - **The title** shows the player's proudest kaiju, a legend if there is one, else the
   strongest, or a stranger before the first game.
 - **Upbringing**: Power thickens arms and lengthens claws, Guard adds armour,
