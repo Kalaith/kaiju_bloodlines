@@ -281,6 +281,7 @@
 		"store_funds": "${funds} available   ·   Space for {room} more",
 		"store_short": "Earn more funding with a demolition job at the City gate.",
 		"store_full": "The paddock is full. Eggs and kaiju in the wilds still need their places.",
+		"store_loading": "On the way…",
 		"store_sold": "Sold",
 		"store_buy": "Buy for ${price}",
 		"store_close": "Back to paddock",

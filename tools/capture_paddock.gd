@@ -90,9 +90,7 @@ func tour() -> void:
 	if not run.current().is_idle():
 		push_error("The idle button chose a busy kaiju")
 		failed = true
-	await press("store")
-	await seconds(2.0)
-	await shot("kaiju_store")
+	await _store_arrivals(main, run)
 	var funds: int = run.funds
 	var baby: String = run.store_baby(1).genome.name
 	await press("buy_1")
@@ -101,6 +99,8 @@ func tour() -> void:
 		push_error("The chosen baby did not join at the displayed price")
 		failed = true
 	await press("store")
+	await frames(4)
+	await shot("store_sold")
 	if play.buttons.has("buy_1") or not play.buttons.buy_0.disabled:
 		push_error("Sold or full places still available")
 		failed = true
@@ -186,3 +186,41 @@ func _check_assignment(run: RefCounted, chosen: int) -> void:
 		if button.has_node("Assigned") != (i == chosen) or run.district != chosen:
 			push_error("District checkmark disagrees with the job")
 			failed = true
+
+
+func _store_arrivals(main: Node, run: RefCounted) -> void:
+	# Hold the queue at the two transient states for deterministic captures.
+	main.portraits.set_process(false)
+	await press("store")
+	await frames(4)
+	var positions: Array[Rect2] = []
+	for i in range(3):
+		positions.append(play.buttons["buy_%d" % i].get_global_rect())
+	await shot("store_loading")
+	main.portraits.set_process(true)
+	for frame in range(180):
+		await frames(1)
+		if play._store.find_child("Portrait2", true, false).texture != null:
+			break
+	main.portraits.set_process(false)
+	await shot("store_arriving")
+	if play._store.find_child("Portrait2", true, false).texture == null or not main.portraits.is_busy():
+		push_error("Missed the partial store row")
+		failed = true
+	await press_key(KEY_ESCAPE, 1, 4)
+	await press("store")
+	main.portraits.set_process(true)
+	for frame in range(180):
+		await frames(1)
+		if not main.portraits.is_busy():
+			break
+	await frames(4)
+	for i in range(3):
+		var image: TextureRect = play._store.find_child("Portrait%d" % i, true, false)
+		var expected := TextureRect.new()
+		main.portraits.ask(run.store_baby(i), expected, false)
+		if image.texture == null or image.texture != expected.texture or positions[i] != play.buttons["buy_%d" % i].get_global_rect():
+			push_error("Wrong portrait or moved purchase button in slot %d" % i)
+			failed = true
+		expected.free()
+	await shot("kaiju_store")

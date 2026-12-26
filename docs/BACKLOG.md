@@ -76,11 +76,6 @@ happened before deciding whether a change is needed.
 
 ## Kaiju, portraits and movement
 
-- [ ] **G01 · Give the store portraits a clean entrance.** In `kaiju_store.gd`
-  and `portraits.gd`, inspect the first uncached frame, the first finished
-  portrait and the complete row. Reserve a stable silhouette or loading
-  treatment until the correct baby appears. Close and reopen during sculpting,
-  then buy the middle baby. No shifting buttons, stale portraits or empty sold tiles.
 - [ ] **G02 · Frame faces consistently.** Compare the store's whole-body views
   with Book and fight portraits of a crawler, upright brute, winged baby and
   multi-headed adult. Tune `portraits.gd` so the face reads at a glance and a

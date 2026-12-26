@@ -140,6 +140,7 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   This takes no time and leaves family links intact.
 - **Kaiju Store.** The player can buy a baby even when no two kaiju can breed.
   Three babies are offered each day for $12 each (`store` in `data/balance.json`).
+  Tracks mark each pending portrait so the purchase buttons stay put as babies appear.
   Each is a new founder at zero growth. A purchase takes one free place and no time.
   Eggs and absent kaiju keep their places. Stock follows the seed and day, and sold
   places stay sold after a reload. No kaiju follow a demolition crew home.

@@ -66,6 +66,8 @@ func _offer(run: RefCounted, offers: HBoxContainer, slot: int) -> void:
 	image.custom_minimum_size = Vector2(256, 256)
 	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.name = "Portrait%d" % slot
+	image.draw.connect(_draw_waiting.bind(image))
 	box.add_child(image)
 	screen.main.portraits.ask(baby, image, false)
 	var title: Label = Style.ui.label(baby.genome.name, 30)
@@ -82,6 +84,22 @@ func _offer(run: RefCounted, offers: HBoxContainer, slot: int) -> void:
 	screen.buttons["buy_%d" % slot] = buy
 	if not buy.disabled and _first == null:
 		_first = buy
+
+
+## A texture assignment redraws the same rect, replacing the tracks in one frame.
+func _draw_waiting(image: TextureRect) -> void:
+	if image.texture != null:
+		return
+	var middle: Vector2 = image.size * 0.5
+	for step in range(3):
+		var ink := Color(Style.palette.accent, 0.35 + step * 0.28)
+		var pad := middle + Vector2((step - 1) * 55, -12 if step != 1 else -40)
+		image.draw_circle(pad, 14, ink, true, -1, true)
+		for toe in range(-1, 2):
+			var tip: Vector2 = pad + Vector2.UP.rotated(toe * 0.74 + 0.45) * 22
+			image.draw_circle(tip, 6, ink, true, -1, true)
+	image.draw_string(image.get_theme_default_font(), Vector2(0, middle.y + 48),
+		Text.label("store_loading"), HORIZONTAL_ALIGNMENT_CENTER, image.size.x, 22, Style.palette.muted)
 
 
 func _buy(slot: int) -> void:
