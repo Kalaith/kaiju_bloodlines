@@ -121,6 +121,8 @@ func _add(shape: String, at: Vector3, size: Vector3, material: Material, turned:
 	var node := MeshInstance3D.new()
 	node.mesh = _shape(shape)
 	node.material_override = material
+	if material is ShaderMaterial and material.shader == TARGET:
+		node.set_instance_shader_parameter("own", fmod(get_child_count() * 0.37, 1.0))
 	node.transform = Transform3D(Basis(turned).scaled_local(size), at)
 	add_child(node)
 	return node

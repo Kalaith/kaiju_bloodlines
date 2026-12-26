@@ -11,10 +11,12 @@ uniform float unit = 1.0;
 uniform float grain = 1.0;
 uniform float glow = 0.0;
 uniform float cracks = 0.0;
+// Tells pieces apart. Set once for each: worked out from its size or interpolated, the
+// smallest rounding error would turn the hashed panes into flickering static.
+instance uniform float own = 0.0;
 varying vec3 size;
 varying vec3 local;
 varying vec3 face;
-varying float own;
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -31,7 +33,6 @@ void vertex() {
 	size = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) / unit;
 	local = VERTEX * size;
 	face = NORMAL;
-	own = fract(float(INSTANCE_ID) * 0.37 + size.x * 3.1 + size.y * 7.7);
 }
 
 void fragment() {
@@ -45,7 +46,8 @@ void fragment() {
 	float rough = 0.85;
 	paint *= 0.86 + 0.28 * noise(at * 6.0 / grain + own * 9.0);
 	if (kind == 1) {
-		vec2 pane = at / vec2(0.24, 0.5) / grain;
+		// As tall as a storey, so no sliver of glass shows below the frame.
+		vec2 pane = at / vec2(0.24, 0.52) / grain;
 		vec2 in_pane = fract(pane + vec2(0.0, 0.5));
 		float frame = max(step(in_pane.x, 0.1), step(in_pane.y, 0.07)) * upright;
 		float tint = hash(floor(pane) + own * 17.0);
