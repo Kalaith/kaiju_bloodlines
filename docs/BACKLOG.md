@@ -66,6 +66,41 @@ without migration and check that an old or malformed save cannot crash Continue.
   losses and boss results. Tune the curve so skipping training has a cost
   and a lab at zero confidence can rebuild after losing a key defender.
 
+## Paddock and city polish
+
+- [ ] Let kaiju show what they need. Have tired ones glance at the dog bed,
+  injured ones favour a limb and eligible mates take an interest in each
+  other. While carried, perk up or struggle over grounds with a known
+  preference. Check healthy and injured bodies, related pairs and untried
+  grounds. Clear the reaction when the player moves away or cancels.
+- [ ] Build on Pip's 15-day boss warning. Give each boss a distinct sign on
+  the horizon at ten days, send patrols through the city at five and thin
+  traffic under warning lights at two. On attack night add searchlights,
+  sirens and nervous kaiju. Let the World Eater loom larger each day.
+  Capture each stage, an overlapping raid and the all-clear after battle.
+- [ ] Once City Confidence is tracked, show it in the skyline. Progress from
+  shuttered shops and evacuations through sparse traffic, normal bustle,
+  construction and finally celebrations with a named kaiju on a billboard.
+  Drive the same district up and down through all five looks. Keep raid
+  damage, demolition dust and approaching boss warnings legible throughout.
+- [ ] Let Pip offer hints when the player stalls. Look towards unused training
+  grounds, explain repeated rejected drops, flag an unguarded first raid
+  and draw attention to an affordable Lab upgrade. Check that success
+  retires the matching hint for the session, routine advice yields to danger
+  and the explicit death warnings always remain available.
+- [ ] Make paddock drops more forgiving. Accept destination signs, widen
+  safe targets slightly and keep the last highlighted safe target for up
+  to 100 ms over empty ground. A direct target always wins. Never extend
+  or remember risky targets such as Watch and the Wilds. Test fast releases,
+  adjacent grounds, blocked places, cancellation and expiry. Keep the
+  highlight in sync with the drop and preserve all confirmations.
+- [ ] Build anticipation around hatching and transformation. Let eggs rock
+  and crack as hatching nears and parents check the nest. Show elemental
+  flickers only when evolution readiness is already known. Have neighbours
+  turn towards a breakthrough and let a legend briefly light the paddock.
+  Check accelerated hatching, absent parents, secret forms and skipping a
+  busy morning without delaying play or changing the results.
+
 ## Finishing each item
 
 - Paths above refer to `scripts/presentation/`, its `ui/` and `kaiju/` folders,
