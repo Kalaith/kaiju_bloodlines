@@ -30,7 +30,15 @@ func tour() -> void:
 			failed = true
 	await seconds(0.3)
 	await shot("paddock_card")
-	await press("card")
+	await _click_away()
+	await click(body_point(8), 1, 3)
+	if not play.card.visible:
+		push_error("Could not reopen stats")
+		failed = true
+	await press_key(KEY_ESCAPE, 1, 3)
+	if play.card.visible or main.screens.current != play:
+		push_error("Escape did not dismiss stats")
+		failed = true
 	await drag_to(6, "power", "paddock_drag")
 	if run.roster[5].job != "power":
 		push_error("Dragging to a ground did nothing")
@@ -88,7 +96,7 @@ func tour() -> void:
 	await press("pair")
 	await seconds(1.0)
 	await shot("paddock_eggs")
-	await press("pair")
+	await _click_away()
 	run.selected = 7
 	await press("card")
 	await frames(3)
@@ -97,6 +105,28 @@ func tour() -> void:
 		push_error("The camera did not go close")
 		failed = true
 	await sculpted("paddock_close", 1.5)
+	var start := Vector2(210, 420)
+	var move := Vector2(80, 0)
+	InputFeed.send(InputFeed.mouse_button(start, true))
+	await frames(1)
+	InputFeed.send(InputFeed.mouse_motion(start + move, move, MOUSE_BUTTON_LEFT))
+	await frames(1)
+	InputFeed.send(InputFeed.mouse_button(start + move, false))
+	await frames(2)
+	if play.stage.focus != 7 or not play.card.visible:
+		push_error("Rotating the view dismissed stats")
+		failed = true
+	await _click_away()
+
+
+func _click_away() -> void:
+	var at := Vector2(100, 400)
+	if play.card.get_global_rect().has_point(at):
+		at.x = 1800
+	await click(at, 1, 3)
+	if play.card.visible or play.stage.focus != -1:
+		push_error("Clicking away did not dismiss " + play.card.page)
+		failed = true
 
 
 func _check_results(run: RefCounted) -> void:

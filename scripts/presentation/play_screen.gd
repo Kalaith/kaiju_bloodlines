@@ -658,8 +658,10 @@ func _on_visitor(welcome: bool) -> void:
 ## closes whatever is open.
 func _click(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.anyone(stage.pick(at))
-	if card.visible and card.page in ["parents", "mates", "plan"]:
-		if kaiju != null and _may_breed(kaiju):
+	if card.visible and kaiju == null:
+		close_card()
+	elif card.visible and card.page in ["parents", "mates", "plan"]:
+		if _may_breed(kaiju):
 			if card.page == "parents":
 				_on_parent(kaiju)
 			else:
@@ -668,8 +670,6 @@ func _click(at: Vector2) -> void:
 		main.open_book(kaiju.id)
 	elif kaiju != null:
 		_on_select(kaiju.id)
-	elif card.visible:
-		close_card()
 	elif stage.place_at(at) in Genes.STATS:
 		open_machines(stage.place_at(at))
 	elif machines.visible:
@@ -775,8 +775,12 @@ func _release(at: Vector2) -> void:
 		_drop(at)
 		return
 	_let_go()
-	if was and _dragged < DRAG and stage.focus == NOBODY:
+	if not was or _dragged >= DRAG:
+		return
+	if stage.focus == NOBODY:
 		_click(at)
+	elif card.visible:
+		close_card()
 
 
 ## Back closes the card or the machines first; then it is main's.
