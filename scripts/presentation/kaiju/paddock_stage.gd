@@ -48,9 +48,9 @@ func _init() -> void:
 	nest = Nest.new()
 	add_child(nest)
 	# All districts are in sight beyond the gate.
-	for i in range(City.LANDMARKS.size()):
-		var along: float = i - (City.LANDMARKS.size() - 1) * 0.5
-		city.add_landmark(City.LANDMARKS.keys()[i], Vector3(along * 7.4, 0, -28.0 + absf(along) * 1.2), 1.5)
+	for i in range(City.LOOKS.size()):
+		var along: float = i - (City.LOOKS.size() - 1) * 0.5
+		city.add_landmark(City.LOOKS.keys()[i], Vector3(along * 7.4, 0, -28.0 + absf(along) * 1.2), 1.5)
 	overview()
 
 
@@ -169,6 +169,7 @@ func go_close(id: int) -> void:
 func _process(delta: float) -> void:
 	for id: int in _living:
 		_live(id, _living[id], delta)
+	_press_down()
 	_aim(delta)
 	var chosen: KaijuView = view_of(selected)
 	_ring.visible = chosen != null and focus == -1 and chosen.plan != null
@@ -176,6 +177,15 @@ func _process(delta: float) -> void:
 		_ring.position = chosen.position + Vector3(0, 0.03, 0)
 		var size: float = 0.7 + 1.0 * chosen.plan.scale
 		_ring.scale = Vector3(size, 0.4, size)
+
+
+## Whoever is in the bed or the tar leaves a mark there.
+func _press_down() -> void:
+	var at: Dictionary = {Grounds.REST: [], "endurance": []}
+	for life: Dictionary in _living.values():
+		if at.has(life.place) and life.view.plan != null and life.view.position.distance_to(life.home) < _patch * 0.6:
+			at[life.place].append(life.view.position)
+	grounds.press(at)
 
 
 func _live(id: int, life: Dictionary, delta: float) -> void:

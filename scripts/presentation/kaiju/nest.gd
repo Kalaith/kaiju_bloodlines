@@ -22,17 +22,24 @@ var _filled: bool = false
 func _init() -> void:
 	var straw := RandomNumberGenerator.new()
 	straw.seed = 7
-	var stalk := BoxMesh.new()
-	stalk.size = Vector3(0.3, 0.02, 0.02)
-	stalk.material = Grounds.plain(Color("a8873f"))
-	var places: Array[Transform3D] = []
-	for i in range(230):
-		var angle: float = straw.randf() * TAU
-		var high: float = straw.randf()
-		var out: float = WIDE - 0.06 * high + straw.randf_range(-0.05, 0.05)
-		var lie := Basis(Vector3.UP, angle + PI * 0.5 + straw.randf_range(-0.5, 0.5)) * Basis(Vector3.BACK, straw.randf_range(-0.3, 0.3))
-		places.append(Transform3D(lie, Vector3(cos(angle) * out, 0.03 + high * 0.11, sin(angle) * out * 0.8)))
-	add_child(Grounds.many(stalk, places))
+	# Old straw under new, the newest on top, and what was kicked out round it.
+	for heap: Array in [[Color("7f6630"), 90, 0.0, 0.5], [Color("a8873f"), 120, 0.3, 0.5], [Color("c7a758"), 50, 0.75, 0.9]]:
+		var stalk := BoxMesh.new()
+		stalk.size = Vector3(0.3, 0.018, 0.018)
+		stalk.material = Grounds.plain(heap[0])
+		var places: Array[Transform3D] = []
+		for i in range(heap[1]):
+			var angle: float = straw.randf() * TAU
+			var high: float = lerpf(heap[2], 1.0, straw.randf())
+			var out: float = WIDE - 0.06 * high + straw.randf_range(-0.05, 0.05)
+			var lie := Basis(Vector3.UP, angle + PI * 0.5 + straw.randf_range(-heap[3], heap[3])) * Basis(Vector3.BACK, straw.randf_range(-0.3, 0.3))
+			places.append(Transform3D(lie.scaled_local(Vector3(straw.randf_range(0.6, 1.1), 1, 1)), Vector3(cos(angle) * out, 0.03 + high * 0.11, sin(angle) * out * 0.8)))
+		for i in range(14):
+			# Flat on the floor of it, under the eggs, and a few strays outside.
+			var angle: float = straw.randf() * TAU
+			var out: float = straw.randf_range(0.02, 0.34) if i < 11 else straw.randf_range(0.54, 0.62)
+			places.append(Transform3D(Basis(Vector3.UP, straw.randf() * TAU).scaled_local(Vector3(0.6, 0.7, 0.7)), Vector3(cos(angle) * out, 0.044 if i < 11 else 0.015, sin(angle) * out * 0.8)))
+		add_child(Grounds.many(stalk, places))
 	var floor := MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = WIDE

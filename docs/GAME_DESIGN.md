@@ -188,6 +188,19 @@ gains one day per purchase. These upgrades work with or without a mixer.
   and each pupil gets the training bonus once. Tired pupils taking a rest, city crews
   and peaked kaiju do not count as students.
 
+## The paddock and the city
+
+- The gate is the entrance of a work site: striped posts and bar, cones, a hatched
+  stop line and an orange wrecking sign. Watch keeps its bare wooden stakes.
+- The grounds, bed and nest show wear (`ground_props.gd`, `pad.gdshader`). Whoever
+  lies on the bed presses it down and whoever wades in the tar sends out rings.
+- Each district is known by one landmark (`landmarks.gd`), the same in the skyline, its
+  arena and its demolition. All of them are a shade quieter than any kaiju.
+- A demolition job leaves low pale dust over its district for that day. A raided
+  landmark stands broken on props under fire and black smoke until repairs finish.
+- Windows, joints and lamps too small to see melt into one tone, and the ground runs
+  into the haze at the foot of the sky (`sky.gdshader`), so nothing far away sparkles.
+
 ## The morning after
 
 Raid, wilds and demolition reports each have their own close button.

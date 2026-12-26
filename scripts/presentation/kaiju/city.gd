@@ -2,6 +2,7 @@ extends Node3D
 ## The city around the square: blocks of different buildings with traffic between
 ## them, a landmark for each district, and what fights and rampages do to it.
 const Tracks = preload("res://scripts/presentation/kaiju/tracks.gd")
+const Landmarks = preload("res://scripts/presentation/kaiju/landmarks.gd")
 const BUILDING = preload("res://shaders/building.gdshader")
 const CAR = preload("res://shaders/car.gdshader")
 const BLOCK: float = 3.0
@@ -19,30 +20,6 @@ const LOOKS: Dictionary = {
 	"harbour": {"walls": [Color("3f5a66"), Color("6a5648"), Color("4a6470")], "kinds": [2, 0, 3, 1, 5], "tall": 0.7},
 	"reservoir": {"walls": [Color("4a6058"), Color("56625e"), Color("66705f")], "kinds": [2, 1, 5, 1, 1], "tall": 0.6},
 }
-const STONE := Color("7d7464")
-const STEEL := Color("6f7a86")
-const RUST := Color("8a4b32")
-const LAMP := Color("ffb45c")
-## Each landmark from simple shapes: [shape, where its middle is, size, colour, glow].
-const LANDMARKS: Dictionary = {
-	"towers": [["box", Vector3(0, 1.2, 0), Vector3(1.1, 2.4, 1.1), Color("38607c"), 0.0], ["box", Vector3(0, 3.0, 0), Vector3(0.8, 1.5, 0.8), Color("4a7894"), 0.0],
-		["box", Vector3(0, 4.1, 0), Vector3(0.5, 0.9, 0.5), Color("6aa0ba"), 0.15], ["cone", Vector3(0, 5.1, 0), Vector3(0.3, 1.3, 0.3), Color("c4d8e0"), 0.0], ["ball", Vector3(0, 5.75, 0), Vector3.ONE * 0.14, Color("ff5a4a"), 2.0]],
-	"foundry": [["box", Vector3(0, 0.5, 0), Vector3(2.4, 1.0, 1.4), RUST, 0.0], ["tube", Vector3(-0.8, 1.7, -0.3), Vector3(0.42, 2.8, 0.42), Color("6a4a42"), 0.0], ["tube", Vector3(0, 2.0, -0.3), Vector3(0.42, 3.4, 0.42), Color("6a4a42"), 0.0],
-		["tube", Vector3(-0.8, 3.12, -0.3), Vector3(0.46, 0.12, 0.46), LAMP, 1.6], ["tube", Vector3(0, 3.72, -0.3), Vector3(0.46, 0.12, 0.46), LAMP, 1.6], ["ball", Vector3(0.85, 1.0, 0), Vector3(1.0, 1.1, 1.0), Color("ff6a2a"), 0.9]],
-	"barracks": [["box", Vector3(0, 0.3, 0), Vector3(2.4, 0.6, 1.0), Color("4d5a3c"), 0.0], ["box", Vector3(-1.2, 1.1, 0), Vector3(0.2, 2.2, 0.2), STEEL, 0.0], ["box", Vector3(-1.2, 2.3, 0), Vector3(0.7, 0.4, 0.7), Color("5e6b48"), 0.0],
-		["cone", Vector3(-1.2, 2.7, 0), Vector3(0.9, 0.4, 0.9), Color("38412c"), 0.0], ["tube", Vector3(1.0, 1.2, 0), Vector3(0.16, 1.4, 0.16), STEEL, 0.0], ["ball", Vector3(1.0, 2.0, 0.1), Vector3(1.2, 1.2, 0.3), Color("a4b0b4"), 0.0], ["ball", Vector3(1.0, 2.0, 0.4), Vector3.ONE * 0.14, Color("ff5a4a"), 2.0]],
-	"old_walls": [["box", Vector3(0, 0.8, 0), Vector3(2.0, 1.6, 0.5), STONE, 0.0], ["tube", Vector3(-1.2, 1.3, 0), Vector3(0.9, 2.6, 0.9), STONE, 0.0], ["tube", Vector3(1.2, 1.3, 0), Vector3(0.9, 2.6, 0.9), STONE, 0.0],
-		["cone", Vector3(-1.2, 3.05, 0), Vector3(1.1, 0.9, 1.1), Color("5c3f3a"), 0.0], ["cone", Vector3(1.2, 3.05, 0), Vector3(1.1, 0.9, 1.1), Color("5c3f3a"), 0.0], ["box", Vector3(0, 0.5, 0.2), Vector3(0.6, 1.0, 0.2), LAMP, 0.5]],
-	"rail_yard": [["tube_lying", Vector3(0, 0.6, 0), Vector3(1.9, 2.8, 1.9), Color("56707c"), 0.12], ["box", Vector3(0, 0.3, 0), Vector3(2.9, 0.6, 1.5), Color("6e4c3c"), 0.0], ["box", Vector3(1.6, 1.3, 0.3), Vector3(0.5, 2.6, 0.5), Color("7a5644"), 0.0],
-		["ball", Vector3(1.6, 2.2, 0.58), Vector3(0.42, 0.42, 0.1), Color("fff0c0"), 1.2], ["box", Vector3(-0.4, 0.2, 1.3), Vector3(3.2, 0.36, 0.34), Color("a33a34"), 0.0]],
-	"night_market": [["box", Vector3(-1.1, 1.2, 0), Vector3(0.24, 2.4, 0.24), Color("b0332c"), 0.0], ["box", Vector3(1.1, 1.2, 0), Vector3(0.24, 2.4, 0.24), Color("b0332c"), 0.0], ["box", Vector3(0, 2.5, 0), Vector3(3.2, 0.24, 0.36), Color("c43a30"), 0.0], ["box", Vector3(0, 1.95, 0), Vector3(2.4, 0.16, 0.2), Color("b0332c"), 0.0],
-		["ball", Vector3(-0.6, 1.55, 0.1), Vector3(0.36, 0.46, 0.36), Color("ff8a3c"), 1.5], ["ball", Vector3(0, 1.5, 0.1), Vector3(0.42, 0.54, 0.42), Color("ff5a4a"), 1.5], ["ball", Vector3(0.6, 1.55, 0.1), Vector3(0.36, 0.46, 0.36), Color("ffc04a"), 1.5]],
-	"harbour": [["tube", Vector3(-0.9, 1.5, 0), Vector3(0.7, 3.0, 0.7), Color("d8d4c8"), 0.0], ["tube", Vector3(-0.9, 1.4, 0), Vector3(0.73, 0.5, 0.73), Color("b03a34"), 0.0], ["tube", Vector3(-0.9, 2.5, 0), Vector3(0.71, 0.4, 0.71), Color("b03a34"), 0.0], ["ball", Vector3(-0.9, 3.2, 0), Vector3.ONE * 0.5, Color("fff2b0"), 2.0],
-		["box", Vector3(0.9, 1.4, 0), Vector3(0.26, 2.8, 0.26), Color("c98a2c"), 0.0], ["box", Vector3(1.3, 2.7, 0), Vector3(2.4, 0.2, 0.2), Color("c98a2c"), 0.0], ["box", Vector3(2.2, 2.0, 0), Vector3(0.05, 1.3, 0.05), STEEL, 0.0], ["box", Vector3(2.2, 1.3, 0), Vector3(0.6, 0.3, 0.3), Color("3a6a8a"), 0.0]],
-	"reservoir": [["box", Vector3(0, 0.8, 0), Vector3(3.6, 1.6, 0.4), Color("8a8f8c"), 0.0], ["box", Vector3(-1.0, 1.0, 0.05), Vector3(0.3, 2.0, 0.5), Color("9aa09c"), 0.0], ["box", Vector3(1.0, 1.0, 0.05), Vector3(0.3, 2.0, 0.5), Color("9aa09c"), 0.0],
-		["box", Vector3(0, 0.7, 0.24), Vector3(0.5, 1.4, 0.08), Color("6fd0f0"), 0.5], ["box", Vector3(0, 0.03, 0.9), Vector3(3.2, 0.06, 1.4), Color("2f7fa0"), 0.15]],
-}
-
 ## The part of the square that stays free, asked for each block.
 var is_free: Callable
 ## {at, tall, parts: [[kind, index, transform]], gone (0 to 1), lean}
@@ -103,40 +80,18 @@ func add_landmark(id: String, at: Vector3, size: float) -> void:
 	mark.scale = Vector3.ONE * size
 	_built.add_child(mark)
 	_marks[id] = mark
-	for part: Array in LANDMARKS[id]:
-		var piece := MeshInstance3D.new()
-		var material := StandardMaterial3D.new()
-		material.albedo_color = part[3]
-		material.roughness = 0.8
-		if part[4] > 0.0:
-			material.emission_enabled = true
-			material.emission = part[3]
-			material.emission_energy_multiplier = part[4]
-		match part[0]:
-			"box":
-				piece.mesh = BoxMesh.new()
-			"ball":
-				piece.mesh = SphereMesh.new()
-			"cone":
-				piece.mesh = _tube(0.0)
-			_:
-				piece.mesh = _tube()
-		piece.mesh.surface_set_material(0, material)
-		piece.position = part[1]
-		if part[0] == "tube_lying":
-			piece.rotation.z = PI / 2.0
-		piece.scale = part[2]
-		mark.add_child(piece)
+	var whole := MeshInstance3D.new()
+	whole.mesh = Landmarks.mesh(id)
+	mark.add_child(whole)
 
 
-## Scheduled demolition and raid damage can happen on the same night.
-## A damaged landmark slumps until the city's repair crews finish.
+## Last night's job leaves a low cloud of dust over its district for the day.
+## A raided landmark stands broken and burning until the repair crews finish.
 func smoke_over(id: String, damaged: String) -> void:
 	if id == _smoking and damaged == _damaged:
 		return
 	if _marks.has(_damaged):
-		_marks[_damaged].rotation.z = 0.0
-		_marks[_damaged].scale.y = _marks[_damaged].scale.x
+		_marks[_damaged].get_child(0).mesh = Landmarks.mesh(_damaged)
 	_smoking = id
 	_damaged = damaged
 	for plume: CPUParticles3D in _plumes:
@@ -145,9 +100,7 @@ func smoke_over(id: String, damaged: String) -> void:
 	if _marks.has(id):
 		_add_smoke(id, false)
 	if _marks.has(damaged):
-		var mark: Node3D = _marks[damaged]
-		mark.scale.y = mark.scale.x * 0.5
-		mark.rotation.z = -0.42
+		_marks[damaged].get_child(0).mesh = Landmarks.mesh(damaged, true)
 		_add_smoke(damaged, true)
 
 
@@ -171,12 +124,22 @@ func _add_smoke(id: String, emergency: bool) -> void:
 	plume.scale_amount_max = 3.2
 	var ramp := Gradient.new()
 	ramp.offsets = [0.0, 0.12, 0.6, 1.0]
-	ramp.colors = [Color(1.0, 0.45, 0.12, 0.7), Color(0.14, 0.12, 0.13, 0.75), Color(0.22, 0.21, 0.23, 0.45), Color(0.3, 0.3, 0.32, 0.0)]
-	if emergency:
-		ramp.set_color(1, Color(0.86, 0.19, 0.04, 0.95))
-		ramp.set_color(2, Color(0.09, 0.06, 0.1, 0.85))
+	ramp.colors = [Color(1.0, 0.45, 0.12, 0.8), Color(0.86, 0.19, 0.04, 0.95), Color(0.09, 0.06, 0.1, 0.85), Color(0.3, 0.3, 0.32, 0.0)]
+	if not emergency:
+		# Pale dust that never gets far off the ground.
+		ramp.colors = [Color(0.72, 0.64, 0.52, 0.0), Color(0.72, 0.64, 0.52, 0.5), Color(0.62, 0.57, 0.5, 0.3), Color(0.55, 0.52, 0.48, 0.0)]
+		plume.lifetime = 4.5
+		plume.preprocess = 4.5
+		plume.spread = 70.0
+		plume.initial_velocity_min = 0.25
+		plume.initial_velocity_max = 0.7
+		plume.gravity = Vector3(0.06, -0.03, 0)
+		plume.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		plume.emission_box_extents = Vector3(2.4, 0.2, 0.8)
+		plume.scale_amount_min = 1.4
+		plume.scale_amount_max = 2.6
 	plume.color_ramp = ramp
-	plume.position = _marks[id].position + Vector3(0, 0.6, 0)
+	plume.position = _marks[id].position + (Vector3(0, 0.6, 0) if emergency else Vector3(0, 0.4, 1.6))
 	_built.add_child(plume)
 	plume.emitting = true
 

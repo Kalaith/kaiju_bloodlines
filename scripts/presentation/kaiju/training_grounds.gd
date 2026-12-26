@@ -3,6 +3,7 @@ extends Node3D
 ## the middle, the gate to the city behind, and the fence around it all. It says where each kaiju belongs
 ## and which place is under a point, and lights places up while one is dragged.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Props = preload("res://scripts/presentation/kaiju/ground_props.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const PAD = preload("res://shaders/pad.gdshader")
 const TUFT = preload("res://shaders/tuft.gdshader")
@@ -27,6 +28,8 @@ const EARTH: Dictionary = {"power": Color("5a4433"), "guard": Color("4a505e"), "
 ## What each place is made of, as `kind` in pad.gdshader.
 const GRASS: int = 0
 const TAR: int = 7
+## As many as pad.gdshader has room for.
+const PRESSED: int = 16
 const MADE_OF: Dictionary = {"spa": 4, "garden": 0, "academy": 3, "treatment": 2, "power": 1, "guard": 2, "reflex": 3, "endurance": 4, "rest": 5, "city": 6, "watch": 1, "wilds": 1}
 ## How square the fence is: 2 is an ellipse, more fills out the corners.
 const SQUARE: float = 4.0
@@ -38,6 +41,7 @@ var spots: Dictionary = {}
 var _patch: float = 0.0
 var _resting: int = -1
 var _built: Node3D
+var _tar: ShaderMaterial
 ## The bed's fat rim, which hides whoever lies behind it from a low camera.
 var bed_rim: MeshInstance3D
 ## Machine id -> the machine standing on its ground.
@@ -70,7 +74,15 @@ func arrange(patch: float, resting: int) -> void:
 		props.position = at
 		props.scale = Vector3.ONE * patch
 		_built.add_child(props)
-		call("_furnish_" + job, props)
+		match job:
+			"power":
+				Props.power(props)
+			"guard":
+				Props.guard(props)
+			"reflex":
+				Props.reflex(props)
+			_:
+				_furnish_endurance(props)
 	_make_bed(Vector3(0, 0, 0.42 * patch), Vector2(1.16, 0.12 + rows * 0.49) * patch)
 	_add_spot(CITY, Vector3(0, 0, -(1.5 + extra) * patch), Vector2(1.14, 0.46) * patch, Color("3a3d48"))
 	_add_spot(WATCH, Vector3(0, 0, half.y + 0.46 * patch), Vector2(1.5, 0.38) * patch, Color("5a4a38"))
@@ -78,8 +90,7 @@ func arrange(patch: float, resting: int) -> void:
 	_build_trail()
 	_build_stakes()
 	_grow_tufts()
-	_boxes(_built, Color("8d8798"), [[Vector3(-0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)], [Vector3(0.62 * patch, 0.95, -half.y), Vector3(0.3, 1.9, 0.3)]])
-	_boxes(_built, Color("c9a45c"), [[Vector3(0, 1.8, -half.y), Vector3(1.24 * patch + 0.7, 0.16, 0.2)]])
+	Props.gate(_built, patch, half.y)
 
 
 ## Puts these machines on their grounds, where they are not there yet.
@@ -234,6 +245,19 @@ func sign_at(job: String) -> Vector3:
 	return spots[job].at + Vector3(0, 0, spots[job].half.y * 1.04)
 
 
+## Tells the bed and the tar where weight presses on them now: {place: [points]}.
+func press(at: Dictionary) -> void:
+	for place: String in [REST, "endurance"]:
+		var material: ShaderMaterial = spots[REST].material if place == REST else _tar
+		var points: PackedVector3Array = []
+		for one: Vector3 in at.get(place, []).slice(0, PRESSED):
+			points.append(one / _patch)
+		material.set_shader_parameter("pressed_count", points.size())
+		if not points.is_empty():
+			points.resize(PRESSED)
+			material.set_shader_parameter("pressed", points)
+
+
 ## The middle of the beam over the gate.
 func over_gate() -> Vector3:
 	return spots[CITY].at + Vector3(0, 0.86 * _patch, -spots[CITY].half.y)
@@ -248,6 +272,8 @@ func glow(job: String, colour: Variant = null) -> void:
 func _add_spot(job: String, at: Vector3, size: Vector2, colour: Color) -> void:
 	var pad := MeshInstance3D.new()
 	var material: ShaderMaterial = _surface(MADE_OF[job], colour, 0.0 if job == REST else 0.09)
+	material.set_shader_parameter("middle", Vector2(at.x, at.z) / _patch)
+	material.set_shader_parameter("reach", size / _patch)
 	pad.mesh = _floor(size, material)
 	pad.position = at + Vector3(0, 0.025, 0)
 	_built.add_child(pad)
@@ -262,6 +288,7 @@ func _surface(kind: int, colour: Color, worn: float) -> ShaderMaterial:
 	material.set_shader_parameter("kind", kind)
 	material.set_shader_parameter("room", _patch)
 	material.set_shader_parameter("worn", worn)
+	material.set_shader_parameter("middle", Vector2.ZERO)
 	return material
 
 
@@ -448,6 +475,7 @@ func _make_bed(at: Vector3, size: Vector2) -> void:
 	rim.position = at
 	_built.add_child(rim)
 	bed_rim = rim
+	Props.bed_wear(rim, Vector3.ZERO, size, _patch)
 	var bone := Node3D.new()
 	bone.position = Vector3(-1.0 * _patch, 0, half.y - 0.44 * _patch)
 	bone.rotation.y = 0.35
@@ -457,6 +485,11 @@ func _make_bed(at: Vector3, size: Vector2) -> void:
 	_boxes(bone, Color("cfc4a8"), [[Vector3(0, 0.05, 0), Vector3(0.36, 0.07, 0.08)]])
 	_balls(bone, ivory, [[Vector3(-0.19, 0.05, -0.05), Vector3.ONE * 0.12], [Vector3(-0.19, 0.05, 0.05), Vector3.ONE * 0.12],
 		[Vector3(0.19, 0.05, -0.05), Vector3.ONE * 0.12], [Vector3(0.19, 0.05, 0.05), Vector3.ONE * 0.12]], 14)
+
+
+## How much of its height the bed's rim has here: it is trodden flat in front.
+static func rim_dip(on: Vector3, size: Vector2) -> float:
+	return 1.0 - 0.72 * (1.0 - smoothstep(0.3, 0.55, absf(on.x) / size.x)) * (1.0 if on.z > 0.0 else 0.0)
 
 
 ## A tube round the outline of a place, flattened at the middle of the front.
@@ -469,7 +502,7 @@ static func _rim(size: Vector2, thick: float, material: Material) -> ArrayMesh:
 		var on: Vector3 = _outline(size, i / float(around))
 		var along: Vector3 = (_outline(size, (i + 0.5) / around) - _outline(size, (i - 0.5) / around)).normalized()
 		var out: Vector3 = Vector3.UP.cross(along)
-		var dip: float = 1.0 - 0.72 * (1.0 - smoothstep(0.3, 0.55, absf(on.x) / size.x)) * (1.0 if on.z > 0.0 else 0.0)
+		var dip: float = rim_dip(on, size)
 		for k in range(facets + 1):
 			var angle: float = TAU * k / facets
 			tool.set_normal((out * cos(angle) + Vector3.UP * sin(angle)).normalized())
@@ -507,44 +540,14 @@ static func _balls(into: Node3D, material: Material, balls: Array, facets: int =
 	into.add_child(many(ball, places))
 
 
-## Boulders to smash, some already in pieces.
-func _furnish_power(into: Node3D) -> void:
-	_balls(into, plain(Color("6f655b")), [
-		[Vector3(-0.72, 0.16, -0.5), Vector3(0.5, 0.46, 0.44)], [Vector3(-0.3, 0.12, -0.6), Vector3(0.36, 0.32, 0.34)],
-		[Vector3(0.42, 0.2, -0.56), Vector3(0.56, 0.54, 0.46)], [Vector3(0.8, 0.1, -0.42), Vector3(0.3, 0.26, 0.3)],
-		[Vector3(-0.88, 0.04, 0.3), Vector3(0.18, 0.14, 0.18)], [Vector3(0.02, 0.03, 0.55), Vector3(0.14, 0.1, 0.14)],
-		[Vector3(0.12, 0.05, 0.5), Vector3(0.1, 0.1, 0.12)], [Vector3(0.88, 0.04, 0.42), Vector3(0.2, 0.14, 0.16)]])
-
-
-## A thick wall to lean into, braced and banded.
-func _furnish_guard(into: Node3D) -> void:
-	_boxes(into, Color("7d8292"), [[Vector3(0, 0.24, -0.6), Vector3(1.6, 0.48, 0.16)]])
-	_boxes(into, Color("4a4d5a"), [[Vector3(-0.8, 0.29, -0.6), Vector3(0.14, 0.58, 0.24)], [Vector3(0, 0.27, -0.6), Vector3(0.1, 0.54, 0.22)],
-		[Vector3(0.8, 0.29, -0.6), Vector3(0.14, 0.58, 0.24)]])
-	_boxes(into, Color("c9a45c"), [[Vector3(0, 0.38, -0.51), Vector3(1.6, 0.05, 0.03)], [Vector3(0, 0.12, -0.51), Vector3(1.6, 0.05, 0.03)]])
-
-
-## Lanes to race along, with hurdles.
-func _furnish_reflex(into: Node3D) -> void:
-	var lines: Array = []
-	for i in range(4):
-		lines.append([Vector3(0, 0.012, -0.5 + i * 0.34), Vector3(1.72, 0.008, 0.022)])
-	_boxes(into, Color("e8dcc4"), lines)
-	var hurdles: Array = []
-	for x: float in [-0.75, 0.0, 0.75]:
-		hurdles.append([Vector3(x, 0.17, -0.6), Vector3(0.44, 0.045, 0.03)])
-		hurdles.append([Vector3(x - 0.2, 0.09, -0.6), Vector3(0.03, 0.18, 0.03)])
-		hurdles.append([Vector3(x + 0.2, 0.09, -0.6), Vector3(0.03, 0.18, 0.03)])
-	_boxes(into, Color("d8d2c4"), hurdles)
-
-
 ## A pool of tar to wade through.
 func _furnish_endurance(into: Node3D) -> void:
 	var tar: StandardMaterial3D = plain(Color("14111a"))
 	tar.roughness = 0.15
 	tar.metallic_specular = 0.8
 	var pool := MeshInstance3D.new()
-	pool.mesh = _floor(Vector2(0.88, 0.56), _surface(TAR, Color("2c2119"), 0.03))
+	_tar = _surface(TAR, Color("2c2119"), 0.03)
+	pool.mesh = _floor(Vector2(0.88, 0.56), _tar)
 	pool.position.y = 0.01
 	into.add_child(pool)
 	_balls(into, tar, [[Vector3(-0.6, 0.01, 0.36), Vector3(0.13, 0.1, 0.13)], [Vector3(0.05, 0.01, -0.36), Vector3(0.17, 0.13, 0.17)],

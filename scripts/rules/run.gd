@@ -57,6 +57,8 @@ var district: int = 0
 ## crew: [each kaiju as it was on the job]},
 ## or empty. Not saved, like the news.
 var report: Dictionary = {}
+## The district of last night's job, also once its report is closed. Not saved.
+var worked: String = ""
 ## Today's store stock is seeded. Only purchases need saving.
 var sold: Array[int] = []
 ## District under emergency repair until tomorrow, even after the report closes.
@@ -675,9 +677,11 @@ func _become_legend(kaiju: RefCounted, legend: String) -> void:
 ## The party's day in the city: growth, essence and pay.
 func _rampage() -> void:
 	report = {}
+	worked = ""
 	if party.is_empty():
 		return
 	var where: Dictionary = offers()[district]
+	worked = where.id
 	var thanks: Array = Rampage.district(where.id).thanks
 	report = {"district": where.id, "element": where.element, "amount": 0, "paid": 0, "thanks": thanks[day % thanks.size()], "tales": [],
 		"crew": party.map(func(id: int) -> RefCounted: return Kaiju.from_snapshot(find(id).snapshot()))}

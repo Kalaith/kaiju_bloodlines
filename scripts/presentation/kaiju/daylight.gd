@@ -14,16 +14,17 @@ const MOODS: Dictionary = {
 		"haze": Color("3a2c44"), "key": Color("ffc490"), "strong": 1.35, "from": Vector3(-0.62, 0.85, 0), "rim": Color("ff6f5c"), "edge": 0.8},
 }
 
+const SKY = preload("res://shaders/sky.gdshader")
+
 var mood: String = ""
-var _sky := ProceduralSkyMaterial.new()
+var _sky := ShaderMaterial.new()
 var _world := Environment.new()
 var _key := DirectionalLight3D.new()
 var _rim := DirectionalLight3D.new()
 
 
 func _init() -> void:
-	_sky.sky_curve = 0.1
-	_sky.sun_angle_max = 0.0
+	_sky.shader = SKY
 	_world.background_mode = Environment.BG_SKY
 	_world.sky = Sky.new()
 	_world.sky.sky_material = _sky
@@ -53,10 +54,8 @@ func show_mood(id: String) -> void:
 		return
 	mood = id
 	var look: Dictionary = MOODS[id]
-	_sky.sky_top_color = look.top
-	_sky.sky_horizon_color = look.horizon
-	_sky.ground_horizon_color = (look.horizon as Color).lerp(look.haze, 0.6)
-	_sky.ground_bottom_color = look.below
+	for part: String in ["top", "horizon", "haze", "below"]:
+		_sky.set_shader_parameter(part, look[part])
 	_world.ambient_light_color = look.ambient
 	_world.ambient_light_energy = look.soft
 	_world.fog_light_color = look.haze

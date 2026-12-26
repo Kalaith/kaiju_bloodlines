@@ -7,6 +7,11 @@ uniform vec3 first_essence : source_color;
 uniform vec3 second_essence : source_color;
 uniform int kind = 0; // 0 grass, 1 dirt, 2 stone, 3 track, 4 bank, 5 quilt, 6 road, 7 tar
 uniform float room = 3.3;
+uniform vec2 middle; // of this place, and half its size
+uniform vec2 reach = vec2(1.0);
+// Where someone lies on the bed or wades in the tar.
+uniform vec3 pressed[16];
+uniform int pressed_count = 0;
 uniform float worn = 0.1; // how ragged the edge is
 varying vec3 spot;
 
@@ -75,6 +80,10 @@ void fragment() {
 		// Rake marks along the lanes, scuffed where most feet land.
 		colour *= 0.92 + 0.08 * sin(p.y * 260.0);
 		colour = mix(colour, tint * 0.55, smoothstep(0.6, 0.85, noise(vec2(p.x * 7.0, p.y * 18.0))) * 0.55);
+		// Kicked up most at both ends, where they push off and turn.
+		float ends = smoothstep(0.55, 0.95, abs(p.x - middle.x) / reach.x);
+		float scuff = smoothstep(0.58, 0.72, noise(vec2(p.x * 26.0, p.y * 9.0)) * (0.62 + 0.5 * ends));
+		colour = mix(colour, tint * vec3(1.45, 1.6, 1.7) * 0.8, scuff * 0.6);
 	} else if (kind == 4) {
 		colour = mix(colour, tint * 0.45, smoothstep(0.7, 0.5, UV.x + (broad - 0.5) * 0.3));
 		colour *= mix(0.8, 1.15, fine);
@@ -84,11 +93,34 @@ void fragment() {
 		vec2 seam = abs(fract(q) - 0.5);
 		float puff = smoothstep(0.5, 0.2, max(seam.x, seam.y));
 		colour = tint * mix(0.62, 1.12, puff) * mix(0.94, 1.05, fine);
+		// Flattened and darker under a sleeper, creased around it, and a little
+		// wherever they have slept before.
+		float hollow = smoothstep(0.45, 0.8, noise(p * 2.6 + 3.0)) * 0.35;
+		for (int i = 0; i < pressed_count; i++) {
+			vec2 off = (p - pressed[i].xz) * vec2(1.0, 1.25);
+			float away = length(off);
+			hollow = max(hollow, smoothstep(0.42, 0.2, away));
+			float crease = noise(vec2(atan(off.y, off.x) * 5.0, 1.0 + float(i)));
+			colour *= 1.0 - 0.22 * smoothstep(0.55, 0.8, crease) * smoothstep(0.3, 0.38, away) * smoothstep(0.52, 0.42, away);
+		}
+		colour = mix(colour, tint * mix(0.62, 0.8, puff), hollow * 0.6);
+		// The outermost row of the quilt is faded and pulled.
+		colour = mix(colour, tint * 1.25, smoothstep(0.8, 0.93, UV.x) * noise(p * 9.0) * 0.4);
 	} else if (kind == 6) {
 		colour = tint * mix(0.82, 1.12, fine);
 		colour *= mix(0.45, 1.0, smoothstep(0.01, 0.03, abs(noise(p * 3.5 + 50.0) - 0.5)));
 		float dash = step(abs(fract(p.y * 5.0) - 0.5), 0.28) * step(abs(p.x), 0.022);
-		colour = mix(colour, vec3(0.75, 0.62, 0.3), dash * 0.8);
+		float faded = smoothstep(0.25, 0.6, noise(p * 13.0 + 8.0));
+		colour = mix(colour, vec3(0.75, 0.62, 0.3), dash * 0.8 * mix(0.35, 1.0, faded));
+		// Kerb lines, a hatched stop line before the gate and tyre marks through it.
+		vec2 q = p - middle;
+		float kerb = step(abs(abs(q.x) - 0.6), 0.014) * step(abs(q.y), reach.y * 0.86);
+		colour = mix(colour, vec3(0.72, 0.7, 0.62), kerb * 0.75 * smoothstep(0.35, 0.6, noise(p * 11.0)));
+		float bar = step(abs(q.y + reach.y * 0.72), 0.05) * step(abs(q.x), 0.56);
+		float hatch = step(0.5, fract((q.x + q.y) * 7.0));
+		colour = mix(colour, mix(vec3(0.03), vec3(0.72, 0.47, 0.06), hatch), bar * 0.85 * mix(0.5, 1.0, faded));
+		float tyre = smoothstep(0.045, 0.015, abs(abs(q.x + 0.03 * sin(q.y * 5.0)) - 0.24)) * (0.6 + 0.4 * step(0.4, fract(q.y * 34.0)));
+		colour *= 1.0 - 0.42 * tyre * step(bar, 0.5);
 	} else {
 		// Slow bubbles that swell and burst.
 		vec3 s = stones(p * 7.0);
@@ -97,6 +129,14 @@ void fragment() {
 		float ring = smoothstep(big, big - 0.05, s.x) * step(0.02, big);
 		colour = mix(tint, tint * 3.2 + vec3(0.02), ring * smoothstep(big - 0.12, big, s.x));
 		NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(noise(p * 9.0 + TIME * 0.12) - 0.5, 0.0, noise(p * 9.0 - TIME * 0.1 + 7.0) - 0.5, 0.0)).xyz * 0.5);
+		// Rings running out from whoever wades in it.
+		for (int i = 0; i < pressed_count; i++) {
+			float away = length((p - pressed[i].xz) * vec2(1.0, 1.15));
+			float ripple = sin(away * 70.0 - TIME * 3.2 + float(i) * 2.0);
+			float there = smoothstep(0.42, 0.14, away);
+			colour += vec3(0.075, 0.062, 0.055) * smoothstep(0.55, 1.0, ripple) * there;
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4((p.x - pressed[i].x), 0.0, (p.y - pressed[i].z), 0.0)).xyz * ripple * there * 0.8);
+		}
 		rough = 0.22;
 	}
 	if (mixed_bath) {

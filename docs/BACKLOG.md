@@ -62,33 +62,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and city graphics
 
-- [ ] **W01 · Make the gate look like a work site.** Add worn lane markings,
-  small hazard stripes and a recognisable city work sign to the existing gate
-  in `training_grounds.gd`. Read it beside the very different Watch stakes.
-  Compare `game_first_day.png`, `rampage_drag.png` and a full three-kaiju crew.
-  Keep the actual drop area, sign and path clear.
-- [ ] **W02 · Give the grounds signs of use.** Break up the round Power rocks
-  with chipped faces, dent the Guard wall, scuff the Reflex lane edges and add
-  small ripples around Endurance feet. Check all four empty, occupied and
-  upgraded in the paddock and machines tours. Keep clear of feet and labels.
-- [ ] **W03 · Make the bed and nest feel lived in.** Add subtle seam wear,
-  compressed bedding and varied straw direction around the existing shapes.
-  Preserve the oversized bone. Check an empty bed, a packed bed, three eggs
-  and a hatchling leaving the nest. Egg colours and rocking must remain clear.
-- [ ] **W04 · Give each district a recognisable skyline.** In `city.gd`, start
-  with the rail shed and foundry. Add roof structure, loading bays and scale
-  cues. Carry the same level of detail to the other six landmarks. Compare
-  all eight from the paddock and their arena views. Keep distant buildings
-  cooler and quieter than the kaiju. Reuse meshes and materials.
-- [ ] **W05 · Distinguish planned work from raid damage at a glance.** Give
-  authorised demolition a low dust plume and emergency repairs a visibly broken
-  outline with temporary supports. Capture both on one morning, after the reports
-  close, after reload and after repairs finish. Verify both districts reset
-  cleanly without leftover particles or a permanent tilt.
-- [ ] **W06 · Calm the distant city.** Inspect moving footage for sparkling
-  windows, repeating road patterns and harsh horizon edges in `city.gd` and
-  `daylight.gd`. Compare the same camera in morning, evening and raid light.
-  Keep traffic visible, haze behind the subject and the raid sky recognisable.
 - [ ] **W07 · Frame the title kaiju around the menu.** In `title_screen.gd`
   and `lab_stage.gd`, compare a new game, a saved winged adult and a legend.
   Keep eyes, distinctive horns and the main wing silhouette clear of the title,
