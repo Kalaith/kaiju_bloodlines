@@ -177,8 +177,9 @@ func open_morning(changes: Array[Dictionary]) -> void:
 	_play(run, changes)
 
 
+## Back in the paddock, on the button that led away from it.
 func open_paddock() -> void:
-	_play(run)
+	_play(run, null, {"BookScreen": "book", "FightScreen": "fight"}.get(str(screens.current.name), ""))
 
 
 ## `morning` is the night's changes still to be shown, or null; `focus` names the

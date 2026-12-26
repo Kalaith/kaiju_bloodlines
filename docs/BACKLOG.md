@@ -10,23 +10,6 @@ dog bed and bone. City Hall can be funny. A warning about losing a kaiju must
 be plain. For suspected problems, reproduce the case first and record what
 happened before deciding whether a change is needed.
 
-## Paddock and menus
-
-- [ ] **U06 · Return to the right control.** Trace keyboard and controller
-  focus through Store, Rename, Book, Lab, Pause and Settings. Check Esc and
-  controller Back at every depth, including an open text field. Closing one
-  layer should restore a visible focus indicator without activating Next day,
-  buying twice or opening Pause underneath. Use a disposable save.
-- [ ] **U07 · Make family lines easy to follow.** In `book_screen.gd`, test a
-  child with two parents, many siblings and descendants, including a parent in
-  the meadow and one who died. Keep connectors behind portraits and clear of
-  names. After following a parent and returning, the selected child and its
-  relationship should be obvious in `book_family.png` and `book_parent.png`.
-- [ ] **U08 · Read the book without relying on colour.** Review Houses,
-  Mutations, Legends and Firsts with living, extinct, egg-only and unknown
-  entries. Pair each meaningful colour with a shape or short status. Check
-  long founder names and last rows. Keep undiscovered legends anonymous.
-
 ## Kaiju, portraits and movement
 
 - [ ] **G02 · Frame faces consistently.** Compare the store's whole-body views

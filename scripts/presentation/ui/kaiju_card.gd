@@ -230,7 +230,8 @@ func _cancel_rename() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if is_visible_in_tree() and page == "rename" and event.is_action_pressed("ui_cancel"):
+	# The settings may lie over it.
+	if is_visible_in_tree() and page == "rename" and not screen.main.settings_host.is_open() and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_cancel_rename()
 

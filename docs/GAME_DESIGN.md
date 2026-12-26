@@ -201,6 +201,12 @@ gains one day per purchase. These upgrades work with or without a mixer.
 - Windows, joints and lamps too small to see melt into one tone, and the ground runs
   into the haze at the foot of the sky (`sky.gdshader`), so nothing far away sparkles.
 
+## Going back
+
+Esc and a controller's B close one layer at a time: a card's inner page, a step of
+breeding, the store, the Lab, Settings, Pause. Focus returns to the button that opened the
+layer, and leaving the book or a fight returns to its button on the bar.
+
 ## The morning after
 
 Raid, wilds and demolition reports each have their own close button.
@@ -264,6 +270,10 @@ Rules in `life.gd`.
 - A gene notes where it came from, whether it shows or not.
 
 ## The bloodline book
+
+Signs drawn on the cards (`fate_mark.gd`) say who died, left or is in the meadow, and mark
+houses and findings, so nothing is told by colour alone. Following a relative marks the
+one just viewed and the line that leads back.
 
 Rules in `book.gd`, titles in `data/titles.json`, screen in `book_screen.gd`. Opened from
 the bar or a kaiju's card. It is worked out from the run each time and never saved.

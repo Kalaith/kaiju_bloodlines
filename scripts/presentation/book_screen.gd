@@ -1,6 +1,7 @@
 extends Control
 ## The bloodline book: a family tree around one kaiju, the houses, mutations and
 ## firsts. Everyone on a page is a button that goes to their place in the tree.
+const FateMark = preload("res://scripts/presentation/ui/fate_mark.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -21,12 +22,15 @@ var book: RefCounted
 var tab: String = "family"
 ## Who is in the middle of the tree.
 var centre: int = 0
+## Who was in the middle before, to find the way back, or 0.
+var _came_from: int = 0
 var _counts: Dictionary = {}
 var buttons: Dictionary = {}
 var _page: Control
 var _tabs: HBoxContainer
-## Pairs of points to draw between, below the cards.
+## Pairs of points to draw between, below the cards, and those that lead back.
 var _lines: Array[PackedVector2Array] = []
+var _way_back: Array[PackedVector2Array] = []
 
 
 func _init(owner_main: Node, id: int) -> void:
@@ -52,7 +56,8 @@ func _ready() -> void:
 	open(tab)
 
 
-func open(which: String) -> void:
+## `focus` is the button to hold on to; the page's own tab without one.
+func open(which: String, focus: String = "") -> void:
 	tab = which
 	buttons.clear()
 	for child in _tabs.get_children():
@@ -69,6 +74,7 @@ func open(which: String) -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page)
 	_lines.clear()
+	_way_back.clear()
 	_page.draw.connect(_draw_lines)
 	match tab:
 		"family":
@@ -81,11 +87,15 @@ func open(which: String) -> void:
 			_fill_legends()
 		"firsts":
 			_fill_firsts()
+	# The button that was pressed is gone with the old page.
+	buttons[focus if buttons.has(focus) else tab].grab_focus()
 
 
-func go_to(id: int) -> void:
+func go_to(id: int, focus: String = "") -> void:
+	if id != centre:
+		_came_from = centre
 	centre = id
-	open("family")
+	open("family", "go_%d" % id if focus == "" else focus)
 
 
 func _register(key: String, into: Control, button: Button) -> Button:
@@ -97,6 +107,8 @@ func _register(key: String, into: Control, button: Button) -> Button:
 func _draw_lines() -> void:
 	for line in _lines:
 		_page.draw_polyline(line, LINE, 3.0, true)
+	for line in _way_back:
+		_page.draw_polyline(line, Style.palette.accent, 5.0, true)
 
 
 # --- family ---
@@ -112,9 +124,11 @@ func _card(id: int, size: Vector2, wordy: bool = true, selected: bool = false) -
 	if selected:
 		font_size = 25
 	var width: float = size.x - (size.y + 12 if size.y >= 64 else 18)
-	var text: String = Style.compact(_display(one), font_size, width)
+	var mark: String = FateMark.OF.get(one.how, "")
+	var viewed: bool = id == _came_from and tab == "family" and not selected
+	var text: String = Style.compact(_display(one), font_size, width - (22.0 if mark != "" else 0.0))
 	if wordy:
-		text += "\n" + one.kaiju.species()
+		text += "\n" + (Text.label("book_viewed") if viewed else one.kaiju.species())
 	var card: Button = Style.ui.button(text, go_to.bind(id), false, font_size)
 	card.clip_text = true
 	card.custom_minimum_size = size
@@ -123,13 +137,23 @@ func _card(id: int, size: Vector2, wordy: bool = true, selected: bool = false) -
 		var box: StyleBoxFlat = Style.ui.button_box(state, false)
 		box.border_color = colour if book.is_living(id) else Color(colour, 0.35)
 		box.set_border_width_all(2)
+		if viewed or state == "focus":
+			box.border_color = Style.palette.accent
+			box.set_border_width_all(4)
+			box.bg_color = box.bg_color.lightened(0.08)
 		box.border_width_left = 8
 		box.set_content_margin_all(4)
 		box.content_margin_left = 12.0 if size.y < 64.0 else size.y + 6.0
+		if mark != "":
+			box.content_margin_right = 24.0
 		card.add_theme_stylebox_override(state, box)
 	if not book.is_living(id):
 		card.add_theme_color_override("font_color", Style.palette.muted)
 	card.size = size
+	if mark != "":
+		var sign: Control = FateMark.of(mark, 18.0 if size.y >= 64.0 else 14.0)
+		sign.position = Vector2(size.x - sign.size.x - 7.0, 6.0)
+		card.add_child(sign)
 	if size.y >= 64.0:
 		var face := TextureRect.new()
 		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -173,14 +197,14 @@ func _fill_family() -> void:
 	for level in range(1, above.size()):
 		for i in range(above[level].size()):
 			if above[level][i] != 0:
-				_join(middles[[level, i]] + Vector2(0, ROWS[level - 1][1]), middles[[level - 1, i / 2]])
+				_join(middles[[level, i]] + Vector2(0, ROWS[level - 1][1]), middles[[level - 1, i / 2]], level == 1 and above[level][i] == _came_from)
 	_fill_middle(y)
 
 
 ## A line from someone's lower edge to a child's upper one.
-func _join(from: Vector2, to: Vector2) -> void:
+func _join(from: Vector2, to: Vector2, back: bool = false) -> void:
 	var half: float = to.y - 14.0
-	_lines.append(PackedVector2Array([from, Vector2(from.x, half), Vector2(to.x, half), to]))
+	(_way_back if back else _lines).append(PackedVector2Array([from, Vector2(from.x, half), Vector2(to.x, half), to]))
 
 
 func _fill_middle(y: float) -> void:
@@ -192,12 +216,23 @@ func _fill_middle(y: float) -> void:
 	var living: Array = book.pages.keys().filter(func(id: int) -> bool: return book.pages[id].how == Book.HERE)
 	var at: int = living.find(centre)
 	for way: int in [-1, 1]:
-		var turn: Button = _register("previous" if way < 0 else "next", _page, Style.ui.button("<" if way < 0 else ">", go_to.bind(living[posmod(at + way if at >= 0 else 0, living.size())]), false, 24))
+		var turn: Button = _register("previous" if way < 0 else "next", _page, Style.ui.button("<" if way < 0 else ">", go_to.bind(living[posmod(at + way if at >= 0 else 0, living.size())], "previous" if way < 0 else "next"), false, 24))
 		turn.position = Vector2(960.0 + way * 260.0 - 24.0, y + 14.0)
 		turn.size = Vector2(48, 56)
 		turn.tooltip_text = Text.label("book_living")
 	_fill_life(one, y + 110.0)
 	_fill_children(one, y + 84.0)
+	_fill_key()
+
+
+## What the signs on the cards mean, beside the title.
+func _fill_key() -> void:
+	var row: HBoxContainer = Style.ui.hbox(8)
+	row.position = Vector2(520, 38)
+	_page.add_child(row)
+	for mark: String in ["died", "left", "meadow"]:
+		row.add_child(FateMark.of(mark))
+		row.add_child(Style.ui.label(Text.label("book_mark_" + mark) + "   ", SMALL, Style.palette.muted))
 
 
 ## The life of whoever is in the middle, in a panel on the left.
@@ -241,6 +276,7 @@ func _fill_children(one: Dictionary, y: float) -> void:
 	scroll.position = Vector2(640, y + 34.0)
 	scroll.size = Vector2(1250, 1060.0 - y - 34.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	_page.add_child(scroll)
 	var grid := GridContainer.new()
 	grid.columns = 5
@@ -248,9 +284,12 @@ func _fill_children(one: Dictionary, y: float) -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	scroll.add_child(grid)
 	for id: int in one.children:
-		grid.add_child(_card(id, Vector2(234, 64)))
+		var card: Button = _card(id, Vector2(234, 64))
+		grid.add_child(card)
+		if id == _came_from:
+			scroll.ensure_control_visible.call_deferred(card)
 	for i in range(mini(one.children.size(), 5)):
-		_join(Vector2(960, y), Vector2(757.0 + 246.0 * i, y + 34.0))
+		_join(Vector2(960, y), Vector2(757.0 + 246.0 * i, y + 34.0), one.children[i] == _came_from)
 
 
 func _fate(one: Dictionary) -> String:
@@ -267,6 +306,7 @@ func _fill_houses() -> void:
 		var meter: ProgressBar = Style.ui.meter(house.share, 1.0, 420, Color(Genes.element(book.pages[house.founder].kaiju.element()).glow))
 		meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(meter)
+		row.add_child(FateMark.of("died" if Book.is_extinct(house) else ("egg" if house.living == 0 else ("few" if house.living == 1 else "found"))))
 		row.add_child(Style.ui.label(_house_state(house), 22, Style.palette.muted if Book.is_extinct(house) else (Style.palette.warn if house.living <= 1 else Style.palette.text)))
 		if Book.is_extinct(house) and house.last != house.founder:
 			row.add_child(_card(house.last, Vector2(280, 64)))
@@ -285,11 +325,11 @@ func _fill_mutations() -> void:
 		var row: HBoxContainer = _row(list)
 		row.add_child(_card(one.first, Vector2(280, 64)))
 		var title: Label = Style.ui.label(Text.format("book_mutation", {"name": book.pages[one.first].name, "what": one.name if one.slot not in ["pattern", "element"] else Text.format("book_" + one.slot, {"what": one.name})}), 24, Style.palette.accent)
-		title.custom_minimum_size.x = 420
+		title.custom_minimum_size.x = 370
 		row.add_child(title)
 		var have: Array = one.shown + one.carried
 		if have.is_empty():
-			row.add_child(Style.ui.label(Text.label("book_lost"), 22, Style.palette.muted))
+			row.add_child(Style.ui.label(Text.label("book_unseen"), 22, Style.palette.muted))
 		for id: int in have.slice(0, 5):
 			var card: Button = _card(id, Vector2(180, 64), false)
 			card.add_theme_font_size_override("font_size", 19)
@@ -325,6 +365,10 @@ func _fill_legends() -> void:
 		picture.modulate = Color.WHITE if known else Color(0.05, 0.04, 0.09)
 		ground.add_child(picture)
 		main.portraits.ask(Legends.picture(id), picture, false)
+		var state: HBoxContainer = Style.ui.hbox(8)
+		state.add_child(FateMark.of("found" if known else "unknown"))
+		state.add_child(Style.ui.label(Text.label("book_found" if known else "book_not_found"), SMALL, Style.palette.good if known else Style.palette.muted))
+		box.add_child(state)
 		box.add_child(Style.ui.label(Legends.one(id).name if known else Text.label("book_unknown"), 28, Style.palette.accent if known else Style.palette.muted))
 		_words(box, Legends.one(id).verse, Style.palette.text, 328)
 		if known:
@@ -366,6 +410,7 @@ func _found(into: Container, title: String, count: int, most: int, lines: Array)
 	for line: Array in lines:
 		var row: HBoxContainer = Style.ui.hbox(10)
 		box.add_child(row)
+		row.add_child(FateMark.of("unknown" if line.is_empty() else "found", 16.0))
 		row.add_child(Style.ui.label(Text.label("book_unknown") if line.is_empty() else line[0], 22, Style.palette.muted if line.is_empty() else Style.palette.text))
 		if not line.is_empty() and line[1] != "":
 			var note: Label = Style.ui.wrapped(line[1], SMALL, Style.palette.muted)
@@ -381,6 +426,7 @@ func _list(hint: String) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.position = Vector2(40, TOP + 34.0)
 	scroll.size = Vector2(1840, 1060.0 - TOP - 34.0)
+	scroll.follow_focus = true
 	_page.add_child(scroll)
 	var list: VBoxContainer = Style.ui.vbox(10)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

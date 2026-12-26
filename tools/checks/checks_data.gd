@@ -11,6 +11,18 @@ func check_data_validates():
 	return verdict()
 
 
+## A key written twice in one file silently takes the last text.
+func check_no_text_is_written_twice():
+	var finder := RegEx.create_from_string("(?m)^\\s*\"([a-z0-9_]+)\":")
+	for path: String in Text.FILES:
+		var seen: Dictionary = {}
+		for found: RegExMatch in finder.search_all(FileAccess.get_file_as_string(path)):
+			_check(found.get_string(1) + " is there once", not seen.has(found.get_string(1)))
+			seen[found.get_string(1)] = true
+		_check("some were read", seen.size() > 100)
+	return verdict()
+
+
 func check_counts_and_short_timers():
 	for n: int in [0, 1, 3]:
 		var args: Dictionary = {"name": "Ash", "age": n, "count": n, "days": n, "generation": 2, "species": "Titan", "fate": "Here", "when": Text.due(n), "won": 0}

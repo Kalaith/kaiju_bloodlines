@@ -43,11 +43,60 @@ func tour() -> void:
 		await press(page)
 		await drawn()
 		await shot("book_" + page)
+	await _kin(main, run)
 	await press("back")
 	await frames(2)
 	if main.screens.current.name != "PlayScreen":
 		push_error("Back did not lead to the paddock")
 		failed = true
+
+
+## A child of one in the meadow and one who died, with many siblings, and houses
+## with one living, only an egg and nobody left; then there and back again.
+func _kin(main: Node, run: RefCounted) -> void:
+	await press("back")
+	await frames(3)
+	var elder: RefCounted = run.roster[0]
+	var dead: RefCounted = run.roster[1]
+	run.rename_kaiju(elder, "W".repeat(16))
+	for i in range(13):
+		var child: RefCounted = Kaiju.make(Genome.breed(elder.heritage(), dead.heritage(), 1.0, 1.0, run.rng), 1.0)
+		child.parents.assign([elder.id, dead.id])
+		run._join(child)
+	var chosen: RefCounted = run.roster[-1]
+	for how: String in ["one", "egg", "none"]:
+		run._join(Kaiju.make(Genome.wild(run.rng), 1.0))
+		var founder: RefCounted = run.roster[-1]
+		run.rename_kaiju(founder, "Founder of " + how)
+		if how != "one":
+			if how == "egg":
+				run.eggs.append({"genome": Genome.wild(run.rng).snapshot(), "parents": [founder.id, founder.id], "days": 2})
+			Leaving._go(run, founder, "retired")
+	Leaving.take_out(run, elder)
+	Leaving.Meadow.enter(run, elder)
+	Leaving._go(run, dead, "fallen")
+	run.selected = chosen.id
+	main.open_book(chosen.id)
+	await frames(3)
+	play = main.screens.current
+	await drawn()
+	await shot("book_kin")
+	await press("go_%d" % dead.id)
+	await drawn()
+	await shot("book_kin_parent")
+	if play._came_from != chosen.id:
+		push_error("The way back is not marked")
+		failed = true
+	await press("go_%d" % chosen.id)
+	await drawn()
+	await shot("book_kin_back")
+	for page: String in ["houses", "mutations"]:
+		await press(page)
+		await drawn()
+		var scroll: ScrollContainer = play._page.find_children("*", "ScrollContainer", true, false)[0]
+		scroll.scroll_vertical = 99999
+		await frames(2)
+		await shot("book_kin_" + page)
 
 
 ## Until every portrait on the page is made.

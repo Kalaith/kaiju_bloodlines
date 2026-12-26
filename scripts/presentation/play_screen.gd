@@ -304,12 +304,23 @@ func open_card(id: int) -> void:
 		stage.go_close(id)
 
 
+## One page back in the card, and from its first page out of it.
+func _step_back() -> void:
+	if card.page in ["parents", "mates", "plan"]:
+		cancel_breeding()
+	elif card.page != "about":
+		show_page("about")
+	else:
+		close_card()
+
+
 func close_card() -> void:
 	card.hide()
+	var opener: String = "pair" if _pairing else "card"
 	_pairing = false
 	if stage.focus != NOBODY:
 		stage.overview()
-	_done("card")
+	_done(opener)
 
 
 ## What the lab can buy, for one training ground or altogether.
@@ -345,8 +356,10 @@ func _on_improve(id: String) -> void:
 
 
 func show_page(page: String) -> void:
+	# Closing a page leads back to the button that opened it.
+	var opener: String = {"mates": "breed", "wilds": "following"}.get(card.page, card.page)
 	card.page = page
-	_after.call_deferred({"mates": "cancel", "leave": "cancel", "genes": "genes", "essence": "essence", "about": "genes"}[page])
+	_after.call_deferred(opener if page == "about" else {"mates": "cancel", "leave": "cancel", "genes": "genes", "essence": "essence"}[page])
 
 
 ## The essence page stays open, to share essence out among several.
@@ -752,7 +765,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		close_store()
 	elif event.is_action_pressed("ui_cancel") and card.visible:
 		get_viewport().set_input_as_handled()
-		close_card()
+		_step_back()
 	elif event.is_action_pressed("ui_cancel") and machines.visible:
 		get_viewport().set_input_as_handled()
 		close_machines()
