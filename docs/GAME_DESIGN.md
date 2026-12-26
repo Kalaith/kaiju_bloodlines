@@ -106,6 +106,8 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   never for its strength. Fights and raids pay nothing. Districts trade off: Glass
   Towers pays most and grows least, the Foundry the other way round. The offer
   shows the pay of the whole party.
+  The morning report pairs the actual payment with one of two notes about
+  the specific target the crew demolished.
 - Funding buys **machines** (`data/machines.json`, `machines.gd`), from the Lab
   button or by clicking a training ground. Each ground has one, which halves how much
   training there tires for good: about seven days in a row rather than three. The

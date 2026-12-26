@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Words and first impressions
 
-- [ ] **T03 · Give the eight demolition jobs a payoff.** Pair every target in
-  `data/rampages.json` with both of its thank-you lines. For example, the rail
-  crew can thank the player for removing platform nine and ask where eight went.
-  Keep the target unmistakable and put actual pay in the report. Exercise all
-  eight districts and both lines per district with a fixed-seed fixture.
 - [ ] **T04 · Make a bad morning unambiguous.** In `raid_panel.gd` and the raid
   replay, distinguish a guard knocked down, a permanent death, paddock theft
   and city damage. Test no guard, one surviving guard after defeat, all dead

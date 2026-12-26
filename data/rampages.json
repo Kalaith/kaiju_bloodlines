@@ -10,20 +10,20 @@
 	"evolved_pay": 0.25,
 	"districts": {
 		"towers": {"name": "Glass Towers", "text": "Take down the vacant west tower.", "stat": "power", "elements": ["electric", "ice"], "growth": 0.85, "fatigue": 45, "pay": 15,
-			"thanks": ["The glaziers' guild sends flowers. Every window in the district is on order.", "The architects are thrilled: they never liked the west tower either."]},
+			"thanks": ["The west tower is down. The glaziers send 12,000 tiny thank-you notes.", "The west tower is gone. Its reflection is still scaring the east tower."]},
 		"foundry": {"name": "The Foundry", "text": "Break up the old blast furnace.", "stat": "power", "elements": ["fire", "poison"], "growth": 1.3, "fatigue": 55, "pay": 6,
-			"thanks": ["The foundry melted down its own wreckage and is already pouring new cranes.", "A card from the smelters: 'Please aim for the old furnace next time.'"]},
+			"thanks": ["The old furnace fits in the new one. The smelters send thanks.", "The foundry cast its old furnace into a medal. You'll need a bigger neck."]},
 		"barracks": {"name": "The Barracks", "text": "Flatten the condemned mess hall.", "stat": "guard", "elements": ["fire", "electric"], "growth": 1.25, "fatigue": 55, "pay": 7,
-			"thanks": ["The army writes off nine tanks and asks for newer ones.", "The quartermaster sends thanks: the old mess hall is finally gone."]},
+			"thanks": ["The mess hall is gone. The custard is still standing.", "The cooks found a lunch tray under the mess hall. It was due back in May."]},
 		"old_walls": {"name": "Old Walls", "text": "Open a gap for a new city gate.", "stat": "guard", "elements": ["nature", "void"], "growth": 1.0, "fatigue": 45, "pay": 10,
-			"thanks": ["The stonemasons have work for a year and named a gate after you.", "The heritage society is furious. The builders are not."]},
+			"thanks": ["The new gate fits the gap perfectly. We measured it in teeth.", "The gate is in. The stonemasons kept the bite marks on the arch."]},
 		"rail_yard": {"name": "The Rail Yard", "text": "Clear the disused tracks at platform nine.", "stat": "reflex", "elements": ["electric", "poison"], "growth": 1.0, "fatigue": 45, "pay": 10,
-			"thanks": ["The railway thanks you for clearing platform nine, and the train on it.", "New tracks are being laid around the footprints."]},
+			"thanks": ["Thanks for clearing the tracks at platform nine. Where did eight go?", "The tracks are gone. The 8:15 to platform nine is now a bus."]},
 		"night_market": {"name": "Night Market", "text": "Remove the old stalls before sundown.", "stat": "reflex", "elements": ["void", "nature"], "growth": 0.8, "fatigue": 35, "pay": 9,
-			"thanks": ["The stallholders rebuilt by midnight and now sell little claw-shaped cakes.", "The noodle cook asks who ate the sign, and whether it was tasty."]},
+			"thanks": ["The old stalls are gone. The new ones sell cakes shaped like your feet.", "The noodle stall came down in seconds. One noodle still spans the street."]},
 		"harbour": {"name": "The Harbour", "text": "Dismantle the abandoned pier.", "stat": "endurance", "elements": ["water", "ice"], "growth": 0.95, "fatigue": 45, "pay": 12,
-			"thanks": ["The dockers are building a bigger pier, in case you bring friends.", "The harbour master sends a bill for one ferry, and a cheque for the rest."]},
+			"thanks": ["The old pier is gone. The gulls have moved to the mayor's car.", "The pier came out like a loose tooth. The tide left a coin."]},
 		"reservoir": {"name": "The Reservoir", "text": "Break up the leaking spillway.", "stat": "endurance", "elements": ["water", "nature"], "growth": 0.8, "fatigue": 35, "pay": 8,
-			"thanks": ["The waterworks thanks you for finding the leak. There are many more now.", "The dam is being rebuilt taller. The engineers wave."]}
+			"thanks": ["The leaking spillway is gone. The plumbers would like their wrench back.", "The new spillway follows your claw marks. The water likes the extra lanes."]}
 	}
 }

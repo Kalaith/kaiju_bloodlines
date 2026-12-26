@@ -190,6 +190,36 @@ func check_rampages():
 	return verdict()
 
 
+func check_demolition_notes() -> String:
+	var seen: Dictionary = {}
+	for day in range(1, 101):
+		var run: RefCounted = Run.new_game(12)
+		run.day = day
+		run.raid_day = day + 5
+		var offers: Array[Dictionary] = run.offers()
+		for slot in range(offers.size()):
+			var id: String = offers[slot].id
+			var district: Dictionary = Rampage.district(id)
+			var note: String = district.thanks[day % 2]
+			if seen.has(note):
+				continue
+			var worker: RefCounted = run.roster[0]
+			worker.growth = 1.0
+			run.join_party(worker)
+			run.choose_district(slot)
+			var pay: int = Rampage.pay(worker, id)
+			var funds: int = run.funds
+			run.next_day()
+			_check("job and note match " + id, run.report.get("district") == id and run.report.get("thanks") == note)
+			_check("reported and deposited pay match " + id, run.report.get("paid") == pay and run.funds == funds + pay)
+			seen[note] = id
+			break
+		if seen.size() == 16:
+			break
+	_check("two different notes per district", seen.size() == 16 and Rampage.data().districts.size() == 8)
+	return verdict()
+
+
 func check_machines_make_training_lighter():
 	var spells: Array[int] = []
 	for eased: bool in [false, true]:
