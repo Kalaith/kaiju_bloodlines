@@ -376,20 +376,21 @@ func _fill_actions(kaiju: RefCounted) -> void:
 func _fill_leave(kaiju: RefCounted) -> void:
 	var run: RefCounted = screen.main.run
 	_box.add_child(Style.ui.label(Text.format("leave_title", {"name": kaiju.genome.name}), 28, Style.palette.accent))
+	var terms: Dictionary = {"name": kaiju.genome.name, "count": Balance.integer("meadow.eggs"), "worth": Style.percent(Leaving.worth(kaiju))}
+	var departure: String = Leaving.block(run)
+	if departure != "":
+		_note(Text.label(departure), Style.palette.warn)
 	var block: String = Leaving.retire_block(run, kaiju)
-	_note(Text.format("leave_retire_text", {"worth": Style.percent(Leaving.worth(kaiju))}), Style.palette.text)
-	if block != "":
+	_note(Text.format("leave_retire_text", terms), Style.palette.text)
+	if block != "" and block != departure:
 		_note(Text.label(block), Style.palette.warn)
 	_add("retire", Text.label("leave_retire"), screen._on_leave.bind(kaiju, true)).disabled = block != ""
-	_note(Text.format("leave_meadow_text", {"count": Balance.integer("meadow.eggs")}), Style.palette.text)
-	if block == "" and not Meadow.has_room(run):
+	_note(Text.format("leave_meadow_text", terms), Style.palette.text)
+	if not Meadow.has_room(run):
 		_note(Text.label("leave_meadow_full"), Style.palette.warn)
 	_add("meadow", Text.label("leave_meadow"), screen._on_leave.bind(kaiju, true, true)).disabled = block != "" or not Meadow.has_room(run)
-	_note(Text.label("leave_exile_text"), Style.palette.text)
-	block = Leaving.block(run)
-	if block != "":
-		_note(Text.label(block), Style.palette.warn)
-	_add("exile", Text.label("leave_exile"), screen._on_leave.bind(kaiju, false)).disabled = block != ""
+	_note(Text.format("leave_exile_text", terms), Style.palette.text)
+	_add("exile", Text.label("leave_exile"), screen._on_leave.bind(kaiju, false)).disabled = departure != ""
 	_add("cancel", Text.label("breed_cancel"), screen.show_page.bind("about"))
 
 
@@ -398,8 +399,8 @@ func _fill_wilds(kaiju: RefCounted) -> void:
 	var title: Label = Style.ui.wrapped(Text.format("wilds_ask", {"name": kaiju.genome.name}), 28, Style.palette.accent)
 	title.custom_minimum_size.x = WIDE
 	_box.add_child(title)
-	_note(Text.counted("wilds_text", {"days": int(Wilds.data().days)}, "days"), Style.palette.text)
-	_note(Text.format("wilds_risk", {"risk": Style.percent(Wilds.risk(kaiju))}), Style.palette.bad)
+	_note(Text.counted("wilds_text", {"days": int(Wilds.data().days), "name": kaiju.genome.name}, "days"), Style.palette.text)
+	_note(Text.format("wilds_risk", {"risk": Style.percent(Wilds.risk(kaiju)), "name": kaiju.genome.name}), Style.palette.bad)
 	_note(Text.label("wilds_prize"), Style.palette.good)
 	_add("wilds_go", Text.label("wilds_go"), screen._on_wilds.bind(kaiju)).disabled = Wilds.block(screen.main.run, kaiju) != ""
 	_add("cancel", Text.label("breed_cancel"), screen.show_page.bind("about"))

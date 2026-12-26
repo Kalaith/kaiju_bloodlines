@@ -13,7 +13,7 @@ func check_data_validates():
 
 func check_counts_and_short_timers():
 	for n: int in [0, 1, 3]:
-		var args: Dictionary = {"age": n, "count": n, "days": n, "generation": 2, "species": "Titan", "fate": "Here", "when": Text.due(n), "won": 0}
+		var args: Dictionary = {"name": "Ash", "age": n, "count": n, "days": n, "generation": 2, "species": "Titan", "fate": "Here", "when": Text.due(n), "won": 0}
 		var duration: String = "%d day" % n if n == 1 else "%d days" % n
 		for key: String in ["play_subtitle", "book_life", "book_trained", "book_watched", "wilds_text"]:
 			var unit: String = "age" if key in ["play_subtitle", "book_life"] else ("days" if key == "wilds_text" else "count")

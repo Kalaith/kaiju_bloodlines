@@ -10,14 +10,6 @@ dog bed and bone. City Hall can be funny. A warning about losing a kaiju must
 be plain. For suspected problems, reproduce the case first and record what
 happened before deciding whether a change is needed.
 
-## Words and first impressions
-
-- [ ] **T07 · Put the consequence beside each farewell.** Tighten the retirement,
-  meadow, exile and wilds copy in `kaiju_card.gd` and the text catalog. Say
-  whose place becomes free, who may still breed and who might never return.
-  Check a full meadow, a blocked departure and the highest displayed risk.
-  Keep Cancel, the selected name and every irreversible consequence visible.
-
 ## Paddock and menus
 
 - [ ] **U02 · Keep the morning reports readable together.** Extend

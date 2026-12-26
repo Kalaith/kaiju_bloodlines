@@ -339,6 +339,10 @@ Rules in `knowledge.gd`.
 
 ## Leaving the paddock
 
+The farewell card names the kaiju and explains space, breeding and the
+consequences beside each choice. The wilds confirmation gives the chance
+of death and says the kaiju keeps its place while away.
+
 Numbers are in `data/raids.json`; rules in `leaving.gd` and `raid.gd`.
 
 - Kaiju and eggs together fill at most ten places (`paddock.places`). With none
