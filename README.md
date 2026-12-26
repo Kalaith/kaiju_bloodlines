@@ -11,6 +11,8 @@ Training Academy. Click a facility name to infuse it and drag kaiju there to
 receive that day’s dose. Upgrade each facility to fit two more kaiju and extend
 infusions from three days to five. Buy a mixer for a facility to combine two
 essences. Adding Water to a Poison Spa makes an Acid Spa for the remaining days.
+Click Pip or Events to review the day. Open a kaiju card or compare a pair
+and choose Why? beside Pip for advice. Lab instruments add detail as you go.
 See `docs/GAME_DESIGN.md`,
 and `docs/BACKLOG.md` for what comes next.
 

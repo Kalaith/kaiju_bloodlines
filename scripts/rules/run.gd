@@ -98,9 +98,10 @@ var team: Array[int] = []
 var champions: Array[String] = []
 var _rivals: Array[RefCounted] = []
 var _rivals_rank: int = -1
+## Session only. The event list starts empty on Continue.
+var loaded_today: bool = false
 ## What happened last night: {text (a label key), args, id (whom it is about,
 ## or 0)}
-var loaded_today: bool = false
 var news: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 

@@ -28,7 +28,10 @@ static func lesson(run: RefCounted) -> Dictionary:
 static func briefing(run: RefCounted) -> Dictionary:
 	if Raid.is_seen(run):
 		if Raid.guards(run).is_empty():
-			return _line("pip_unguarded", {}, 0, "worried")
+			for adult: RefCounted in run.roster:
+				if adult.is_adult() and adult.id not in run.party and not run.too_tired(adult, Raid.WATCH) and run.ground_block(adult, Raid.WATCH) == "":
+					return _line("pip_unguarded", {"name": adult.genome.name}, adult.id, "worried")
+			return _line("pip_no_guard", {}, 0, "worried")
 		if run.day == run.raid_day:
 			return _line("pip_raid", {}, 0, "worried")
 	var fallen: Array = run.raid_report.get("fallen", [])
@@ -55,7 +58,7 @@ static func briefing(run: RefCounted) -> Dictionary:
 		if rank < priority:
 			priority = rank
 			best = item
-	if priority > 1:
+	if priority > 2:
 		for one: RefCounted in run.roster:
 			if one.wound >= 1.0 or (one.job in Genes.STATS and run.too_tired(one, one.job)):
 				return _line("pip_wound" if one.wound >= 1.0 else "pip_tired", {"name": one.genome.name}, one.id, "worried")
@@ -76,16 +79,18 @@ static func briefing(run: RefCounted) -> Dictionary:
 
 ## Use only measured headroom. Tastes are separate discoveries.
 static func training(run: RefCounted, one: RefCounted) -> Dictionary:
-	var result: Dictionary = {"rooms": {}, "best": "", "likes": ""}
+	var result: Dictionary = {"rooms": {}, "best": "", "likes": "", "dislikes": ""}
 	var most: int = 0
 	for stat: String in Genes.STATS:
 		if Knowledge.tried(one, stat) and stat == one.loves():
 			result.likes = stat
+		if Knowledge.tried(one, stat) and stat == one.dislikes():
+			result.dislikes = stat
 		if Knowledge.SCALES not in run.machines:
 			continue
 		var room: int = one.ceiling(stat) - one.stat_value(stat)
 		result.rooms[stat] = room
-		if room > most and not one.has_peaked() and not run.too_tired(one, stat) and run.ground_block(one, stat) == "":
+		if room > most and one.id not in run.party and not one.has_peaked() and not run.too_tired(one, stat) and run.ground_block(one, stat) == "":
 			most = room
 			result.best = stat
 	return result

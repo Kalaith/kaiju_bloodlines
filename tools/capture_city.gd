@@ -94,6 +94,15 @@ func _busy_morning(run: RefCounted) -> void:
 		failed = true
 		return
 	var morning: int = run.day
+	if not play.buttons.raid_done.has_focus():
+		push_error("Pip took focus from the morning reports")
+		failed = true
+	await tap_control(play._heading._events, 1, 4)
+	await press_key(KEY_ESCAPE, 1, 4)
+	if run.day != morning or run.report.is_empty() or run.raid_report.is_empty() or run.wilds_report.is_empty():
+		push_error("Reading the event log changed the morning")
+		failed = true
+	play.buttons.raid_done.grab_focus()
 	var remaining: Array[String] = ["wilds_done", "raid_done", "report"]
 	while not remaining.is_empty():
 		var expected: String = "raid_done" if "raid_done" in remaining else "report"

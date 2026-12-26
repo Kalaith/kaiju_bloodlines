@@ -94,7 +94,6 @@ func _ready() -> void:
 	_labels = PaddockLabels.new(stage, Genes.STATS + [CITY, REST, WATCH, WILDS])
 	_over.add_child(_labels)
 	_heading = DayHeading.new()
-	add_child(_heading)
 	_rampage = RampagePanel.new(self)
 	_raid = RaidPanel.new(self)
 	_wilds = WildsPanel.new(self)
@@ -117,6 +116,8 @@ func _ready() -> void:
 	add_child(bar)
 	_row = Style.ui.hbox(8)
 	bar.add_child(_row)
+	# Keep the first focusable control on the paddock bar.
+	add_child(_heading)
 	card = KaijuCard.new(self)
 	card.hide()
 	add_child(card)

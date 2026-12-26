@@ -1,6 +1,6 @@
 extends VBoxContainer
 ## The top left of the paddock: the day, what is in store, a raid in sight and
-## last night's news.
+## Pip’s briefing.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -9,8 +9,9 @@ const Run = preload("res://scripts/rules/run.gd")
 
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 
-const SMALL: int = 20
-const NEWS_LINES: int = 6
+const Assistant = preload("res://scripts/rules/assistant.gd")
+const Portrait = preload("res://scripts/presentation/ui/pip_portrait.gd")
+const Notes = preload("res://scripts/presentation/ui/pip_notes.gd")
 
 var _title: Label
 var _stores: Label
@@ -20,7 +21,14 @@ var _essence: HBoxContainer
 var _warning: Label
 var _hint_title: Label
 var _hint_steps: Label
-var _news: VBoxContainer
+var _portrait := Portrait.new()
+var _events: Button
+var _why: Button
+var _show: Button
+var _fold: Button
+var _brief: Label
+var _target: int
+var _collapsed: bool = false
 
 
 func _init() -> void:
@@ -39,9 +47,31 @@ func _init() -> void:
 	_hint_steps = Style.ui.wrapped("", 23, Style.palette.text)
 	_hint_steps.custom_minimum_size.x = 480
 	_hint_steps.add_theme_constant_override("line_spacing", 5)
-	_news = Style.ui.vbox(0)
-	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part: Control in [_title, _stores, _essence, _warning, _hint_title, _hint_steps, _news]:
+	for part: Control in [_title, _stores, _essence, _warning]:
+		add_child(part)
+	var row: HBoxContainer = Style.ui.hbox(6)
+	row.custom_minimum_size.x = 480
+	add_child(row)
+	row.add_child(_portrait)
+	_portrait.tooltip_text = Text.label("pip_events")
+	_portrait.pressed.connect(_open.bind(_portrait, false))
+	row.add_child(Style.ui.heading(Text.label("pip_title"), 32))
+	_events = Style.ui.button("", Callable(), false, 19)
+	_events.pressed.connect(_open.bind(_events, false))
+	_events.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_why = Style.ui.button(Text.label("pip_why"), Callable(), false, 19)
+	_why.pressed.connect(_open.bind(_why, true))
+	_fold = Style.ui.button("", _toggle, false, 19)
+	for button: Button in [_events, _why, _fold]:
+		button.custom_minimum_size.y = 42
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(button)
+	_brief = Style.ui.wrapped("", 22, Style.palette.text)
+	_brief.custom_minimum_size.x = 480
+	_show = Style.ui.button("", _show_target, false, 20)
+	_show.custom_minimum_size.y = 42
+	_show.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	for part: Control in [_brief, _hint_title, _hint_steps, _show]:
 		add_child(part)
 	sort_children.connect(queue_redraw)
 	minimum_size_changed.connect(queue_redraw)
@@ -49,7 +79,7 @@ func _init() -> void:
 
 ## A dim plate, so the words do not get lost among the buildings behind them.
 func _draw() -> void:
-	draw_style_box(Style.ui.panel_box(0.92 if _hint_title.visible else 0.6), plate())
+	draw_style_box(Style.ui.panel_box(0.9), plate())
 
 
 ## What it covers, from its own corner.
@@ -61,7 +91,7 @@ func fill(run: RefCounted) -> void:
 	_title.text = Text.format("play_today", {"day": run.day})
 	_fill_stores(run)
 	_fill_warning(run)
-	_fill_news(run)
+	_fill_briefing(run)
 
 
 func _fill_stores(run: RefCounted) -> void:
@@ -106,43 +136,40 @@ func _fill_warning(run: RefCounted) -> void:
 	_warning.text = text + "\n" + "\n".join(who) + "\n" + danger
 
 
-## Only what is out of the ordinary; training floats over whoever did it.
-func _fill_news(run: RefCounted) -> void:
-	for child in _news.get_children():
-		_news.remove_child(child)
-		child.queue_free()
-	# Keep the opening instructions available after a reload. The first job
-	# appears when the starters reach the gate's minimum size.
-	_hint_title.hide()
-	_hint_steps.hide()
-	if run.day == 1:
-		_show_hint(Text.label("play_training_title"), Text.label("play_training_steps"))
-	elif run.party.is_empty() and not Raid.is_seen(run) and run.room() > 0 and run.is_all_kin():
-		_add_news(Text.label("city_kin"))
-	elif run.day > 1 and run.party.is_empty() and run.funds == 0:
-		var threshold: float = float(Run.Rampage.data().from_growth)
-		var growth: float = run.roster.map(func(one: RefCounted) -> float: return one.growth).max()
-		if growth >= threshold and growth - Run.Balance.number("growth_per_day") < threshold:
-			for kaiju: RefCounted in run.roster:
-				if run.rampage_block(kaiju) == "":
-					var args: Dictionary = {"name": kaiju.genome.name}
-					_show_hint(Text.format("city_first_job", args), Text.format("city_job_steps", args))
-					break
-	var lines: Array = run.news.filter(func(one: Dictionary) -> bool: return one.text not in Run.DAILY)
-	for i in range(mini(lines.size(), NEWS_LINES)):
-		_add_news(Text.format(lines[i].text, lines[i].args))
-	if lines.size() > NEWS_LINES:
-		_add_news(Text.format("news_more", {"count": lines.size() - NEWS_LINES}))
+func _fill_briefing(run: RefCounted) -> void:
+	var item: Dictionary = Assistant.briefing(run)
+	var guide: Dictionary = Assistant.lesson(run)
+	_target = item.id
+	_portrait.mood = item.mood
+	_portrait.queue_redraw()
+	_events.text = Text.format("pip_count", {"count": run.news.size()})
+	_fold.text = "+" if _collapsed else "−"
+	_fold.tooltip_text = Text.label("pip_more" if _collapsed else "pip_less")
+	_brief.visible = not _collapsed and item.text != guide.get("text", "")
+	_brief.text = Text.format(item.text, item.args)
+	_hint_title.visible = not _collapsed and not guide.is_empty()
+	_hint_steps.visible = _hint_title.visible
+	if not guide.is_empty():
+		_hint_title.text = Text.format(guide.text, guide.args)
+		_hint_steps.text = Text.format("play_training_steps" if run.day == 1 else "city_job_steps", guide.args)
+	var one: RefCounted = run.find(_target)
+	_show.visible = not _collapsed and one != null
+	if _show.visible:
+		_show.text = Text.format("pip_show", {"name": Style.compact(Style.resident(one, run.living()), 20, 340)})
+	reset_size()
 
 
-func _show_hint(title: String, steps: String) -> void:
-	_hint_title.text = title
-	_hint_steps.text = steps
-	_hint_title.show()
-	_hint_steps.show()
+func _open(source: Button, why: bool) -> void:
+	var screen: Control = get_parent()
+	screen.add_child(Notes.new(screen, source, why, _target))
 
 
-func _add_news(text: String) -> void:
-	var line: Label = Style.shadowed(Style.ui.wrapped(text, SMALL, Style.palette.accent))
-	line.custom_minimum_size.x = 480
-	_news.add_child(line)
+func _show_target() -> void:
+	var screen: Control = get_parent()
+	if screen.main.run.find(_target) != null:
+		screen._on_select(_target)
+
+
+func _toggle() -> void:
+	_collapsed = not _collapsed
+	_fill_briefing(get_parent().main.run)

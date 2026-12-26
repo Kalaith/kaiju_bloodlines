@@ -198,8 +198,14 @@ func _fill_infusion(run: RefCounted) -> void:
 		_doses(run, here)
 	var row: HBoxContainer = Style.ui.hbox(8)
 	_box.add_child(row)
+	if not here.is_empty() and Knowledge.METER in run.machines:
+		_button(row, "pip_meter", Text.label("pip_why"), _explain)
 	_button(row, "machines_page_facilities", Text.label("machines_facilities"), screen.open_machines.bind("facilities"))
 	_button(row, "machines_close", Text.label("play_hide_card"), screen.close_machines)
+
+
+func _explain() -> void:
+	screen._heading._open(screen.buttons.pip_meter, true)
 
 
 func _guests(run: RefCounted, here: Array[RefCounted]) -> void:

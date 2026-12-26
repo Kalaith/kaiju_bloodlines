@@ -207,6 +207,26 @@ Esc and a controller's B close one layer at a time: a card's inner page, a step 
 breeding, the store, the Lab, Settings, Pause. Focus returns to the button that opened the
 layer, and leaving the book or a fight returns to its button on the bar.
 
+## Pip, the paddock assistant
+
+Pip is a small horned lab drone beside the day and stores. The visor changes
+with the news. Pip calls out danger first, then losses and returns, care,
+milestones and daily work. Posting a guard updates the advice straight away.
+The raid warning and deadlines stay visible even with the briefing folded.
+**Show** opens the named kaiju’s card while it still lives in the paddock.
+
+- Select Pip or **Events** to review today’s news, with daily results in a
+  separate group. Escape returns to the opener without closing a report.
+  News clears each morning and on Continue. Pip can still read the paddock.
+- **Why?** explains care and discoveries for the open card, or follows the
+  briefing and falls back to the selected kaiju. Scales compare the room
+  left on available grounds. The meter explains blends and hardening and
+  adds a shortcut for the guests in the infusion menu.
+- With a pair open, **Why?** highlights known carried traits. The gene,
+  deep and species scanners extend what Pip can notice under the same
+  discovery rules as the pair plan. No extra fee, predictions or automatic
+  assignments. The rules are in `assistant.gd` and `knowledge.gd`.
+
 ## The morning after
 
 Raid, wilds and demolition reports each have their own close button.

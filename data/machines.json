@@ -39,15 +39,15 @@
 		"tank2": {"name": "Mineral bath", "ground": "endurance", "after": "tank", "price": 120, "does": {"heals": 1},
 			"text": "Smells of eggs and works wonders. Wounds heal on the Endurance ground as fast as in bed."},
 		"scales": {"name": "Scales and charts", "price": 25,
-			"text": "Weighed, measured and pinned to the wall: everyone's growth potential in numbers."},
+			"text": "Weighed, measured and pinned to the wall: everyone's growth potential in numbers. Pip compares training room."},
 		"meter": {"name": "Essence meter", "price": 60,
-			"text": "A needle, a crystal and a lot of guessing taken out: exactly what everyone is made of."},
+			"text": "A needle, a crystal and a lot of guessing taken out: exactly what everyone is made of. Pip explains blends and hardening."},
 		"scanner": {"name": "Gene scanner", "price": 110,
-			"text": "It hums, and names the genes that do not show but can still be passed on."},
+			"text": "It hums, and names the genes that do not show but can still be passed on. Pip flags carried traits in pairs."},
 		"scanner2": {"name": "Deep scanner", "price": 180, "after": "scanner",
-			"text": "Sees through the hide: organs, awake, asleep or only carried."},
+			"text": "Sees through the hide: organs, awake, asleep or only carried. Pip spots dormant organ genes in pairs."},
 		"scanner3": {"name": "Species scanner", "price": 320, "after": "scanner2",
-			"text": "Finds what slept in a line for generations: who carries a species that does not show."}
+			"text": "Finds what slept in a line for generations: who carries a species that does not show. Pip flags carried species in pairs."}
 	},
 	"works": {
 		"bed": {"name": "Softer bed", "price": 50, "dearer": 1.5, "most": 35, "left": 0.8,
