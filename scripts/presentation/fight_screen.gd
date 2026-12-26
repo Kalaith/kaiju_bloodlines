@@ -94,6 +94,7 @@ func _ready() -> void:
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.draw.connect(func() -> void: _floats.draw(_over))
 	add_child(_over)
+	_floats.font = Style.BOLD
 	_floats.font_size = 34
 	_floats.outline_size = 10
 	_floats.rise = 70.0

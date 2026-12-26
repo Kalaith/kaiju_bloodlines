@@ -88,6 +88,7 @@ func _ready() -> void:
 	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_over.draw.connect(func() -> void: _floats.draw(_over))
 	add_child(_over)
+	_floats.font = Style.BOLD
 	_floats.font_size = 30
 	_floats.outline_size = 10
 	_floats.rise = 34.0
@@ -226,7 +227,7 @@ func _keep_words_clear() -> void:
 
 ## What a rising word covers at the spot it starts from.
 func _float_room(at: Vector2, text: String) -> Rect2:
-	var wide: float = ThemeDB.fallback_font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _floats.font_size).x + 12.0
+	var wide: float = _floats.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, _floats.font_size).x + 12.0
 	return Rect2(at.x - wide * 0.5, at.y - _floats.font_size, wide, _floats.font_size + 8.0)
 
 

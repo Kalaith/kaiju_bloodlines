@@ -10,6 +10,7 @@ extends RefCounted
 const Palette = preload("res://addons/hatchery/ui/palette.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const UiKit = preload("res://addons/hatchery/ui/ui_kit.gd")
+const BOLD = preload("res://assets/fonts/barlow/Barlow-Bold.ttf")
 
 static var palette: Palette = _palette()
 static var ui: UiKit = UiKit.new(palette)
@@ -18,11 +19,30 @@ static var _applied: bool = false
 
 static func _palette() -> Palette:
 	var result := Palette.new()
-	result.accent = Color("e8c170")
+	# Harbour shadows and the warm light on the guardian's scales.
+	result.background = Color("071421")
+	result.panel = Color("0d2333")
+	result.panel_light = Color("163647")
+	result.line = Color("477782")
+	result.text = Color("fff3da")
+	result.muted = Color("b2ced2")
+	result.accent = Color("ffbd58")
+	result.good = Color("65e2bf")
+	result.warn = Color("ff9f64")
+	result.bad = Color("ff8079")
+	result.shadow = Color("03111fcc")
+	result.button_fill = Color("123747")
+	result.button_primary = Color("145968")
+	result.button_pressed = Color("216775")
+	result.button_disabled = Color("102532")
+	result.radius = 12
+	result.panel_radius = 16
+	result.body_font = preload("res://assets/fonts/barlow/Barlow-Medium.ttf")
+	result.utility_font = result.body_font
+	result.display_font = preload("res://assets/fonts/bangers/Bangers-Regular.ttf")
 	result.body_size = 24
 	result.heading_size = 64
 	result.control_height = 56
-	# result.display_font = preload("res://assets/fonts/Title.ttf")
 	return result
 
 
@@ -31,13 +51,18 @@ static func apply(_node: Node) -> void:
 	if _applied:
 		return
 	_applied = true
-	ThemeDB.get_default_theme().merge_with(ui.theme())
+	var theme: Theme = ui.theme()
+	theme.set_font("font", "Button", BOLD)
+	theme.set_font("font", "TabBar", BOLD)
+	theme.set_font("normal_font", "RichTextLabel", palette.body_font)
+	theme.set_font("bold_font", "RichTextLabel", BOLD)
+	ThemeDB.get_default_theme().merge_with(theme)
 
 
 ## A label over the 3D picture, outlined so it reads on anything.
 static func shadowed(label: Label) -> Label:
 	label.add_theme_constant_override("outline_size", 10)
-	label.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.08, 0.85))
+	label.add_theme_color_override("font_outline_color", Color(palette.background, 0.85))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
 
