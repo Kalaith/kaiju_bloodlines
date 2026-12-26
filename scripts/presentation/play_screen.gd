@@ -156,7 +156,10 @@ func refresh() -> void:
 	_wilds.fill(main.run.wilds_report)
 	show_paddock()
 	if card.visible:
+		var previous_width: float = card.size.x
 		card.fill(main.run.current())
+		if previous_width != card.size.x:
+			_beside = NOBODY
 		_place_card()
 	if machines.visible:
 		machines.fill(main.run)

@@ -30,25 +30,35 @@ var page: String = "about"
 ## Whom the chosen one would have a child with, on the page "plan".
 var mate: int = 0
 var _box: VBoxContainer
+var _details: ScrollContainer
+var _content: VBoxContainer
 
 
 func _init(owner_screen: Control) -> void:
 	screen = owner_screen
 	add_theme_stylebox_override("panel", Style.ui.panel_box(0.93, 16))
 	custom_minimum_size.x = WIDE + 32
-	_box = Style.ui.vbox(5)
-	add_child(_box)
 
 
 func fill(kaiju: RefCounted) -> void:
-	for child in _box.get_children():
-		_box.remove_child(child)
-		child.queue_free()
+	if _box != null:
+		remove_child(_box)
+		_box.queue_free()
+	# Assemble off tree so each button enters once, after its parent is final.
+	_box = Style.ui.vbox(5)
+	_details = null
+	_content = null
 	if page == "rename":
 		_fill_rename(kaiju)
 	elif page == "genes":
 		var run: RefCounted = screen.main.run
 		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines, Knowledge.organ(run, kaiju), kaiju.parts(), run.seen, run.firsts)
+		var title: Label = _box.get_child(0)
+		title.text += " · " + Style.resident(kaiju, run.living())
+		title.tooltip_text = title.text
+		title.mouse_filter = Control.MOUSE_FILTER_PASS
+		title.clip_text = true
+		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "essence":
 		_fill_heading(kaiju)
@@ -75,7 +85,53 @@ func fill(kaiju: RefCounted) -> void:
 		_fill_blend(kaiju)
 		_fill_today(kaiju)
 		_fill_actions(kaiju)
+	if page in ["about", "genes", "essence"]:
+		_frame_details(2 if page == "about" else 1)
+	add_child(_box)
+	_fit_details()
 	reset_size()
+
+
+## Keep the first row and actions fixed. Only the intervening details can scroll.
+func _frame_details(actions: int) -> void:
+	var rows: Array = _box.get_children()
+	_details = ScrollContainer.new()
+	_details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# A disappearing scrollbar changes line wraps and can cause a resize loop.
+	_details.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	_details.follow_focus = true
+	_content = Style.ui.vbox(5)
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_details.add_child(_content)
+	for row: Control in rows.slice(1, rows.size() - actions):
+		row.reparent(_content, false)
+	_box.add_child(_details)
+	_box.move_child(_details, 1)
+	_content.minimum_size_changed.connect(_fit_details, CONNECT_DEFERRED)
+
+
+func _fit_details() -> void:
+	if _details == null:
+		return
+	var fixed: float = _box.get_theme_constant("separation") * (_box.get_child_count() - 1)
+	for row: Control in _box.get_children():
+		if row != _details:
+			fixed += row.get_combined_minimum_size().y
+	# Leave room above the action bar and for the panel margins.
+	var available: float = 960.0 - 32.0 - fixed
+	var height: float = minf(available, ceilf(_content.get_combined_minimum_size().y))
+	if _details.custom_minimum_size.y != height:
+		_details.custom_minimum_size.y = height
+		reset_size()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or _details == null or not _details.get_v_scroll_bar().visible:
+		return
+	var direction: int = int(event.is_action_pressed("ui_page_down", true)) - int(event.is_action_pressed("ui_page_up", true))
+	if direction != 0:
+		_details.scroll_vertical += direction * maxi(1, int(_details.size.y) - 32)
+		get_viewport().set_input_as_handled()
 
 
 func _add(key: String, text: String, action: Callable, primary: bool = false, into: Container = _box) -> Button:

@@ -86,6 +86,9 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
 
 ## Raising
 
+- On tall About, Genes and Essence cards the name and bottom actions stay
+  in place. Scroll the details with the wheel or Page Up and Page Down.
+
 - Duplicate names show a kaiju number in selection lists and on the paddock.
   Short labels keep both ends of long names. The book shows the full name.
 

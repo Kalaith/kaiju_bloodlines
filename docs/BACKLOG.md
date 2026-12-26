@@ -12,10 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and menus
 
-- [ ] **U04 · Keep the tallest card on screen.** In `kaiju_card.gd`, combine
-  a title, compound element, wound, gifts, mood, both parents and every scanner.
-  Inspect About, Genes and Essence beside a kaiju at each edge. Keep the name,
-  close path and last action reachable. Scroll the details only if necessary.
 - [ ] **U05 · Make a rejected drag explain itself.** Check a full ground,
   exhausted worker, young guard and unsafe wilds trip in `play_screen.gd`.
   Keep the reason next to the intended destination and clear of the pointer.
