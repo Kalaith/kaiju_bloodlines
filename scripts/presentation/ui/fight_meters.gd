@@ -23,13 +23,7 @@ func fill(fighters: Array, own: int, battle: RefCounted, portraits: Node) -> voi
 		var row: HBoxContainer = Style.ui.hbox(8)
 		row.custom_minimum_size.x = 218
 		add_child(row)
-		var face := TextureRect.new()
-		face.custom_minimum_size = Vector2.ONE * FACE
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(face)
-		portraits.ask(kaiju, face)
+		add_face(row, kaiju, portraits)
 		var column: VBoxContainer = Style.ui.vbox(4)
 		column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(column)
@@ -53,6 +47,16 @@ func fill(fighters: Array, own: int, battle: RefCounted, portraits: Node) -> voi
 		tile.meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		power.add_child(tile.meter)
 		_name_parts(column, parts)
+
+
+static func add_face(row: Container, kaiju: RefCounted, portraits: Node) -> void:
+	var face := TextureRect.new()
+	face.custom_minimum_size = Vector2.ONE * FACE
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(face)
+	portraits.ask(kaiju, face)
 
 
 static func _name_parts(column: Container, parts: Array[String]) -> void:

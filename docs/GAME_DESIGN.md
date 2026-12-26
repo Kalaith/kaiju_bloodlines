@@ -485,6 +485,9 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
   essence, and nothing explains how it came to be. After all seven they come back.
 - A battle is settled and saved the moment it starts. The screen plays its log
   back, so skipping or leaving cannot change it.
+- After a challenge, battle health disappears. Each fighter's portrait shows its
+  fatigue, lasting hurt and whether it can fight again. A win shows the essence
+  earned and mentions potential only when the team gained some.
 
 While a fight is watched, a bar along the bottom has everyone's face, the parts that do
 most for them and their power, if they have one, filling up (`ui/fight_meters.gd`), read

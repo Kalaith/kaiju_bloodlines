@@ -46,6 +46,7 @@ var _rank: int = 0
 var _district: String = ""
 var _prize: String = ""
 var _amount: int = int(Battle.data().win_essence)
+var _gained_potential: bool = false
 var _clock: float = 0.0
 var _told: int = 0
 var _swung: int = 0
@@ -362,9 +363,15 @@ func _make_tags() -> void:
 func _on_start() -> void:
 	if phase != "choose":
 		return
+	var before: Array[Dictionary] = []
+	for kaiju: RefCounted in mine:
+		before.append(kaiju.genome.potential.duplicate())
 	var fought: RefCounted = main.run.fight(team)
 	if fought == null:
 		return
+	for i in range(mine.size()):
+		if mine[i].genome.potential != before[i]:
+			_gained_potential = true
 	main.save()
 	_watch(fought)
 
@@ -389,10 +396,10 @@ func _watch(fought: RefCounted) -> void:
 func _fill_watch_bar() -> void:
 	buttons.clear()
 	_clear(_row)
-	if phase == "done":
-		var told: String = "fight_won_text" if battle.won else "fight_lost_text"
-		if not replay.is_empty():
-			told = "raid_won_text" if battle.won else "raid_lost_text"
+	if phase == "done" and replay.is_empty():
+		_challenge_results()
+	elif phase == "done":
+		var told: String = "raid_won_text" if battle.won else "raid_lost_text"
 		var words: Label = Style.ui.wrapped(Text.format(told, {"amount": _amount, "element": Genes.element(_prize).name}), 26, Style.palette.text)
 		words.custom_minimum_size.x = 1300
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -409,6 +416,41 @@ func _fill_watch_bar() -> void:
 	else:
 		buttons.back = _bar_button("fight_back", _after_replay, true)
 		buttons.back.grab_focus()
+
+
+## Challenges settle before playback. Read the team's current condition here,
+## including fighters who went down. Raid replays have their own morning report.
+func _challenge_results() -> void:
+	var summary: VBoxContainer = Style.ui.vbox(4)
+	summary.custom_minimum_size.x = 480
+	summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_row.add_child(summary)
+	var headline: HBoxContainer = Style.ui.hbox(8)
+	summary.add_child(headline)
+	if battle.won:
+		headline.add_child(Icon.of(_prize, 32))
+		var reward: String = Text.format("fight_won_text", {"amount": _amount, "element": Genes.element(_prize).name})
+		headline.add_child(Style.ui.label(reward, 28, Style.palette.accent))
+	else:
+		headline.add_child(Style.ui.label(Text.label("fight_lost_text"), 25))
+	summary.add_child(Style.ui.label(Text.label("fight_growth" if _gained_potential else "fight_learning"), SMALL, Style.palette.muted))
+	for kaiju: RefCounted in mine:
+		var row: HBoxContainer = Style.ui.hbox(10)
+		row.custom_minimum_size.x = 312
+		_row.add_child(row)
+		FightMeters.add_face(row, kaiju, main.portraits)
+		var details: VBoxContainer = Style.ui.vbox(0)
+		details.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(details)
+		details.add_child(Style.ui.label(kaiju.genome.name, 22))
+		var condition: HBoxContainer = Style.ui.hbox(12)
+		details.add_child(condition)
+		condition.add_child(Style.ui.label("%s %d%%" % [Text.label("play_tired"), kaiju.fatigue], SMALL, Style.palette.muted))
+		if kaiju.wound >= 1.0:
+			condition.add_child(Style.ui.label("%s %d%%" % [Text.label("play_hurt"), roundi(kaiju.wound)], SMALL, Style.palette.bad))
+		var block: String = main.run.fight_block(kaiju)
+		var ready: String = Text.label("fight_ready" if block == "" else block)
+		details.add_child(Style.ui.label(ready, SMALL, Style.palette.good if block == "" else Style.palette.warn))
 
 
 func _on_speed() -> void:
@@ -537,6 +579,8 @@ func _finish() -> void:
 	Sound.play("won" if battle.won else "lost")
 	Engine.time_scale = 1.0
 	if replay.is_empty():
+		# Battle health ends here. Lasting wounds are on the result bar.
+		_over.hide()
 		_call.text = Text.format("fight_won" if battle.won else "fight_lost", {"rank": _rank})
 	else:
 		_call.text = Text.label("raid_won" if battle.won else "raid_lost")
