@@ -16,7 +16,7 @@ static func block(run: RefCounted, kaiju: RefCounted, place: String) -> String:
 	for other: RefCounted in run.roster:
 		if other != kaiju and other.job == place:
 			taken += 1
-	return "ground_full" if taken >= int(Machines.one(place).places) else ""
+	return "ground_full" if taken >= Machines.facility_value(run.works, place, "places") else ""
 
 
 static func can_teach(mentor: RefCounted, pupil: RefCounted) -> bool:
@@ -124,7 +124,7 @@ static func infuse(run: RefCounted, place: String, element: String) -> bool:
 			return false
 		run.infusions[place].element = compound
 	else:
-		run.infusions[place] = {"element": element, "days": int(Machines.data().infusion_days)}
+		run.infusions[place] = {"element": element, "days": Machines.facility_value(run.works, place, "days")}
 	run.essence[element] -= 1
 	return true
 

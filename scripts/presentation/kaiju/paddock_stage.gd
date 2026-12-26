@@ -103,11 +103,15 @@ func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted], owned:
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())
 	grounds.equip(owned)
 	var spots: Dictionary = {}
+	var behind: Array[int] = []
 	for place: String in crowd:
 		for i in range(crowd[place].size()):
 			spots[crowd[place][i]] = grounds.stand(place, i, crowd[place].size())
+			if place in Grounds.WINGS and i >= 2:
+				behind.append(crowd[place][i])
 	for one: RefCounted in kaiju:
 		_settle(one.id, _beside(one, kaiju, spots), one.id in hatched)
+		_living[one.id].behind = one.id in behind
 
 
 func _feeling(id: int) -> Dictionary:
@@ -286,6 +290,13 @@ func pick(at: Vector2) -> int:
 			nearest = away
 			best = id
 	return best
+
+
+## In two-row facilities the back guests' feet are hidden by the front row.
+func name_point(id: int) -> Vector2:
+	if _living[id].behind:
+		return head_point(id) - Vector2(0, 40)
+	return label_point(id)
 
 
 ## Where a kaiju's feet are on the screen, for its label.

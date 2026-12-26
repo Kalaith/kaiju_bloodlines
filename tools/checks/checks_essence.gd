@@ -253,6 +253,16 @@ func check_facility_mentors():
 	_check("mentor and student", mentor.insight == 0.75 and is_equal_approx(pupil.raised.power, expected))
 	run.party.append(mentor.id)
 	_check("absent mentor", run.company(pupil, "power").worth == 1.0)
+	run.party.clear()
+	run.funds = 60
+	Run.Machines.upgrade(run, "academy", "places")
+	var second: RefCounted = _born("water", "fire")
+	second.age = 20
+	run._join(second)
+	_check("second mentor", run.set_job(second, "academy"))
+	_check("non-stacking bonus", run.company(pupil, "power").worth == 1.25)
+	run.next_day()
+	_check("both teach", mentor.insight == 1.5 and second.insight == 0.75)
 	return verdict()
 
 
@@ -292,4 +302,49 @@ func check_facility_mixers():
 		for i in range(2):
 			run.infusions.spa = {"element": parts[i], "days": 1}
 			_check("recipe " + compound, Run.Facilities.mixture(run, "spa", parts[1 - i]) == compound)
+	return verdict()
+
+
+func check_facility_upgrades():
+	for place: String in Run.Machines.FACILITIES:
+		var run: RefCounted = _game(["nature", "nature"], ["water", "water"])
+		run.funds = 500
+		_check("build first", not Run.Machines.upgrade(run, place, "days") and run.funds == 500)
+		run.machines.assign([place, Run.Machines.mixer(place)])
+		run.essence = {"water": 2, "poison": 1}
+		run.funds = 1
+		_check("no credit", not Run.Machines.upgrade(run, place, "places") and run.funds == 1)
+		run.funds = 500
+		Run.Facilities.infuse(run, place, "water")
+		Run.Facilities.finish_day(run)
+		Run.Facilities.infuse(run, place, "poison")
+		for kind: String in ["days", "places"]:
+			for i in range(2):
+				_check("improve " + place + kind, Run.Machines.upgrade(run, place, kind))
+			_check("cap", not Run.Machines.upgrade(run, place, kind))
+		_check("price", run.funds == 185)
+		_check("keeps elapsed day", run.infusions[place].days == 4 and run.infusions[place].element == "acid")
+		var other: String = "garden" if place == "spa" else "spa"
+		_check("local levels", run.works.size() == 2 and Run.Machines.facility_value(run.works, other, "days") == 3)
+		for i in range(3):
+			run._join(_born("fire", "water"))
+		var capacity: int = int(Run.Machines.one(place).places) + 2
+		for i in range(capacity):
+			_check("join " + place, run.set_job(run.roster[i], place))
+		_check("no overflow", not run.set_job(run.roster[capacity], place))
+		var saved: Dictionary = run.snapshot()
+		_check("full save", Run.problems(saved).is_empty(), str(Run.problems(saved)))
+		saved.works.erase(place + ":places")
+		_check("excess occupants refused", not Run.problems(saved).is_empty())
+		saved = run.snapshot()
+		saved.works.erase(place + ":days")
+		_check("excess days refused", not Run.problems(saved).is_empty())
+		saved.works[place + ":days"] = 3
+		_check("excess levels refused", not Run.problems(saved).is_empty())
+		for day in range(4):
+			Run.Facilities.finish_day(run)
+		_check("next infusion lasts five days", Run.Facilities.infuse(run, place, "water") and run.infusions[place].days == 5)
+		run.next_day()
+		for guest: RefCounted in Run.Facilities.occupants(run, place):
+			_check("all guests treated", guest.blend.get("water", 0.0) > 0)
 	return verdict()

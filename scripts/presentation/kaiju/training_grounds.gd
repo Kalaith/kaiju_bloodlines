@@ -187,6 +187,11 @@ func _rows(resting: int) -> int:
 func stand(job: String, index: int, count: int) -> Vector3:
 	if job == MEADOW:
 		return _meadow_at() + Vector3((index - 1) * 0.92, 0, 0.05) * _patch
+	if job in WINGS and count > 2:
+		var back: bool = index >= 2
+		var centered: bool = back and count == 3
+		var x: float = 0.0 if centered else (-0.44 if index % 2 == 0 else 0.44)
+		return spots[job].at + Vector3(x, 0, -0.38 if back else 0.34) * _patch
 	if spots.has(job) and job != REST:
 		var across: float = (index - (count - 1) * 0.5) * (0.76 if job == CITY else (0.96 if count < 3 else 0.68))
 		return spots[job].at + Vector3(across, 0, -0.04) * _patch

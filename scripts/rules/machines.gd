@@ -66,6 +66,32 @@ static func level(run: RefCounted, id: String) -> int:
 	return run.works.get(id, 0)
 
 
+## Facility upgrades share the saved improvement levels with paddock works.
+static func facility_value(levels: Dictionary, place: String, kind: String) -> int:
+	var base: int = int(one(place).places) if kind == "places" else int(data().infusion_days)
+	return base + int(levels.get(place + ":" + kind, 0))
+
+
+static func upgrade_price(run: RefCounted, place: String, kind: String) -> int:
+	if place not in FACILITIES or place not in run.machines or kind not in data().facility_upgrades:
+		return 0
+	var prices: Array = data().facility_upgrades[kind]
+	var step: int = level(run, place + ":" + kind)
+	return int(prices[step]) if step < prices.size() else 0
+
+
+static func upgrade(run: RefCounted, place: String, kind: String) -> bool:
+	var price: int = upgrade_price(run, place, kind)
+	if price <= 0 or run.funds < price:
+		return false
+	run.funds -= price
+	var key: String = place + ":" + kind
+	run.works[key] = level(run, key) + 1
+	if kind == "days" and place in run.infusions:
+		run.infusions[place].days += 1
+	return true
+
+
 ## What a work is worth, now or `more` levels on. It nears its most and never
 ## gets there, or adds the same each time.
 static func value(run: RefCounted, id: String, more: int = 0) -> float:
@@ -112,6 +138,11 @@ static func problems() -> Array[String]:
 	var errors: Array[String] = []
 	if typeof(parsed.get("infusion_days")) not in [TYPE_FLOAT, TYPE_INT] or parsed.infusion_days < 1 or parsed.infusion_days != int(parsed.infusion_days):
 		errors.append("machines.json: invalid infusion duration")
+	for kind: String in ["places", "days"]:
+		var prices: Variant = parsed.get("facility_upgrades", {}).get(kind)
+		if not prices is Array or prices.is_empty() or not prices.all(func(price: Variant) -> bool:
+			return typeof(price) in [TYPE_FLOAT, TYPE_INT] and price > 0 and price == int(price)):
+			errors.append("machines.json: invalid upgrade prices for " + kind)
 	for id: String in FACILITIES:
 		if parsed.machines.get(mixer(id), {}).get("mixes", "") != id:
 			errors.append("machines.json: missing mixer for " + id)

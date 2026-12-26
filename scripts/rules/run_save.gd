@@ -106,21 +106,21 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append_array(Genome.problems(egg.get("genome")))
 	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
 		errors.append("save: the machines are damaged")
+	elif not _valid_works(data.get("works"), data.machines):
+		errors.append("save: the works are damaged")
 	elif errors.is_empty():
 		for id: String in data.machines:
 			if Machines.one(id).has("mixes") and Machines.one(id).mixes not in data.machines:
 				errors.append("save: mixer without a facility")
-		if not _valid_infusions(data.get("infusions"), data.machines):
+		if not _valid_infusions(data.get("infusions"), data.machines, data.works):
 			errors.append("save: the facility infusions are damaged")
 		var used: Dictionary = {}
 		for one: Dictionary in data.roster:
 			var place: String = one.job
 			if place in Machines.FACILITIES:
 				used[place] = used.get(place, 0) + 1
-				if place not in data.machines or used[place] > Machines.one(place).places:
+				if place not in data.machines or used[place] > Machines.facility_value(data.works, place, "places"):
 					errors.append("save: unavailable facility")
-	if not data.get("works") is Dictionary or not data.works.keys().all(func(id: Variant) -> bool: return id in Machines.works() and Genome._number(data.works[id]) and data.works[id] >= 0):
-		errors.append("save: the works are damaged")
 	if not data.get("seen") is Array or not data.seen.all(Knowledge.is_seen):
 		errors.append("save: the forms seen are damaged")
 	if not data.get("champions") is Array or not data.champions.all(Champions.exists):
@@ -163,7 +163,26 @@ static func problems(data: Dictionary) -> Array[String]:
 	return errors
 
 
-static func _valid_infusions(active: Variant, owned: Array) -> bool:
+static func _valid_works(levels: Variant, owned: Array) -> bool:
+	if not levels is Dictionary:
+		return false
+	for key: Variant in levels:
+		var step: Variant = levels[key]
+		if not key is String or not Genome._number(step) or step < 0 or step != int(step):
+			return false
+		if key in Machines.works():
+			continue
+		var place: String = key.get_slice(":", 0)
+		var kind: String = key.get_slice(":", 1)
+		if key.count(":") != 1 or place not in Machines.FACILITIES or place not in owned:
+			return false
+		var prices: Array = Machines.data().facility_upgrades.get(kind, [])
+		if step < 1 or step > prices.size():
+			return false
+	return true
+
+
+static func _valid_infusions(active: Variant, owned: Array, levels: Dictionary) -> bool:
 	if not active is Dictionary:
 		return false
 	for id: Variant in active:
@@ -174,6 +193,6 @@ static func _valid_infusions(active: Variant, owned: Array) -> bool:
 			return false
 		if bath.element in Genes.data().compounds and Machines.mixer(id) not in owned:
 			return false
-		if not Genome._number(bath.get("days")) or bath.days < 1 or bath.days > Machines.data().infusion_days or bath.days != int(bath.days):
+		if not Genome._number(bath.get("days")) or bath.days < 1 or bath.days > Machines.facility_value(levels, id, "days") or bath.days != int(bath.days):
 			return false
 	return true

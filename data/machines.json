@@ -1,15 +1,19 @@
 {
 	"tiring": 0.5,
 	"infusion_days": 3,
+	"facility_upgrades": {
+		"places": [60, 120],
+		"days": [45, 90]
+	},
 	"machines": {
 		"spa": {"name": "Kaiju Spa", "price": 45, "places": 2, "insight": 0.25, "heal": 25, "recovery": 35, "dose": 0.5,
-			"text": "Two hot springs. Recover up to 100 fatigue and heal 50 wound points per day. Gain a little insight even when fully rested."},
+			"text": "Recover up to 100 fatigue and heal 50 wound points daily. Gain insight even when rested."},
 		"treatment": {"name": "Elemental Treatment", "price": 75, "places": 1, "dose": 1.0,
-			"text": "One place. A full dose each day shifts the blend faster. Clashing elements cause wounds and build resistance."},
+			"text": "A full dose each day shifts the blend faster. Clashing elements cause wounds and build resistance."},
 		"garden": {"name": "Meditation Garden", "price": 60, "places": 2, "insight": 0.5, "dose": 0.5,
-			"text": "Two quiet spots. Gain insight at half the rate of a quiet day on Watch, with no risk of a raid injury."},
+			"text": "Gain insight at half the rate of a quiet day on Watch, without risking a raid injury."},
 		"academy": {"name": "Training Academy", "price": 90, "places": 1, "insight": 0.75, "bonus": 0.25, "dose": 0.5,
-			"text": "One adult mentors all younger kaiju training below their peak. They train 25% faster and the mentor gains insight on teaching days."},
+			"text": "Adults earn insight by teaching younger kaiju below their peak. Students train 25% faster, even with several mentors."},
 		"spa_mixer": {"name": "Spa mixer", "price": 60, "mixes": "spa",
 			"text": "Add a second essence to the hot springs to make a compound."},
 		"garden_mixer": {"name": "Garden mixer", "price": 60, "mixes": "garden",
@@ -17,7 +21,7 @@
 		"treatment_mixer": {"name": "Treatment mixer", "price": 60, "mixes": "treatment",
 			"text": "Combine two essences for treatment. Either ingredient can wound."},
 		"academy_mixer": {"name": "Academy mixer", "price": 60, "mixes": "academy",
-			"text": "Blend two essences for the mentor in the Training Academy."},
+			"text": "Blend two essences for mentors in the Training Academy."},
 		"press": {"name": "Hydraulic press", "ground": "power", "price": 40,
 			"text": "Pushes back exactly as hard as it is pushed. Power training here tires half as much."},
 		"cannon": {"name": "Impact cannon", "ground": "guard", "price": 40,

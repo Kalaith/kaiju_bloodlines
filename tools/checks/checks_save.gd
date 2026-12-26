@@ -42,11 +42,15 @@ func check_save_round_trip():
 	run.essence.poison = 2
 	_check("start treatment", run.set_job(run.current(), "treatment") and Run.Facilities.infuse(run, "treatment", "poison"))
 	_check("mix Acid", Run.Facilities.infuse(run, "treatment", "water"))
+	run.funds = 500
+	_check("extend treatment", Run.Machines.upgrade(run, "treatment", "days"))
+	_check("expand treatment", Run.Machines.upgrade(run, "treatment", "places"))
+	_check("use second spot", run.set_job(run.roster[1], "treatment"))
 	_check("the game saves", SaveGame.save_run(run), SaveGame.last_error())
 	var loaded: RefCounted = SaveGame.load_run()
 	_check("the game loads", loaded != null, SaveGame.last_error())
 	if loaded != null:
-		_check("infusion survives", loaded.machines == run.machines and loaded.current().job == "treatment" and loaded.infusions.treatment.element == "acid" and loaded.infusions.treatment.days == 3 and loaded.essence.poison == 1)
+		_check("infusion survives", loaded.machines == run.machines and loaded.current().job == "treatment" and loaded.infusions.treatment.element == "acid" and loaded.infusions.treatment.days == 4 and loaded.essence.poison == 1)
 		_check("the chosen name survives", loaded.current().genome.name == "Little Comet")
 		_check("the purchase and repairs survive", loaded.store_baby(1) == null and loaded.damaged == "harbour" and loaded.current().growth == 0.0)
 		for one: RefCounted in [run, loaded]:

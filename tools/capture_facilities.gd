@@ -82,3 +82,52 @@ func tour() -> void:
 		push_error("Facility tint survived its final day")
 		failed = true
 	await shot("facilities_expired")
+	await _upgrade_spa(run)
+
+
+func _upgrade_spa(run: RefCounted) -> void:
+	run.funds = 500
+	run.essence.water = 2
+	play.refresh()
+	await frames(4)
+	await press("machines")
+	await press("machines_page_facilities")
+	await press("visit_spa")
+	await press("infuse_poison")
+	await press("mix_water")
+	await press("machines_page_facilities")
+	await press("upgrade_spa_places")
+	await press("upgrade_spa_days")
+	await shot("facilities_upgrades")
+	await press("upgrade_spa_places")
+	await press("upgrade_spa_days")
+	await frames(5)
+	if run.infusions.spa.days != 5 or run.infusions.spa.element != "acid" or run.funds != 185:
+		push_error("Active Acid Spa failed to upgrade")
+		failed = true
+	if play.buttons.has("upgrade_spa_places") or play.buttons.has("upgrade_spa_days"):
+		push_error("An upgrade remained available at maximum")
+		failed = true
+	await shot("facilities_max")
+	await press("machines_close")
+	await drag_to(3, "spa")
+	await seconds(1.0)
+	await drag_to(4, "spa")
+	await seconds(3.6)
+	await click(play._labels.signs.spa.get_global_rect().get_center(), 1, 4)
+	await seconds(0.3)
+	if Run.Facilities.occupants(run, "spa").size() != 4 or not play.machines.visible:
+		push_error("Upgraded spa did not take four guests")
+		failed = true
+	await shot("facilities_full_spa")
+	run.machines.append("meter")
+	run.infusions.clear()
+	for element: String in Run.Genes.data().elements:
+		run.essence[element] = 4
+	play.refresh()
+	await frames(6)
+	var panel: Rect2 = play.machines.get_global_rect()
+	if not Rect2(0, 0, 1920, 980).encloses(panel) or not panel.encloses(play.buttons.machines_close.get_global_rect()):
+		push_error("Full facility menu overflowed " + str(panel))
+		failed = true
+	await shot("facilities_full_menu")

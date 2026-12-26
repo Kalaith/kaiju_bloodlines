@@ -184,7 +184,8 @@ func show_paddock() -> void:
 		_smoking = {"day": main.run.day, "district": main.run.report.get("district", "")}
 	stage.city.smoke_over(_smoking.district, main.run.damaged)
 	stage.moods = Mood.all(main.run)
-	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, main.run.works.keys())
+	var built: Array = Machines.works().filter(func(id: String) -> bool: return id in main.run.works)
+	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, built)
 	stage.grounds.tint_facilities(main.run.infusions)
 	var colours: Dictionary = {}
 	for kaiju: RefCounted in here:

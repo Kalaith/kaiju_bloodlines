@@ -167,17 +167,24 @@ grounds outside the fence. It stays assigned across nights and saves. A city
 job holds its spot but skips that day’s activity and any shared infusion.
 Balance lives in `data/machines.json` and daily effects in `facilities.gd`.
 
+Each facility has two independent upgrade paths in the Lab. Each extra place
+costs $60 then $120. The Spa and Garden can hold four guests each, Treatment
+and the Academy three each. Extra infusion days cost $45 then $90 and extend
+active infusions as well as future ones. A mixture keeps its ingredients and
+gains one day per purchase. These upgrades work with or without a mixer.
+
 - **Kaiju Spa** ($45, two places) gives bed recovery plus 35 fatigue recovery
   and 25 extra wound healing. Each guest gains 0.25 insight even at full health.
 - **Meditation Garden** ($60, two places) gives 0.5 insight a day without
   fatigue or exposure to raiders.
 - **Elemental Treatment** ($75, one place) opens the infusion menu on drop
-  when uncharged. Each day an active facility gives its guest a full dose.
+  when uncharged. Each day an active facility gives each guest a full dose.
   Clashes can cause wounds and hardening each day. A guest too hurt for
   that element skips the dose until it recovers.
 - **Training Academy** ($90, one adult) boosts daily training by 25% for
   younger kaiju below their peak on any training ground. The mentor gains
-  0.75 insight once per teaching day. Tired pupils taking a rest, city crews
+  0.75 insight once per teaching day. Each eligible mentor earns insight,
+  and each pupil gets the training bonus once. Tired pupils taking a rest, city crews
   and peaked kaiju do not count as students.
 
 ## The morning after
@@ -262,7 +269,7 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
 - Every kaiju is a blend of elements. It is born 75% the gene that shows and 25%
   the hidden one, or pure if both are the same.
 - Open a facility from its sign, the Lab or an occupant’s card. Spend one
-  essence to infuse the facility for three calendar days, including today.
+  essence to infuse the facility for three to five calendar days, including today.
   Even an empty facility can be prepared. Its sign shows the element and
   days left, and its surface takes the element’s colour, including the Spa water.
   A new infusion is available once the current one expires.

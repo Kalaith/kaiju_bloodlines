@@ -230,7 +230,7 @@ func _process(delta: float) -> void:
 				plate.modulate.a = clampf((LIFE - _elapsed) / FADE, 0.0, 1.0)
 				wanted[plate] = stage.head_point(id) - Vector2(0, plate.get_minimum_size().y + 6 + 12 * _elapsed)
 	for id: int in tags:
-		wanted[tags[id]] = stage.label_point(id)
+		wanted[tags[id]] = stage.name_point(id)
 	for job: String in signs:
 		wanted[signs[job]] = stage.sign_place(job)
 	wanted[_nest] = stage.nest_point()
