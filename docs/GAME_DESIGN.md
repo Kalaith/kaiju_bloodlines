@@ -514,7 +514,8 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
 - While a raid is in sight, a panel shows which guard meets which raider, who is strong
   against whom, and each guard's risk. Clicking two guards swaps them, as in a challenge.
   The order is saved; someone new on watch goes last.
-- Raids grow harder with each one beaten, and stay as they are when lost.
+- Currently only wins advance raid rank. The planned campaign below adds a
+  minimum difficulty that rises with the day.
 - A guard brought down may die: less likely if the raid is beaten off. The risk
   is worked out from the real teams and shown before a kaiju is put there.
 - Pressing Next day on the night of a raid with nobody fit on watch asks first: go back
@@ -525,6 +526,90 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
   The damaged landmark leans and smokes through the following day, even after
   reloading. Repairs cost the lab nothing. If a crew was working that night,
   the damage hits a different district and the city pays for the assigned job.
+
+## City defence campaign (planned)
+
+City Hall needs the lab to stop the **World Eater on day 200**. The player
+knows the deadline from the start. Lab upgrades buy time to train, recover
+and raise replacements. No purchase, particular evolution or legend is
+required to win. The test is whether the kaiju on Watch can hold the city.
+
+### The approaching threat
+
+For ordinary raids use the higher of the existing victory-based level and a
+minimum level set by the calendar. A loss leaves rank alone while the calendar
+keeps moving. Lock the attackers when announced so the forecast stays honest.
+Neither the strongest kaiju nor Lab spending sets enemy strength.
+
+| Days | Threat | What the player has time to prepare |
+|---|---|---|
+| 1–30 | Wild kaiju | Establish the paddock and train the first guards |
+| 31–60 | Evolved packs | Raise defenders with different strengths |
+| 61–100 | Apex predators | Breed and train replacements |
+| 101–150 | Ancient kaiju | Pursue realm breakthroughs |
+| 151–200 | Cataclysm | Prepare a team for the World Eater |
+| 201 onward | Continuing escalation | Raise the next generation between attacks |
+
+These bands are initial tuning targets. Keep the first raid on day 18 and
+leave quiet stretches for raising. Keep the threat curve and boss profiles in
+`data/`. Test the curve against both a Lab rush and a lab that trains throughout.
+
+### A named boss every 50 days
+
+On days 50, 100, 150 and 200 a named boss attacks at night. Give each a
+distinct silhouette, fighting style and exploitable weakness. The first tests
+elemental matchups, the second endurance, the third the order of the guards
+and the World Eater the whole team's preparation. Offer several viable counters.
+
+Fifteen days before each attack, Pip reports a sighting. On day 35 the player
+can already inspect the first boss, see what makes it dangerous and decide
+who to train. Keep the date and countdown visible beside any ordinary raid
+warning. Show the actual Watch matchups and death risks before committing.
+Keep evolution recipes secret.
+
+Use the usual Watch, fight, casualties, plunder and replay rules. Reserve the
+boss night before scheduling ordinary raids. If a raid falls on that night,
+the boss takes its place and any due exile waits for the next ordinary raid.
+Schedule the next ordinary raid from the boss night. Boss results leave
+ordinary raid rank alone. Losing or leaving Watch empty never ends the save.
+
+### City Confidence
+
+City Hall starts at 50 confidence out of 100. Apply one defence result per
+night and add one point per completed demolition contract, regardless of crew
+size. Sum the changes before clamping to 0–100. Show the reasons and the new
+total in the morning report. The City gate shows what the next threshold earns.
+
+| Event | Change |
+|---|---:|
+| Complete a demolition contract | +1 |
+| Win an ordinary raid | +5 |
+| Lose an ordinary raid with defenders | −10 |
+| Face an ordinary raid with no fit defenders | −15 |
+| Defeat a boss | +25 |
+| Lose or leave a boss undefended | −30 |
+
+At 60 City Hall offers a premium contract alongside the regular jobs. At 80
+it also pays a funding bonus on demolition work. Use confidence when the job
+is accepted to set its pay. Falling below a threshold affects future offers.
+Even at zero all three regular districts pay their usual rates. A struggling
+lab can always rebuild. Starting confidence, thresholds and rewards need tuning.
+
+### Victory and endless play
+
+The first three bosses each get one night. An earlier defeat never blocks
+the World Eater fight. After a loss on day 200, offer an optional rematch on
+day 225. Until victory the World Eater returns every 50 days from day 200,
+with another optional rematch halfway between visits. Give rematches the
+same warning, scheduling and stakes once accepted. Offer the choice on the
+warning day. Declining costs nothing. Keep its strength fixed for recovery.
+The 25-day rematch interval is an initial tuning target.
+
+Beating the World Eater once wins the campaign. After the report, celebrate
+the founding lines, generations raised, fallen defenders, legends and boss
+victories. Continue with the same paddock, funds, confidence and family history.
+In endless play stronger named bosses arrive on the next multiple of 50 and
+every 50 days thereafter. Ordinary raids keep climbing and realms stay open.
 
 ## Insight
 
