@@ -344,6 +344,7 @@
 		"machine_owned": "Here already",
 		"machine_poor": "Too dear for now",
 		"rampage_harm": "\nHurts {who}",
+		"rampage_assigned": "Assigned · {name} · {target}",
 		"rampage_hint": "Advance the day to send the crew. Growth is split across stats.",
 		"rampage_over": "Demolition complete · {name}",
 		"rampage_tale": "{name}: {gains}",

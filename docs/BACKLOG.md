@@ -40,11 +40,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and menus
 
-- [ ] **U01 · Show which job will happen tonight.** In `rampage_panel.gd`,
-  distinguish the assigned district from keyboard focus with a persistent
-  checkmark and a short word. Move focus across all three offers without
-  confirming. The marker, target, crew pay and injury warning must describe
-  the same assignment. Verify switching and removing the last crew member.
 - [ ] **U02 · Keep the morning reports readable together.** Extend
   `capture_city.gd` with a raid, a three-kaiju job and a wilds return on one
   morning. Inspect `play_screen.gd` and the report panels for obscured actions.

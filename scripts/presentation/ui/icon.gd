@@ -67,6 +67,8 @@ static func _title(what: String) -> String:
 func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, size)
 	match id:
+		"assigned":
+			_line([0.1, 0.52, 0.39, 0.81, 0.92, 0.16], 0.15)
 		"fire":
 			_shape([0.5, 0.02, 0.62, 0.3, 0.76, 0.24, 0.9, 0.62, 0.78, 0.9, 0.5, 1.0, 0.22, 0.9, 0.1, 0.62, 0.24, 0.36, 0.36, 0.46])
 			_shape([0.5, 0.5, 0.66, 0.74, 0.5, 0.94, 0.34, 0.74], colour.darkened(0.5))

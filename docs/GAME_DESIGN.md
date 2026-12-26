@@ -95,6 +95,8 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   further, the other learns and gains more still.
 - The first demolition hint names an eligible youngster when the starters reach
   working size. Only adults can stand Watch.
+- A checkmark and the assigned demolition target stay with the chosen district
+  while keyboard focus moves between offers.
 - Any day, up to three can take a demolition job in one of three city districts
   instead (`data/rampages.json`, `rampage.gd`). Grounds are directed training
   and demolition jobs less so: they give more growth, but only part of it in the

@@ -51,10 +51,20 @@ func _fill_districts(run: RefCounted) -> void:
 		var button: Button = Style.ui.button(text, screen._on_district.bind(i), i == run.district, SMALL)
 		button.custom_minimum_size = Vector2((WIDE - 16) / 3.0, 100)
 		Icon.onto(button, offers[i].element, 26.0, null, true)
+		if i == run.district:
+			var check: Control = Icon.of("assigned", 22.0, Style.palette.good)
+			check.name = "Assigned"
+			check.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			button.add_child(check)
+			check.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			check.offset_left = -32
+			check.offset_right = -10
+			check.offset_top = 10
+			check.offset_bottom = 32
 		row.add_child(button)
 		screen.buttons["district_%d" % i] = button
 	var target: Dictionary = Rampage.district(offers[run.district].id)
-	_line(target.name + " · " + target.text, Style.palette.good)
+	_line(Text.format("rampage_assigned", {"name": target.name, "target": target.text}), Style.palette.good)
 	_line(Text.label("rampage_hint"), Style.palette.muted)
 
 

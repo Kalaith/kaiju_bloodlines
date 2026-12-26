@@ -52,12 +52,26 @@ func tour() -> void:
 	await seconds(0.5)
 	_check_results(run)
 	await shot("paddock_morning")
+	await drag_to(3, "city")
+	await press("district_2")
+	_check_assignment(run, 2)
+	run.set_job(run.find(3), "rest")
+	play.refresh()
+	await seconds(1.5)
+	if play._rampage.visible or not run.party.is_empty():
+		push_error("The assignment stayed after the crew left")
+		failed = true
 	for id: int in [3, 5, 6]:
 		await drag_to(id, "city", "rampage_drag" if id == 6 else "")
 	if run.party.size() != 3:
 		push_error("Dragging to the gate did nothing: %s" % [run.party])
 		failed = true
 	await press("district_1")
+	var chosen: String = run.offers()[1].id
+	for i in range(3):
+		play.buttons["district_%d" % i].grab_focus()
+		await frames(2)
+		_check_assignment(run, 1)
 	await seconds(2.5)
 	if not play._labels.results.is_empty():
 		push_error("Morning results did not fade")
@@ -65,7 +79,7 @@ func tour() -> void:
 	await shot("rampage_gate")
 	await press("next")
 	await seconds(0.6)
-	if run.report.is_empty() or run.report.tales.size() != 3:
+	if run.report.is_empty() or run.report.tales.size() != 3 or run.report.district != chosen:
 		push_error("There was no rampage")
 		failed = true
 	await shot("rampage_report")
@@ -164,3 +178,11 @@ func _check_results(run: RefCounted) -> void:
 	if expected == 0 or results.size() != expected:
 		push_error("Unexpected number of training results")
 		failed = true
+
+
+func _check_assignment(run: RefCounted, chosen: int) -> void:
+	for i in range(3):
+		var button: Button = play.buttons["district_%d" % i]
+		if button.has_node("Assigned") != (i == chosen) or run.district != chosen:
+			push_error("District checkmark disagrees with the job")
+			failed = true
