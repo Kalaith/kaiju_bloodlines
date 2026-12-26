@@ -1,6 +1,7 @@
 extends PanelContainer
 ## The small card beside the chosen kaiju: what it is like, and giving it essence
 ## and breeding it. Where it goes is decided by dragging it. It asks the play screen to act and registers its buttons there.
+const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -43,7 +44,9 @@ func fill(kaiju: RefCounted) -> void:
 	for child in _box.get_children():
 		_box.remove_child(child)
 		child.queue_free()
-	if page == "genes":
+	if page == "rename":
+		_fill_rename(kaiju)
+	elif page == "genes":
 		var run: RefCounted = screen.main.run
 		GenesList.fill(_box, kaiju.genome, func(slot: String) -> bool: return not Knowledge.hidden_gene(run, kaiju, slot), Knowledge.SCALES in run.machines, Knowledge.organ(run, kaiju), kaiju.parts(), run.seen, run.firsts)
 		_add("genes", Text.label("play_hide_genes"), screen.show_page.bind("about"))
@@ -104,6 +107,10 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	_box.add_child(row)
 	_add("previous", "<", screen.step_choice.bind(-1), false, row)
 	var title: Label = Style.ui.label(kaiju.genome.name, 30, Style.palette.accent)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.tooltip_text = kaiju.genome.name
+	title.mouse_filter = Control.MOUSE_FILTER_PASS
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
@@ -114,8 +121,59 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	row.move_child(sign, 1)
 	if Book.title(kaiju) != "":
 		_note("%s %s" % [kaiju.genome.name, Book.title(kaiju)], Style.palette.good)
-	_note(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), Style.palette.accent)
+	var strength: HBoxContainer = Style.ui.hbox(6)
+	_box.add_child(strength)
+	strength.add_child(Style.ui.label(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), SMALL, Style.palette.accent))
+	strength.add_child(Style.ui.spacer())
+	var rename_button: Button = _add("rename", Text.label("play_rename"), _begin_rename, false, strength)
+	rename_button.custom_minimum_size.y = 32
 	_fill_mood(kaiju)
+
+
+func _begin_rename() -> void:
+	page = "rename"
+	screen._after.call_deferred("rename_field")
+
+
+func _fill_rename(kaiju: RefCounted) -> void:
+	_note(Text.format("rename_title", {"name": kaiju.genome.name}), Style.palette.accent)
+	var field := LineEdit.new()
+	field.max_length = Kaiju.NAME_LIMIT
+	field.text = kaiju.genome.name
+	field.custom_minimum_size = Vector2(WIDE, 54)
+	field.add_theme_font_size_override("font_size", 24)
+	field.add_theme_color_override("font_color", Style.palette.text)
+	field.add_theme_stylebox_override("normal", Style.ui.box(Style.palette.button_fill, Style.palette.line, 8, 10))
+	field.add_theme_stylebox_override("focus", Style.ui.box(Color.TRANSPARENT, Style.palette.accent, 8, 10))
+	field.select_all_on_focus = true
+	field.clear_button_enabled = true
+	_box.add_child(field)
+	screen.buttons.rename_field = field
+	_note(Text.format("rename_hint", {"limit": Kaiju.NAME_LIMIT}))
+	var actions: HBoxContainer = Style.ui.hbox(8)
+	_box.add_child(actions)
+	_add("cancel", Text.label("breed_cancel"), _cancel_rename, false, actions).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var save: Button = _add("save_name", Text.label("rename_save"), _save_name.bind(kaiju, field), true, actions)
+	save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.text_changed.connect(func(value: String) -> void: save.disabled = not Kaiju.valid_name(value))
+	field.text_submitted.connect(func(_value: String) -> void: _save_name(kaiju, field))
+
+
+func _save_name(kaiju: RefCounted, field: LineEdit) -> void:
+	if page == "rename" and screen.main.run.rename_kaiju(kaiju, field.text):
+		page = "about"
+		screen._done("rename")
+
+
+func _cancel_rename() -> void:
+	page = "about"
+	screen._after.call_deferred("rename")
+
+
+func _input(event: InputEvent) -> void:
+	if is_visible_in_tree() and page == "rename" and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_cancel_rename()
 
 
 func _has(machine: String) -> bool:

@@ -513,7 +513,7 @@ func _done(focus: String) -> void:
 
 func _after(focus: String) -> void:
 	refresh()
-	if buttons.has(focus) and not buttons[focus].disabled:
+	if buttons.has(focus) and (buttons[focus] is LineEdit or not buttons[focus].disabled):
 		buttons[focus].grab_focus()
 	else:
 		buttons.next.grab_focus()

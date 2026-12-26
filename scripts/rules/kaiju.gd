@@ -16,6 +16,8 @@ const Balance = preload("res://addons/hatchery/core/balance.gd")
 ## day, so it is not a job (see `run.party`).
 const JOBS: Array[String] = ["power", "guard", "reflex", "endurance", "watch", "rest"]
 
+const NAME_LIMIT: int = 16
+
 var genome: RefCounted
 ## 0 newborn, 1 fully grown.
 var growth: float = 1.0
@@ -64,6 +66,23 @@ static func make(from: RefCounted, grown: float = 1.0) -> RefCounted:
 	it.growth = grown
 	it.blend = Attune.birth(from)
 	return it
+
+
+## Names are part of the existing genome snapshot. Kinship uses permanent ids.
+static func valid_name(value: String) -> bool:
+	var clean: String = value.strip_edges()
+	if clean.is_empty() or clean.length() > NAME_LIMIT:
+		return false
+	var visible := RegEx.create_from_string(r"[^\p{C}\p{Z}]")
+	var control := RegEx.create_from_string(r"[\p{Cc}\p{Zl}\p{Zp}]")
+	return visible.search(clean) != null and control.search(clean) == null
+
+
+func rename(value: String) -> bool:
+	if not valid_name(value):
+		return false
+	genome.name = value.strip_edges()
+	return true
 
 
 ## Its present form, or "" before it evolves.

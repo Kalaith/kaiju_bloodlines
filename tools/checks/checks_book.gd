@@ -114,3 +114,22 @@ func check_a_long_line_opens_fast():
 	_check("two houses after 300 births", houses == 2)
 	_check("quickly", took < 1500.0, "%.0f ms" % took)
 	return verdict()
+
+
+func check_rename_keeps_family():
+	var run: RefCounted = Run.new_game(20)
+	var parent: RefCounted = run.roster[0]
+	var child: RefCounted = _child(run, parent, run.roster[1])
+	var original: String = parent.genome.name
+	for bad: String in ["", "   ", "\u200b", "one\ntwo", "x".repeat(Kaiju.NAME_LIMIT + 1)]:
+		_check("invalid name refused", not parent.rename(bad) and parent.genome.name == original)
+	run.roster[1].genome.name = original
+	run._tell("news_grown", {"name": original}, parent.id)
+	run._tell("news_grown", {"name": original}, run.roster[1].id)
+	_check("trim spaces and preserve accents", run.rename_kaiju(parent, "  Big Béa  ") and parent.genome.name == "Big Béa")
+	_check("namesakes stay separate", run.news[-2].args.name == "Big Béa" and run.news[-1].args.name == original)
+	_check("same family", run.kinship(parent, child) != "" and run.name_of(child.parents[0]) == "Big Béa")
+	var loaded: RefCounted = Run.from_snapshot(run.snapshot())
+	var book: RefCounted = Book.of(loaded)
+	_check("name follows the parent into the book", book.pages[parent.id].name == "Big Béa" and child.id in book.pages[parent.id].children)
+	return verdict()

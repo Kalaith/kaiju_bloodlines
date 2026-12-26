@@ -130,6 +130,9 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - The paddock is the home view and the interface: dragging a kaiju to a place
   gives it that job, and clicking it opens a card with everything else. Tired
   kaiju are sent to a giant bed in the middle, which has room for all. A rested kaiju with no job is flagged as idle.
+- Choose **Rename** on a paddock card to give a kaiju a name of up to 16 characters.
+  Enter or Save name confirms it immediately. Esc or Cancel keeps the old name.
+  This takes no time and leaves family links intact.
 - **Kaiju Store.** The player can buy a baby even when no two kaiju can breed.
   Three babies are offered each day for $12 each (`store` in `data/balance.json`).
   Each is a new founder at zero growth. A purchase takes one free place and no time.

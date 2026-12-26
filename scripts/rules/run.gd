@@ -209,7 +209,7 @@ func feed(kaiju: RefCounted, element: String) -> bool:
 
 func _expose(kaiju: RefCounted, element: String, much: float) -> void:
 	for id in Attune.expose(kaiju, element, much):
-		news.push_front({"text": "news_hardened", "args": {"name": kaiju.genome.name, "element": Genes.element(id).name}, "id": 0})
+		news.push_front({"text": "news_hardened", "args": {"name": kaiju.genome.name, "element": Genes.element(id).name}, "id": kaiju.id})
 
 
 ## Everyone that struck it in a battle leaves some of its element behind.
@@ -265,6 +265,21 @@ func places() -> int:
 ## How much tiredness a day in bed takes away.
 func rest_worth(kaiju: RefCounted) -> int:
 	return roundi((Balance.number("fatigue.rest") + Machines.value(self, "bed")) * Parts.worth(kaiju.working(), "rest"))
+
+
+## Keep this morning's notices in sync, even when two kaiju share a name.
+func rename_kaiju(kaiju: RefCounted, value: String) -> bool:
+	if kaiju not in roster or not kaiju.rename(value):
+		return false
+	for one: Dictionary in news:
+		if one.id == kaiju.id and one.args.has("name"):
+			one.args.name = kaiju.genome.name
+		if one.args.get("child_id") == kaiju.id:
+			one.args.child = kaiju.genome.name
+	for item: Dictionary in report.get("tales", []) + wilds_report:
+		if item.get("id") == kaiju.id:
+			item.name = kaiju.genome.name
+	return true
 
 
 ## The name of anyone who ever lived here.
@@ -514,7 +529,7 @@ func next_day() -> void:
 		child.parents.assign(egg.parents)
 		child.blood = bloodline
 		_join(child)
-		_tell("news_hatched", {"name": child.genome.name, "species": child.species()})
+		_tell("news_hatched", {"name": child.genome.name, "species": child.species()}, child.id)
 		_read_child(child)
 		var kin: String = Legends.species_of(child.genome)
 		if kin != "":
@@ -526,8 +541,8 @@ func next_day() -> void:
 ## What a child gives away about its parents, as news.
 func _read_child(child: RefCounted) -> void:
 	for one: Dictionary in Knowledge.read_child(self, child):
-		_tell("news_carried", {"name": one.parent.genome.name, "child": child.genome.name,
-			"gene": Genes.element(one.gene).name if one.slot == "element" else "%s: %s" % [Genes.slot_name(one.slot), Genes.part_name(one.slot, one.gene)]})
+		_tell("news_carried", {"name": one.parent.genome.name, "child": child.genome.name, "child_id": child.id,
+			"gene": Genes.element(one.gene).name if one.slot == "element" else "%s: %s" % [Genes.slot_name(one.slot), Genes.part_name(one.slot, one.gene)]}, one.parent.id)
 
 
 func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
@@ -545,9 +560,9 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 		_tell("news_trained", {"name": kaiju.genome.name, "stat": Genes.data().stats[job], "gain": kaiju.stat_value(job) - before}, kaiju.id)
 		var taste: String = Knowledge.try_out(kaiju, job)
 		if taste != "":
-			_tell("news_" + taste, {"name": kaiju.genome.name, "stat": Genes.data().stats[job]})
+			_tell("news_" + taste, {"name": kaiju.genome.name, "stat": Genes.data().stats[job]}, kaiju.id)
 		if kaiju.has_peaked() and not peaked:
-			_tell("news_peaked", {"name": kaiju.genome.name})
+			_tell("news_peaked", {"name": kaiju.genome.name}, kaiju.id)
 		if beside.partner != null:
 			_expose(kaiju, beside.partner.element(), Balance.number("essence.from.spar"))
 	if job == Raid.WATCH:
@@ -567,7 +582,7 @@ func _grow_up(kaiju: RefCounted) -> void:
 		# Snapped, so ten tenths make exactly one.
 		kaiju.growth = minf(snappedf(kaiju.growth + Balance.number("growth_per_day"), 0.001), 1.0)
 		if kaiju.is_adult():
-			_tell("news_grown", {"name": kaiju.genome.name})
+			_tell("news_grown", {"name": kaiju.genome.name}, kaiju.id)
 			_read_child(kaiju)
 			if kaiju.power() != "":
 				news.push_front({"text": "news_power", "args": {"name": kaiju.genome.name, "power": Powers.title(kaiju.power(), kaiju.element())}, "id": kaiju.id})
@@ -672,7 +687,7 @@ func _rampage() -> void:
 		var kaiju: RefCounted = find(id)
 		kaiju.learn(float(Raid.data().insight.rampage))
 		Life.count(kaiju, Life.RAMPAGE + where.id)
-		report.tales.append({"name": kaiju.genome.name, "gained": Rampage.grow(kaiju, where.id, rng)})
+		report.tales.append({"id": kaiju.id, "name": kaiju.genome.name, "gained": Rampage.grow(kaiju, where.id, rng)})
 		report.paid += Rampage.pay(kaiju, where.id)
 		_expose(kaiju, where.element, Balance.number("essence.from.rampage"))
 		var finds: float = Parts.worth(kaiju.working(), "find")

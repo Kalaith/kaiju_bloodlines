@@ -64,7 +64,7 @@ static func found(before: Dictionary, run: RefCounted) -> Array[Dictionary]:
 		if one.kind == "":
 			continue
 		for told: Dictionary in run.news:
-			if (told.id == kaiju.id and told.text.trim_suffix("_first") == "news_" + one.kind) or (one.kind == "hatched" and told.text == "news_hatched" and told.args.name == kaiju.genome.name):
+			if told.id == kaiju.id and told.text.trim_suffix("_first") == "news_" + one.kind:
 				one.text = Text.format(told.text, told.args)
 				one.first = told.text == "news_legend_first"
 		all.append(one)

@@ -71,7 +71,7 @@ static func night(run: RefCounted) -> void:
 			Leaving.fall(run, kaiju, LOST)
 		else:
 			end = _come_home(run, kaiju)
-		run.wilds_report.append({"name": kaiju.genome.name, "end": end, "species": kaiju.species()})
+		run.wilds_report.append({"id": kaiju.id, "name": kaiju.genome.name, "end": end, "species": kaiju.species()})
 
 
 static func _come_home(run: RefCounted, kaiju: RefCounted) -> String:
