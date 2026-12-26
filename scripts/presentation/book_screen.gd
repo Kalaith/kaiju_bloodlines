@@ -201,7 +201,7 @@ func _fill_life(one: Dictionary, y: float) -> void:
 	var kaiju: RefCounted = one.kaiju
 	var title: String = Book.title(kaiju)
 	box.add_child(Style.ui.label(one.name + ("" if title == "" else " " + title), 28, Style.palette.accent))
-	_words(box, Text.format("book_life", {"generation": kaiju.genome.generation, "age": kaiju.age, "fate": _fate(one)}), Style.palette.text)
+	_words(box, Text.counted("book_life", {"generation": kaiju.genome.generation, "age": kaiju.age, "fate": _fate(one)}, "age"), Style.palette.text)
 	var roots: Array = book.blood(one.id).keys()
 	roots.sort_custom(func(a: int, b: int) -> bool: return book.blood(one.id)[a] > book.blood(one.id)[b])
 	if kaiju.parents.is_empty():
@@ -215,7 +215,7 @@ func _fill_life(one: Dictionary, y: float) -> void:
 			["raided", [Life.of(kaiju, Life.RAIDS_WON), Life.of(kaiju, Life.RAIDS)]], ["fell", Life.of(kaiju, Life.DOWNS) + Life.of(kaiju, Life.RAID_DOWNS)], ["blows", Life.of(kaiju, Life.BLOWS)]]:
 		var some: int = what[1][1] if what[1] is Array else what[1]
 		if some > 0:
-			told.append(Text.format("book_" + what[0], {"count": some, "won": what[1][0] if what[1] is Array else 0}))
+			told.append(Text.counted("book_" + what[0], {"count": some, "won": what[1][0] if what[1] is Array else 0}))
 	_words(box, Text.label("book_quiet_life") if told.is_empty() else "\n".join(told), Style.palette.text)
 	for house: Dictionary in book.houses() if kaiju.parents.is_empty() else []:
 		if house.founder == one.id:

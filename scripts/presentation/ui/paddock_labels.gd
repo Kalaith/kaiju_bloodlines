@@ -96,7 +96,7 @@ func name_all(here: Array, colours: Dictionary) -> void:
 		tags[kaiju.id] = tag
 	for egg: Dictionary in run.eggs:
 		var tag: Label = _word(SMALL, Style.palette.accent if egg.days <= 1 else Style.palette.text)
-		tag.text = Text.format("egg_days", {"days": egg.days})
+		tag.text = Text.due(egg.days)
 		_eggs.append(tag)
 	_wait = 0.0
 
@@ -108,7 +108,7 @@ func _state(kaiju: RefCounted) -> String:
 		return ""
 	var place: Dictionary = Meadow.place_of(run, kaiju)
 	if not place.is_empty():
-		return Text.format("meadow_rests", {"days": place.rest}) if place.rest > 0 else Text.format("meadow_eggs", {"count": place.eggs})
+		return Text.counted("meadow_rests", {"days": place.rest}, "days") if place.rest > 0 else Text.format("meadow_eggs", {"count": place.eggs})
 	return Text.label("doing_rest") if not kaiju.is_idle() and run.too_tired(kaiju, kaiju.job) else ""
 
 

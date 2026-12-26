@@ -86,6 +86,9 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
 
 ## Raising
 
+- Eggs, meadow rest and expected wilds returns say tomorrow with one day
+  left. A raid due today says tonight.
+
 Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 
 - Each kaiju has one job a day: train a stat or rest.

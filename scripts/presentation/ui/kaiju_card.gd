@@ -115,7 +115,7 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	_add("following", ">", screen.step_choice.bind(1), false, row)
-	_note(Text.format("play_subtitle", {"species": kaiju.species(), "generation": kaiju.genome.generation, "age": kaiju.age}), Style.palette.text)
+	_note(Text.counted("play_subtitle", {"species": kaiju.species(), "generation": kaiju.genome.generation, "age": kaiju.age}, "age"), Style.palette.text)
 	var sign: Control = Icon.of(kaiju.element(), 26.0)
 	row.add_child(sign)
 	row.move_child(sign, 1)
@@ -398,7 +398,7 @@ func _fill_wilds(kaiju: RefCounted) -> void:
 	var title: Label = Style.ui.wrapped(Text.format("wilds_ask", {"name": kaiju.genome.name}), 28, Style.palette.accent)
 	title.custom_minimum_size.x = WIDE
 	_box.add_child(title)
-	_note(Text.format("wilds_text", {"days": int(Wilds.data().days)}), Style.palette.text)
+	_note(Text.counted("wilds_text", {"days": int(Wilds.data().days)}, "days"), Style.palette.text)
 	_note(Text.format("wilds_risk", {"risk": Style.percent(Wilds.risk(kaiju))}), Style.palette.bad)
 	_note(Text.label("wilds_prize"), Style.palette.good)
 	_add("wilds_go", Text.label("wilds_go"), screen._on_wilds.bind(kaiju)).disabled = Wilds.block(screen.main.run, kaiju) != ""

@@ -74,9 +74,9 @@ func _fill_stores(run: RefCounted) -> void:
 	lines.append(Text.format("play_funds", {"funds": Style.short(run.funds)}))
 	if not run.eggs.is_empty():
 		var soonest: int = run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
-		lines.append(Text.format("play_eggs", {"count": run.eggs.size(), "days": soonest}))
+		lines.append(Text.counted("play_eggs", {"count": run.eggs.size(), "when": Text.due(soonest)}))
 	for trip: Dictionary in run.wilds:
-		lines.append(Text.format("wilds_away", {"name": trip.kaiju.genome.name, "days": trip.back - run.day}))
+		lines.append(Text.format("wilds_away", {"name": trip.kaiju.genome.name, "when": Text.due(trip.back - run.day)}))
 	if run.damaged != "" and run.raid_report.is_empty():
 		lines.append(Text.format("city_repairs", {"name": Run.Rampage.district(run.damaged).name}))
 	_stores.text = "\n".join(lines)
@@ -91,7 +91,7 @@ func _fill_warning(run: RefCounted) -> void:
 	var who: Array = team.map(func(one: RefCounted) -> String:
 		return Text.format("fight_line", {"name": one.genome.name, "species": one.species(), "strength": Style.short(one.strength())}))
 	var days: int = run.raid_day - run.day
-	var text: String = Text.label("raid_tonight") if days == 0 else Text.format("raid_soon", {"days": days})
+	var text: String = Text.raid_warning(days)
 	if run.raid_exile != 0:
 		text += " " + Text.format("raid_exile", {"name": team[0].genome.name})
 	var danger: String = Text.label("raid_exposed" if Raid.guards(run).is_empty() else "raid_stakes")

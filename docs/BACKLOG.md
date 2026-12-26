@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Words and first impressions
 
-- [ ] **T05 · Fix singulars and short timers.** Audit `play_subtitle`,
-  `book_life`, `book_trained`, `book_watched`, `meadow_rests`, egg timers,
-  raid warnings and return dates. Use “tomorrow” where it means the next day.
-  Check zero, one and several of each unit and the transition to “tonight”.
-  Keep substitutions and key hints intact.
 - [ ] **T06 · Explain what the scanner knows.** Replace “as many again” in
   `genes_all_unknown` with a short explanation of hidden inheritance. Compare
   `known_little_genes.png`, `known_much_genes.png` and a carrier of an undiscovered

@@ -23,6 +23,22 @@ static func format(key: String, args: Dictionary) -> String:
 	return KeyBindings.fill_hints(catalog.format(key, args))
 
 
+static func counted(key: String, args: Dictionary, unit: String = "count") -> String:
+	return format(key + "_one" if args[unit] == 1 else key, args)
+
+
+static func due(days: int) -> String:
+	if days <= 0:
+		return label("today")
+	if days == 1:
+		return label("tomorrow")
+	return format("due_in", {"days": days})
+
+
+static func raid_warning(days: int) -> String:
+	return label("raid_tonight") if days <= 0 else format("raid_soon", {"when": due(days)})
+
+
 ## Missing or malformed catalog files and keys defined twice.
 static func problems() -> Array[String]:
 	return catalog.problems()
