@@ -78,6 +78,9 @@ func press(key: String) -> void:
 		failed = true
 		return
 	await tap_control(play.buttons[key], 1, 2)
+	# A tour that leaves a raid unguarded means to.
+	if key == "next" and is_instance_valid(play) and play.buttons.has("raid_end_day"):
+		await tap_control(play.buttons.raid_end_day, 1, 2)
 
 
 ## Steps through the card to one kaiju, opening the card if need be.

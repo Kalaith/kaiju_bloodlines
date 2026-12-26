@@ -497,6 +497,8 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
 - Raids grow harder with each one beaten, and stay as they are when lost.
 - A guard brought down may die: less likely if the raid is beaten off. The risk
   is worked out from the real teams and shown before a kaiju is put there.
+- Pressing Next day on the night of a raid with nobody fit on watch asks first: go back
+  and set guards, or end the day anyway.
 - With nobody on watch, or a lost raid, the raiders take half of all essence and
   an egg. If nobody defended or every guard died, a district takes unexpected
   damage too. A knocked-out guard who survives can still protect the city.

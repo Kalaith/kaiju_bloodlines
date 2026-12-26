@@ -15,6 +15,7 @@ const Wilds = preload("res://scripts/rules/wilds.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
 const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
+const GuardWarning = preload("res://scripts/presentation/ui/guard_warning.gd")
 const WildsPanel = preload("res://scripts/presentation/ui/wilds_panel.gd")
 const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
 const ChangeScene = preload("res://scripts/presentation/change_scene.gd")
@@ -664,6 +665,15 @@ func _on_lay() -> void:
 
 
 func _on_next_day() -> void:
+	if GuardWarning.is_needed(main.run):
+		var warning := GuardWarning.new(self, _end_day)
+		add_child(warning)
+		warning.ask(buttons.next)
+		return
+	_end_day()
+
+
+func _end_day() -> void:
 	card.page = "about"
 	if _pairing:
 		_pairing = false
