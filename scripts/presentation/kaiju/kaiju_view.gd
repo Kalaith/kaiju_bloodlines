@@ -5,11 +5,14 @@ extends Node3D
 ## sculpted keeps only the newest. Recent bodies are kept, so showing one again,
 ## as when coming back to the paddock, costs nothing.
 signal sculpted
+## A foot came down there, on its way somewhere.
+signal stepped(at: Vector3, front: bool)
 
 const BackgroundJob = preload("res://addons/hatchery/core/background_job.gd")
 const SculptJob = preload("res://scripts/presentation/kaiju/sculpt_job.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Gait = preload("res://scripts/presentation/kaiju/gait.gd")
 const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
 const OUTLINE = preload("res://addons/hatchery/draw/outline.gdshader")
@@ -36,7 +39,8 @@ static var _made: Dictionary = {}
 var keeps: bool = true
 ## Louder or quieter than usual, in decibels.
 var loud: float = 0.0
-var _stepped: int = 0
+var _gait: Gait
+var _was_at := Vector3.INF
 var _move: String = "swipe"
 var _blows: int = 0
 var _held: float = 0.0
@@ -51,6 +55,8 @@ var mood: String = "calm"
 var _asleep: float = 0.0
 var _low: float = 0.0
 var _merry: float = 0.0
+var _hurt: float = 0.0
+var _keen: float = 0.0
 var _skeleton: Skeleton3D
 var _work := BackgroundJob.new()
 ## Which entry of `_made` is being sculpted.
@@ -64,6 +70,11 @@ var _look: float = 0.0
 var _burn: float = 0.0
 ## Seconds until the next blink; below 0 it is blinking.
 var _blink: float = 2.0
+
+
+## Sets where in its breathing and swaying it is.
+func start_at(clock: float) -> void:
+	_clock = clock
 
 
 ## `cell` is the sculpting detail in units: smaller is finer and slower.
@@ -157,6 +168,7 @@ func _embody(result: Dictionary) -> void:
 	if _skeleton != null:
 		_light_up(0.0)
 		_skeleton.queue_free()
+	_gait = Gait.new(plan)
 	_skeleton = Skeleton3D.new()
 	add_child(_skeleton)
 	for bone: Dictionary in plan.bones:
@@ -285,25 +297,64 @@ func freeze(seconds: float) -> void:
 func _feel(delta: float) -> void:
 	var busy: bool = _act != "" or walking
 	_asleep = move_toward(_asleep, float(mood == "asleep" and not busy), delta * 0.8)
-	_low = move_toward(_low, float(mood in ["sulk", "grief"] and _act == ""), delta)
-	_merry = move_toward(_merry, float(mood in ["play", "glad"] and _act == ""), delta * 2.0)
-	var lift: float = 0.0
+	_low = move_toward(_low, float(mood == "sulk" and _act == ""), delta)
+	_hurt = move_toward(_hurt, float(mood == "grief" and _act == ""), delta * 0.6)
+	_merry = move_toward(_merry, float(mood == "play" and _act == ""), delta * 2.0)
+	_keen = move_toward(_keen, float(mood == "glad" and _act == ""), delta)
+	var lift: float = -_gait.sunk
+	var upright: float = 0.0 if plan.planted() else 1.0
+	if _keen > 0.0:
+		# Head and tail held high, looking about, with a slow proud wag.
+		_add("chest", -0.1 * upright * _keen)
+		_add("neck", -0.24 * _keen, sin(_clock * 0.8) * 0.12 * _keen)
+		_add("head", (0.1 - 0.06 * sin(_clock * 1.6)) * _keen, 0.0, sin(_clock * 0.8) * 0.12 * _keen)
+		for i in range(plan.TAIL_BONES):
+			_add("tail%d" % i, (0.26 if i == 0 else 0.1) * _keen, sin(_clock * 2.6 - i * 0.5) * 0.12 * _keen)
 	if _merry > 0.0:
 		# A few hops, then a rest from them.
 		var spell: float = smoothstep(0.1, 0.4, sin(_clock * 0.9)) * _merry
-		lift = absf(sin(_clock * 6.0)) * 0.22 * spell
+		lift += absf(sin(_clock * 6.0)) * 0.22 * spell
+		# In between it bows low in front, its tail up and going fast.
+		var bow: float = _merry * (1.0 - spell) * (0.0 if walking else 1.0)
+		_add("spine", 0.3 * upright * bow)
+		_add("neck", 0.34 * bow)
+		_add("head", -0.12 * spell - 0.42 * bow - 0.2 * upright * bow, 0.0, sin(_clock * 3.0) * 0.16 * _merry)
 		for i in range(plan.TAIL_BONES):
-			_add("tail%d" % i, 0.05 * spell, sin(_clock * 9.0 - i * 0.6) * 0.16 * _merry)
-		_add("head", -0.12 * spell, 0.0, sin(_clock * 3.0) * 0.16 * spell)
+			_add("tail%d" % i, 0.05 * spell + (0.4 if i == 0 else 0.1) * bow, sin(_clock * 9.0 - i * 0.6) * 0.16 * _merry)
 	if _low > 0.0:
-		_add("spine", 0.1 * _low)
-		_add("neck", 0.38 * _low, -_look * 0.4 * _low)
-		_add("head", 0.3 * _low, -_look * 0.5 * _low)
+		# Hunched, its face turned away, only the end of its tail lashing.
+		var lash: float = smoothstep(0.55, 0.8, sin(_clock * 1.1)) * sin(_clock * 11.0)
+		_add("spine", 0.12 * upright * _low)
+		_add("neck", 0.12 * _low, (-0.5 - _look * 0.5) * _low)
+		_add("head", 0.22 * _low, (-0.5 - _look * 0.6) * _low, 0.14 * _low)
 		for i in range(plan.TAIL_BONES):
-			_add("tail%d" % i, -0.05 * _low)
+			_add("tail%d" % i, -0.03 * _low, (0.12 + 0.34 * lash * float(i >= plan.TAIL_BONES - 2)) * _low)
+	if _hurt > 0.0:
+		# Everything hangs, and hardly moves.
+		_add("spine", 0.12 * upright * _hurt)
+		_add("neck", 0.46 * _hurt, -_look * 0.42 * _hurt)
+		_add("head", (0.4 + 0.03 * sin(_clock * 0.6)) * _hurt, -_look * 0.55 * _hurt)
+		for i in range(plan.TAIL_BONES):
+			_add("tail%d" % i, (-0.14 if i == 0 else 0.03) * _hurt)
+			_calm("tail%d" % i, 0.8 * _hurt)
+		_furl(0.45 * _hurt)
 	if _asleep > 0.0:
 		lift -= _lie_down(smoothstep(0.0, 1.0, _asleep))
 	_skeleton.position.y = lift * plan.scale
+
+
+## Takes away this share of a bone's swing to the sides.
+func _calm(bone: String, much: float) -> void:
+	var at: int = plan.bone(bone)
+	var turned: Vector3 = _skeleton.get_bone_pose_rotation(at).get_euler()
+	_skeleton.set_bone_pose_rotation(at, Quaternion.from_euler(Vector3(turned.x, turned.y * (1.0 - much), turned.z * (1.0 - much))))
+
+
+## Folds its wings back along its body.
+func _furl(much: float) -> void:
+	if plan.bone_index.has("wingL"):
+		for side: float in [1.0, -1.0]:
+			_add("wingL" if side > 0.0 else "wingR", 0.0, 0.75 * much * side, -0.55 * much * side)
 
 
 ## Folds its legs under it, lays its head down and curls its tail round. Returns
@@ -319,6 +370,12 @@ func _lie_down(much: float) -> float:
 		_fold("arm", "fore", "hand", -1.0, down)
 		if plan.bone_index.has("arm2L"):
 			_fold("arm2", "fore2", "", -1.0, down)
+	_furl(much)
+	if not planted:
+		# Its arms lie before it, whatever they end in.
+		for side: String in ["L", "R"]:
+			_add("arm" + side, 0.35 * much)
+			_add("fore" + side, -0.75 * much)
 	# Slow, deep breaths, felt all the way through.
 	var breath: float = sin(_clock * 0.9)
 	_add("spine", (0.02 * breath + (0.04 if planted else 0.3)) * much)
@@ -364,6 +421,27 @@ func _turn(bone: String, x: float, y: float = 0.0, z: float = 0.0) -> void:
 	_skeleton.set_bone_pose_rotation(plan.bone(bone), Quaternion.from_euler(Vector3(x, y, z)))
 
 
+## Steps as far as it has come since the last frame, and tells when a foot is down.
+func _walk(delta: float) -> void:
+	var at: Vector3 = global_position
+	var way: Vector3 = (at - _was_at) if _was_at != Vector3.INF else Vector3.ZERO
+	_was_at = at
+	way.y = 0.0
+	var speed: float = way.length() / maxf(delta, 0.001) / plan.scale
+	# Put down elsewhere, not walked.
+	if way.length() > 1.0:
+		speed = 0.0
+	_gait.step(delta, walking, speed)
+	for end: String in _gait.landed:
+		var front: bool = end.begins_with("hand")
+		# Only its hind feet are heard, or six legs would patter.
+		if end in ["footL", "footR"]:
+			Sound.play("step", loud + linear_to_db(clampf(plan.scale, 0.1, 2.5)), clampf(1.5 / plan.scale, 0.6, 1.9))
+		if speed > 0.02:
+			var foot: Vector3 = _skeleton.global_transform * _skeleton.get_bone_global_pose(plan.bone(end)).origin
+			stepped.emit(Vector3(foot.x, 0.0, foot.z), front)
+
+
 ## Every bone, every frame: breath, sway and gait, with acts on top. Turning
 ## +x tips a part forward and down.
 func _pose(delta: float) -> void:
@@ -401,27 +479,25 @@ func _pose(delta: float) -> void:
 	if move == "tail" and _act == "attack":
 		_skeleton.rotation.y = TAU * smoothstep(0.12, 0.72, _act_time)
 	var planted: bool = plan.planted()
-	var step: float = _clock * 3.4 * heavy
-	var walk: float = 1.0 if walking else 0.0
-	# A foot comes down twice in every stride.
-	if walking and floori(step / PI) != _stepped:
-		_stepped = floori(step / PI)
-		Sound.play("step", loud + linear_to_db(clampf(plan.scale, 0.1, 2.5)), clampf(1.5 / plan.scale, 0.6, 1.9))
+	_walk(delta)
+	var step: float = _gait.phase * TAU
+	var walk: float = _gait.much
 	_look = lerpf(_look, sin(_clock * 0.43) * 0.32 * (1.0 - roaring), minf(delta * 3.0, 1.0))
 
 	# More legs carry it steadier, and step one after another from behind.
 	var many: bool = plan.bone_index.has("thigh2L")
 	var sway: float = 0.4 if many else 1.0
-	_turn("pelvis", 0.0, sin(step) * 0.06 * walk * sway, sin(step) * 0.035 * walk * sway)
-	_turn("spine", 0.012 * breath - 0.05 * roaring + (0.1 + 0.16 * float(move == "slam")) * lunge - 0.06 * windup - 0.32 * rear, (-0.16 * windup + 0.2 * lunge) * minf(wide, 1.6))
-	_turn("chest", 0.018 * breath - (0.06 if planted else 0.18) * roaring + 0.1 * lunge - 0.2 * rear, (-0.14 * windup + 0.22 * lunge) * minf(wide, 1.6) - sin(step) * 0.08 * walk, shake)
+	# Its hips stay level, or the feet on the ground would be dragged about.
+	_turn("pelvis", 0.0)
+	_turn("spine", 0.012 * breath - 0.05 * roaring + (0.1 + 0.16 * float(move == "slam")) * lunge - 0.06 * windup - 0.32 * rear, (-0.16 * windup + 0.2 * lunge) * minf(wide, 1.6) + sin(step) * 0.05 * walk * sway * float(not planted), sin(step) * 0.035 * walk * sway * float(not planted))
+	_turn("chest", 0.018 * breath - (0.06 if planted else 0.18) * roaring + 0.1 * lunge - 0.2 * rear, (-0.14 * windup + 0.22 * lunge) * minf(wide, 1.6) - sin(step) * 0.08 * walk * float(not planted), shake)
 	_turn("neck", -0.02 * breath - 0.2 * roaring + (0.12 + 0.4 * bite) * lunge - 0.45 * bite * windup - (0.3 * windup if _act == "breathe" else 0.0), _look * 0.5 * (1.0 - breathing))
 	_turn("head", -0.32 * roaring - (0.08 + 0.3 * bite) * lunge + sin(_clock * 0.7) * 0.03 - (0.35 * windup if _act == "breathe" else 0.0) + 0.03 * sin(_clock * 31.0) * breathing, _look * 0.6 + shake * 2.0, sin(_clock * 0.31) * 0.05)
 	_turn("jaw", 0.03 + 0.03 * breath + 0.52 * roaring + 0.35 * lunge * (1.0 - bite) + 0.7 * bite * windup + 0.35 * breathing)
 	_blink -= delta
 	if _blink < -0.2:
 		_blink = randf_range(1.6, 5.5)
-	var shut: float = lerpf(sin(clampf(-_blink / 0.2, 0.0, 1.0) * PI) * 1.15 + 0.3 * lunge - 0.3 * roaring + 0.35 * _low, 1.2, _asleep)
+	var shut: float = lerpf(sin(clampf(-_blink / 0.2, 0.0, 1.0) * PI) * 1.15 + 0.3 * lunge - 0.3 * roaring + 0.35 * _low + 0.6 * _hurt - 0.15 * _keen, 1.2, _asleep)
 	for side: float in [1.0, -1.0]:
 		var axis: Vector3 = plan.lid_axis * Vector3(1, side, side)
 		_skeleton.set_bone_pose_rotation(plan.bone("lidL" if side > 0.0 else "lidR"), Quaternion(axis, shut))
@@ -434,15 +510,13 @@ func _pose(delta: float) -> void:
 		var fore: float = armed * float(side == "R" or both > 0.9)
 		var gait: float = sin(step + (0.0 if side == "L" else PI))
 		if planted:
-			var lift: float = maxf(-cos(step + (PI if side == "L" else 0.0)), 0.0) * walk
-			_turn("arm" + side, gait * 0.3 * walk - 1.05 * windup * fore * high - 0.75 * lunge * fore - 0.05 * roaring, 0.0, 0.0)
-			_turn("fore" + side, -0.4 * lift - 0.35 * windup * fore)
-			_turn("hand" + side, 0.25 * lift)
+			_turn("arm" + side, _gait.turns.get("arm" + side, 0.0) - 1.05 * windup * fore * high - 0.75 * lunge * fore - 0.05 * roaring, 0.0, 0.0)
+			_turn("fore" + side, _gait.turns.get("fore" + side, 0.0) - 0.35 * windup * fore)
+			_turn("hand" + side, _gait.turns.get("hand" + side, 0.0))
 			if plan.bone_index.has("arm2L"):
 				# The middle legs step against the front ones.
-				var other: float = maxf(cos(step + (PI if side == "L" else 0.0)), 0.0) * walk
-				_turn("arm2" + side, -gait * 0.3 * walk)
-				_turn("fore2" + side, -0.4 * other)
+				for bone: String in ["arm2", "fore2"]:
+					_turn(bone + side, _gait.turns.get(bone + side, 0.0))
 		else:
 			_turn("arm" + side, 0.04 * breath + 0.12 * gait * walk - 0.5 * roaring - 1.0 * windup * strikes * high + (-0.9 if move == "thrust" else 0.1) * lunge * strikes, -0.5 * lunge * strikes * hand * wide, (0.42 * roaring + 0.35 * windup * strikes * wide + 0.03 * breath) * hand)
 			_turn("fore" + side, -0.05 * breath + 0.3 * roaring - 0.2 * windup * strikes + 0.45 * lunge * strikes)
@@ -456,16 +530,7 @@ func _pose(delta: float) -> void:
 			_turn("neck2" + side, 0.05 * beat - 0.18 * roaring + 0.1 * lunge, 0.1 * sin(_clock * 0.6 + hand))
 			_turn("head2" + side, 0.07 * beat - 0.3 * roaring, 0.22 * sin(_clock * 0.5 + hand * 2.0) + shake * 2.0)
 			_turn("jaw2" + side, 0.05 + 0.05 * beat + 0.5 * roaring + 0.35 * lunge + 0.35 * breathing)
-		var swing: float = -gait if planted else gait * -1.0
-		var raise: float = maxf(cos(step + (0.0 if side == "L" else PI)), 0.0) * walk
-		_turn("thigh" + side, swing * 0.36 * walk - 0.2 * raise)
-		_turn("shin" + side, 0.55 * raise)
-		_turn("foot" + side, -0.3 * raise - swing * 0.2 * walk)
-		if many:
-			var late: float = step - (TAU / 3.0 if planted else PI * 0.5) + (0.0 if side == "L" else PI)
-			var up: float = maxf(cos(late), 0.0) * walk
-			_turn("thigh2" + side, -sin(late) * 0.32 * walk - 0.18 * up)
-			_turn("shin2" + side, 0.5 * up)
-			_turn("foot2" + side, -0.28 * up + sin(late) * 0.18 * walk)
+		for bone: String in ["thigh", "shin", "foot"] + (["thigh2", "shin2", "foot2"] if many else []):
+			_turn(bone + side, _gait.turns.get(bone + side, 0.0))
 		var flap: float = sin(_clock * 1.3) * 0.06 + 0.5 * roaring + sin(_clock * 9.0) * 0.1 * roaring
 		_turn("wing" + side, 0.0, (0.25 - 0.4 * roaring) * hand, flap * hand)

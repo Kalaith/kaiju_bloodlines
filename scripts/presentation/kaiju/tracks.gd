@@ -13,7 +13,7 @@ var _next: int = 0
 var _puffs: Array[CPUParticles3D] = []
 var _puff: int = 0
 var _now: float = 0.0
-## View -> {at: where it last put a foot down, side}
+## The views that are followed.
 var _walked: Dictionary = {}
 
 
@@ -46,27 +46,16 @@ func _process(delta: float) -> void:
 	_look.set_shader_parameter("now", _now)
 
 
-## Follows a kaiju that is on its way, foot by foot.
+## Leaves a print wherever this kaiju puts a foot down from now on.
 func follow(view: KaijuView) -> void:
-	if view.plan == null:
+	if _walked.has(view):
 		return
-	if not _walked.has(view):
-		_walked[view] = {"at": view.position, "side": 1.0}
-		view.tree_exited.connect(func() -> void: _walked.erase(view))
-		return
-	var last: Dictionary = _walked[view]
-	var way: Vector3 = view.position - last.at
-	var stride: float = 0.75 * view.plan.scale
-	if way.length() < stride:
-		return
-	last.at = view.position
-	last.side = -last.side
-	# Carried off or put down elsewhere, not walked.
-	if way.length() > stride * 4.0:
-		return
-	var turned := Basis(Vector3.UP, atan2(way.x, way.z))
-	var foot: Vector3 = view.position + turned * Vector3(0.3 * last.side * view.plan.scale, 0, 0)
-	step(foot, turned, view.plan.scale)
+	_walked[view] = true
+	view.tree_exited.connect(func() -> void: _walked.erase(view))
+	view.stepped.connect(func(at: Vector3, front: bool) -> void:
+		var turned := Basis(Vector3.UP, view.global_rotation.y)
+		# Under the toes, a little before the ankle.
+		step(at + turned * Vector3(0, 0, 0.08 * view.plan.scale), turned, view.plan.scale * (0.8 if front else 1.0)))
 
 
 func step(at: Vector3, turned: Basis, size: float) -> void:

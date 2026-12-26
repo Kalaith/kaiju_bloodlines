@@ -263,6 +263,9 @@ func name_rooms() -> Array[Rect2]:
 func _room(label: Control, at: Vector2) -> Rect2:
 	var size_of: Vector2 = label.get_minimum_size()
 	var room := Rect2(at - Vector2(size_of.x * 0.5, 0), size_of).grow(2.0)
+	if label is PanelContainer:
+		# It rises, and names move, before room is made again.
+		return room.grow(8.0)
 	return room.grow_side(SIDE_RIGHT, BESIDE) if label is Label and label.get_child_count() > 0 else room
 
 

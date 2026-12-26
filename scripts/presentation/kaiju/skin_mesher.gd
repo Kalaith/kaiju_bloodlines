@@ -91,4 +91,6 @@ func _part_lips(point: Vector3, normal: Vector3, held: PackedInt32Array, pull: P
 	var edge: float = Vector2(0.8 / (plan.jaw_wide * plan.jaw_wide), 0.62).normalized().y
 	var inside: float = smoothstep(edge - 0.06, edge + 0.06, facing) * smoothstep(1.4, 1.2, aside) * ahead
 	var throat: float = smoothstep(0.1, 0.45, normal.dot(plan.head_forward)) * smoothstep(0.95, 0.7, aside) * smoothstep(-0.08, -0.12, at.y) * smoothstep(plan.mouth_corner + 0.14, plan.mouth_corner + 0.06, at.z)
+	# Never down over the chin.
+	throat *= smoothstep(over - 0.05, over + 0.01, at.y)
 	return maxf(inside, throat * smoothstep(plan.mouth_corner - 0.2, plan.mouth_corner - 0.1, at.z))

@@ -33,12 +33,18 @@ func _ready() -> void:
 	_camera.environment.background_mode = Environment.BG_CLEAR_COLOR
 	_camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	_camera.environment.ambient_light_color = Color(0.72, 0.74, 0.9)
-	_camera.environment.ambient_light_energy = 0.75
+	_camera.environment.ambient_light_energy = 0.95
 	_stage.add_child(_camera)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.8, 0.9, 0)
 	sun.light_energy = 1.5
 	_stage.add_child(sun)
+	# Dark hides and horns stand out from dark panels by their edges.
+	var rim := DirectionalLight3D.new()
+	rim.rotation = Vector3(-0.35, 3.75, 0)
+	rim.light_color = Color(0.72, 0.85, 1.0)
+	rim.light_energy = 2.2
+	_stage.add_child(rim)
 
 
 ## Fills `onto` with a picture of a kaiju, now or once it is made.
@@ -88,18 +94,46 @@ func _next() -> void:
 
 
 func _aim() -> void:
-	var middle: Vector3
-	var wide: float
+	var plan: RefCounted = _view.plan
 	var from := Vector3(0.62, 0.12, 1.0).normalized()
+	_camera.position = from
+	_camera.look_at(Vector3.ZERO)
+	var seen: Basis = _camera.basis.inverse()
+	var half: float = tan(deg_to_rad(_camera.fov * 0.5))
 	if _now.face:
-		middle = (_view.plan.head_at + Vector3(0, 0.05, 0.05) * _view.plan.head_size) * _view.plan.scale
-		wide = 1.75 * _view.plan.head_size * _view.plan.scale
-	else:
-		var room: AABB = _view.room()
-		middle = room.get_center()
-		wide = maxf(room.size.y, (room.size.x + room.size.z) * 0.66) * 1.24
-	_camera.position = middle + from * wide / (2.0 * tan(deg_to_rad(_camera.fov * 0.5)))
-	_camera.look_at(middle)
+		# Its eyes a little above the middle, room for the snout and the foot of its horns.
+		var h: float = plan.head_size * plan.scale
+		var middle: Vector3 = plan.head_at * plan.scale + Vector3(0, 0.1, 0.2) * h
+		_camera.position = middle + from * 0.7 * h / half
+		return
+	var points: PackedVector3Array = _points(seen)
+	var eye := Vector3(0, 0, 0)
+	for at in points:
+		eye.z = maxf(eye.z, at.length() * 2.0 / half)
+	# Nearer and more to the middle until it fills the picture.
+	for i in range(5):
+		var low := Vector2.INF
+		var high := -Vector2.INF
+		for at in points:
+			var on := Vector2(at.x - eye.x, at.y - eye.y) / maxf(eye.z - at.z, 0.01)
+			low = low.min(on)
+			high = high.max(on)
+		var middle: Vector2 = (low + high) * 0.5 * eye.z
+		eye.x += middle.x
+		eye.y += middle.y
+		eye.z *= maxf(high.x - low.x, high.y - low.y) * 0.5 * 1.08 / half
+	_camera.position = _camera.basis * eye
+
+
+## Some points all over the body, as they lie before the camera.
+func _points(seen: Basis) -> PackedVector3Array:
+	var out: PackedVector3Array = []
+	for node: Node in _view._skeleton.get_children():
+		if node is MeshInstance3D:
+			var points: PackedVector3Array = node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for i in range(0, points.size(), maxi(points.size() / 700, 1)):
+				out.append(seen * (points[i] * _view.plan.scale))
+	return out
 
 
 func _take() -> void:

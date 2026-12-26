@@ -18,6 +18,8 @@ const MOST: int = 3
 const APPROACH: float = 0.7
 const RISE: float = 1.7
 const LOOK: float = 2.9
+## It is seen standing there first, and roars this long after.
+const ROAR: float = 0.75
 const HATCH: float = 2.4
 const BAR: float = 96.0
 
@@ -32,6 +34,7 @@ var _time: float = 0.0
 ## Seconds since the new body appeared, or below 0 before that.
 var _after: float = -1.0
 var _slow: float = 1.0
+var _roared: bool = false
 var _ready_body: bool = false
 var _sculptor: KaijuView
 var _light: OmniLight3D
@@ -138,6 +141,9 @@ func _next() -> void:
 		Sound.play("change", 0.0, 1.0 / _slow)
 	_light.light_color = Color(Genes.element(kaiju.element()).glow)
 	stage.go_close(_now.id)
+	if _now.first:
+		# It turns round to the side while the camera does.
+		stage.turn = 0.3
 	if _now.kind == "hatched":
 		# Over the rim of the nest.
 		stage.tilt = 0.8
@@ -153,6 +159,7 @@ func _next() -> void:
 	_sculptor.visible = false
 	_sculptor.sculpted.connect(func() -> void: _ready_body = true)
 	stage.add_child(_sculptor)
+	stage.coming = _sculptor
 	_sculptor.show_kaiju(kaiju, KaijuView.FINE)
 
 
@@ -182,7 +189,7 @@ func _process(delta: float) -> void:
 		return
 	_time += delta / _slow
 	if _now.first:
-		stage.turn += delta * 0.16
+		stage.turn += delta * 0.09
 	if _after < 0.0:
 		_grow_light(view)
 		if _ready_body and _time >= (0.35 if _now.kind == "hatched" else APPROACH + RISE):
@@ -235,10 +242,13 @@ func _give_way(view: KaijuView) -> void:
 	for element: String in Genes.makeup(kaiju.element()):
 		for i in range(1 if _now.kind == "hatched" else 3):
 			ElementFx.burst(stage, view.position + Vector3((i - 1) * 0.5 * size_of, size_of * (0.35 + 0.25 * i), 0.3 * size_of), element, _now.kind != "hatched", size_of * 0.5)
-	view.roar()
+	_roared = false
 
 
 func _settle(view: KaijuView) -> void:
+	if not _roared and _after >= (0.0 if _now.kind == "hatched" else ROAR):
+		_roared = true
+		view.roar()
 	view.burn(1.0 - smoothstep(0.05, 0.9, _after))
 	_shine(view, 1.0 - smoothstep(0.0, 1.6, _after) * (0.55 if _now.first else 1.0))
 	var grown: float = smoothstep(0.0, 0.5, _after)
@@ -255,6 +265,7 @@ func _leave(view: KaijuView) -> void:
 		view.burn(0.0)
 		view.scale = Vector3.ONE
 	_light.light_energy = 0.0
+	stage.coming = null
 	if _sculptor != null:
 		_sculptor.queue_free()
 		_sculptor = null

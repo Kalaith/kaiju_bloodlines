@@ -10,39 +10,6 @@ dog bed and bone. City Hall can be funny. A warning about losing a kaiju must
 be plain. For suspected problems, reproduce the case first and record what
 happened before deciding whether a change is needed.
 
-## Kaiju, portraits and movement
-
-- [ ] **G02 · Frame faces consistently.** Compare the store's whole-body views
-  with Book and fight portraits of a crawler, upright brute, winged baby and
-  multi-headed adult. Tune `portraits.gd` so the face reads at a glance and a
-  long tail cannot make the body a speck. Check horns, snouts and dark eyes
-  against the actual panel colours.
-- [ ] **G03 · Clean up the close-up silhouettes.** Use `capture_heads.gd` and
-  `capture_forms.gd` to inspect young, grown and evolved mouths at rest and
-  mid-roar. Check tooth roots, lip gaps, eyelids and horns from front and side.
-  Fix confirmed intersections in `mouth.gd` or `hard_parts.gd` and rerun the
-  mouth checks. Keep inherited head shapes recognisable.
-- [ ] **G04 · Give heavy steps weight.** Compare a long-legged youngster, a
-  broad adult and a six-legged form walking, turning and stopping. In
-  `kaiju_view.gd` and `tracks.gd`, align foot plants, prints, dust and footfalls.
-  Check consecutive frames for sliding feet, floating prints or double sounds.
-  Preserve travel speeds and all simulation timings.
-- [ ] **G05 · Let sleeping kaiju settle.** In `paddock_stage.gd` and
-  `kaiju_view.gd`, inspect lying down, breathing and waking beside a parent.
-  Fold limbs and wings clear of the bed rim and neighbouring faces. Compare a
-  tired worker asleep at its ground with a sleeping family in `capture_mood.gd`.
-  Neither should teleport or abandon its assigned place.
-- [ ] **G06 · Show character before opening a card.** Give existing glad,
-  sulking, playful and grieving moods distinct quiet poses using head angle,
-  tail motion and posture. Capture the same body in each state with labels
-  hidden for comparison. Keep grief subdued, avoid synchronised loops and
-  leave the mood rules unchanged.
-- [ ] **G07 · Show what changed in an evolution.** In `change_scene.gd`, hold
-  a comparable view of the old and new silhouette on either side of the flash.
-  Check a new pair of arms, new wings, an element change and a legend in
-  `capture_change.gd`. The defining part and eyes should be visible at the
-  reveal. Keep the existing skip, skip-all and morning order.
-
 ## Paddock and city graphics
 
 - [ ] **W07 · Frame the title kaiju around the menu.** In `title_screen.gd`

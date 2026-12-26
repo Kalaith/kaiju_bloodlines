@@ -631,6 +631,16 @@ it moves and as a line on its card, and no number depends on it.
 - **Missing someone:** after a guard falls everyone hangs their head for a day, and
   parents, children and siblings for five.
 - Having nothing to do is three dots beside the name.
+- Each has a pose of its own, told apart without the words: glad holds head and tail high,
+  play bows and hops, sulking turns its face away and lashes the tip of its tail, and grief
+  hangs everything and hardly moves. No two move in step.
+- Whoever sleeps in the bed lies wholly within its rim, wings and arms folded.
+
+## How they walk
+
+`gait.gd` puts every foot down on a spot and keeps it there while the body passes over, so
+steps are as long as the way they make. Prints, dust and the sound of a step all come from
+that same moment. Speeds are set elsewhere and never follow from the legs.
 
 ## Sound
 
@@ -640,7 +650,7 @@ maths, the same every time; run it and let Godot import after changing one.
 - **Roars:** a voice for each element, lower the bigger the kaiju and higher for the
   young. A compound has both its voices.
 - **Blows** land with a thud and their element's own noise; powers are its noise, louder.
-- **Feet** are heard as they come down. The paddock from afar is a murmur, and whoever
+- **Feet** are heard as they come down, the hind ones only. The paddock from afar is a murmur, and whoever
   is looked at closely is loud.
 - **Music:** a slow plucked theme in the paddock, drums while a fight is watched. Wind
   under both. Music and the rest have a volume each.

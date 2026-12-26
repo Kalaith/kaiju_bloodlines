@@ -18,6 +18,8 @@ var selected: int = -1
 var card_open: bool = false
 ## id -> the kaiju someone still looks like, until its change has been shown.
 var before: Dictionary = {}
+## What the one looked at is about to turn into, to leave room for both.
+var coming: KaijuView = null
 ## id -> how each one feels (see rules/mood.gd).
 var moods: Dictionary = {}
 ## id -> {view, body, fine, home, goal, wait, job, place}
@@ -111,6 +113,9 @@ func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted], owned:
 			if place in Grounds.WINGS and i >= 2:
 				behind.append(crowd[place][i])
 	for one: RefCounted in kaiju:
+		if _feeling(one.id).mood == "asleep" and one.job == Grounds.REST and spots.has(one.id):
+			spots[one.id] = _on_the_mat(one, spots[one.id])
+	for one: RefCounted in kaiju:
 		_settle(one.id, _beside(one, kaiju, spots), one.id in hatched)
 		_living[one.id].behind = one.id in behind
 
@@ -127,8 +132,19 @@ func _beside(one: RefCounted, kaiju: Array, spots: Dictionary) -> Vector3:
 	var nestlings: Array = kaiju.filter(func(other: RefCounted) -> bool: return _feeling(other.id).mood == "asleep" and _feeling(other.id).with == with)
 	var parent: RefCounted = kaiju.filter(func(other: RefCounted) -> bool: return other.id == with)[0]
 	var at: int = nestlings.find(one)
-	var near: float = 0.42 * _room([parent]) + 0.3
-	return spots[with] + Vector3(near * (1.0 if at % 2 == 1 else -1.0), 0, near * 0.6 - 0.7 * floori(at * 0.5))
+	var near: float = 0.95 * _room([parent]) + 0.3
+	# On its inner side first, so that nobody lies across the rim.
+	var inward: float = -signf(spots[with].x) if absf(spots[with].x) > 0.1 else 1.0
+	var spot: Vector3 = spots[with] + Vector3(near * inward * (1.0 if at % 2 == 0 else -1.0), 0, near * 0.6 - 0.7 * floori(at * 0.5))
+	return _on_the_mat(one, spot) if one.job == Grounds.REST else spot
+
+
+## The nearest spot in the bed where all of it lies within the rim.
+func _on_the_mat(one: RefCounted, spot: Vector3) -> Vector3:
+	var bed: Dictionary = grounds.spots[Grounds.REST]
+	var long: float = _room([one]) * lerpf(0.5, 1.0, one.growth)
+	var room := Vector2(maxf(bed.half.x - 2.3 * long, 0.1), maxf(bed.half.y - 0.7 * long, 0.1))
+	return bed.at + Vector3(clampf(spot.x - bed.at.x, -room.x, room.x), 0, clampf(spot.z - bed.at.z, -room.y, room.y))
 
 
 ## A newcomer appears at its place, or in the nest if it just hatched; anyone
@@ -139,6 +155,8 @@ func _settle(id: int, home: Vector3, hatched: bool) -> void:
 		add_child(view)
 		view.position = grounds.nest_at() if hatched else home
 		view.rotation.y = 0.5
+		# No two breathe or wag in step.
+		view.start_at(id * 3.7)
 		views.append(view)
 		_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest", "place": "rest"}
 	elif not _living[id].home.is_equal_approx(home):
@@ -215,8 +233,9 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 			var angle: float = _rng.randf() * TAU
 			life.goal = life.home + Vector3(sin(angle), 0, cos(angle)) * _patch * _rng.randf_range(0.1, 0.24)
 			life.wait = _rng.randf_range(0.5, 2.0)
-	if _feeling(id).mood == "asleep":
-		facing = 0.9
+	if _feeling(id).mood == "asleep" and not view.walking:
+		# Lengthwise, so that neither head nor tail lies across a rim.
+		facing = 0.3 if life.place == Grounds.REST else 0.15
 	elif _feeling(id).mood == "sulk" and id != focus and not view.walking:
 		# Its back to everyone.
 		facing = 2.6
@@ -246,9 +265,11 @@ func _aim(delta: float) -> void:
 	var distance: float
 	var close: KaijuView = view_of(focus)
 	if close != null and close.plan != null:
-		var plan: RefCounted = close.plan
-		var tall: float = maxf(close.top * plan.scale, 0.8)
-		var span: float = (plan.head_at.z - plan.spine[-1].at.z) * plan.scale
+		var tall: float = maxf(close.top * close.plan.scale, 0.8)
+		var span: float = _length(close)
+		if coming != null and coming.plan != null:
+			tall = maxf(tall, coming.top * coming.plan.scale)
+			span = maxf(span, _length(coming))
 		target = close.position + Vector3(0, tall * 0.42, 0)
 		distance = maxf(span * 2.3, tall * 2.6) + 0.7
 	else:
@@ -283,6 +304,10 @@ func _aim(delta: float) -> void:
 	if grounds.bed_rim != null:
 		grounds.bed_rim.visible = close == null
 	nest.visible = close == null or (close.position - nest.position).dot(back) > -_patch * 0.2
+
+
+static func _length(view: KaijuView) -> float:
+	return (view.plan.head_at.z - view.plan.spine[-1].at.z) * view.plan.scale
 
 
 ## At the overview field of view, the left edge has about half a camera

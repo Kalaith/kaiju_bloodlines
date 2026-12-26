@@ -34,6 +34,8 @@ static func grow(on: RefCounted) -> void:
 			var tip: Color = on.horn_tip.lerp(IVORY, 0.5)
 			for tooth: Dictionary in row.teeth:
 				on.mesh.horn(tooth.at, tooth.way, tooth.long, tooth.thick, tooth.bend, tip.lerp(on.horn_root, 0.4 if tooth.tusk else 0.22), tip, bone, true, 7, 0.0)
+	else:
+		_rim(on)
 	if kind != "mandible":
 		_tongue(on)
 	on.mesh.finish = 0.0
@@ -87,6 +89,18 @@ static func _lip(plan: RefCounted, upper: bool) -> PackedVector3Array:
 		var way: Vector3 = plan.head_way(ways[i].x, ways[i].y, ways[i].z)
 		path[i] = plan.skin_of(side, plan.head_point(path[i].x, path[i].y, path[i].z), way) - way * 0.008 * plan.head_size
 	return path
+
+
+## A mouth without teeth is still edged: horn under a beak, hide between mandibles.
+static func _rim(on: RefCounted) -> void:
+	var plan: RefCounted = on.plan
+	var edge: Color = on.horn_root if plan.part("head") == "beak" else Color(on.hide.darkened(0.45), 0.0)
+	for upper: bool in [true, false]:
+		var line: PackedVector3Array = _lip(plan, upper)
+		var thick: PackedFloat32Array = []
+		for i in range(line.size()):
+			thick.append(0.034 * plan.head_size * lerpf(0.5, 1.0, minf(i / 3.0, 1.0)))
+		on.mesh.tube(line, thick, edge, edge, plan.bone("head" if upper else "jaw"), true, 7)
 
 
 static func _tongue(on: RefCounted) -> void:
