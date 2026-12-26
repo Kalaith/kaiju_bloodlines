@@ -16,6 +16,7 @@ const ArenaStage = preload("res://scripts/presentation/kaiju/arena_stage.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 const FightMeters = preload("res://scripts/presentation/ui/fight_meters.gd")
+const FightWords = preload("res://scripts/presentation/ui/fight_words.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
 const SMALL: int = 20
@@ -482,6 +483,7 @@ func _on_skip() -> void:
 
 func _process(delta: float) -> void:
 	_floats.step(delta)
+	_carry_words()
 	_over.queue_redraw()
 	for i in range(_tags.size()):
 		var tag: VBoxContainer = _tags[i]
@@ -504,7 +506,7 @@ func _process(delta: float) -> void:
 	while _swung < battle.log.size() and battle.log[_swung].t <= _clock + SWING:
 		var next: Dictionary = battle.log[_swung]
 		if next.kind in ["hit", "miss"] and not next.special:
-			stage.strike(next.by, next.to)
+			stage.strike(next.by, next.to, next.kind == "hit")
 		_swung += 1
 	# A breath takes longer to arrive than a blow.
 	while _blown < battle.log.size() and battle.log[_blown].t <= _clock + BREATH:
@@ -520,6 +522,17 @@ func _process(delta: float) -> void:
 		_ending += delta
 		if _ending > 1.6:
 			_finish()
+
+
+## Words in the air go along with their fighter when the camera moves.
+func _carry_words() -> void:
+	for item: Dictionary in _floats.items:
+		var head: Vector2 = stage.head_point(item.key)
+		item.at += head - item.get("head", head)
+		item.head = head
+		if item.at.y - item.age * _floats.rise < 180.0:
+			# Never up into the call at the top.
+			item.age = _floats.life
 
 
 func _tell(one: Dictionary, quiet: bool) -> void:
@@ -581,14 +594,14 @@ func _call_out(who: int, key: String) -> void:
 
 
 func _float(who: int, text: String, colour: Color) -> void:
-	var stacked: int = _floats.recent(who, 0.3)
-	_floats.add(stage.head_point(who) + Vector2(0, -44 - stacked * 30), text, colour, who)
+	_floats.add(FightWords.place(_floats, _tags, _tags[who], stage.head_point(who), text), text, colour, who)
 
 
 func _finish() -> void:
 	if phase != "watch":
 		return
 	phase = "done"
+	_floats.clear()
 	Sound.play("won" if battle.won else "lost")
 	Engine.time_scale = 1.0
 	if replay.is_empty():
@@ -599,10 +612,13 @@ func _finish() -> void:
 		_call.text = Text.label("raid_won" if battle.won else "raid_lost")
 	_call.add_theme_font_size_override("font_size", 52)
 	_call.add_theme_color_override("font_color", Style.palette.good if battle.won else Style.palette.warn)
+	stage.settle()
+	# Once they stand beside each other, one after another.
+	var after: float = 0.55
 	for actor: Dictionary in stage.actors:
 		if not actor.down and actor.view.plan != null:
-			actor.foe = -1
-			actor.view.roar()
+			get_tree().create_timer(after).timeout.connect(actor.view.roar)
+			after += 0.4
 	_fill_watch_bar.call_deferred()
 
 

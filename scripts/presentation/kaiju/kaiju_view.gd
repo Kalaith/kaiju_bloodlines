@@ -261,6 +261,17 @@ func roar() -> void:
 	_act_time = 0.0
 
 
+## The part its blow lands with: its jaws, the end of its tail or its hand.
+func striking_point() -> Vector3:
+	if _move == "bite":
+		return mouths()[0]
+	var bone: String = "tail%d" % (plan.TAIL_BONES - 1) if _move == "tail" else "handR"
+	var held: Transform3D = _skeleton.global_transform * _skeleton.get_bone_global_pose(plan.bone(bone))
+	# Claws and blades reach on from the hand.
+	var ahead: Vector3 = global_basis.z.normalized() * (0.0 if _move == "tail" else (0.45 if _move == "slash" else 0.2)) * plan.scale
+	return held.origin + ahead
+
+
 ## Rears back, then blows from every mouth it has; the stream starts at BREATH.
 func breathe() -> void:
 	_act = "breathe"

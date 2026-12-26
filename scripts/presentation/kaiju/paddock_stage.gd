@@ -214,6 +214,9 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 	view.walking = false
 	# The whole paddock at once is a murmur.
 	view.loud = 0.0 if id == focus else -15.0
+	if _living.has(focus) and id != focus:
+		# Near the one looked at, the others recede with their distance.
+		view.loud = -11.0 - clampf(view.position.distance_to(_living[focus].view.position) * 0.8, 0.0, 12.0)
 	life.wait -= delta
 	if id == focus:
 		# It stands still to be looked at, stepping on the spot if it trains so.

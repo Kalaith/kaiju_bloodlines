@@ -607,6 +607,12 @@ Numbers and form abilities are in `data/fights.json`; rules in `battle.gd`
   essence, and nothing explains how it came to be. After all seven they come back.
 - A battle is settled and saved the moment it starts. The screen plays its log
   back, so skipping or leaving cannot change it.
+- The camera follows the fights that still go on, and comes closer as they merge. When it
+  is over, those left standing step up side by side in front of the fallen and roar.
+- An attacker throws itself forward until its jaws, tail or hand meet the other's body, and
+  the element bursts there. A blow that is dodged falls short.
+- Words and numbers find room beside names, health bars and each other, go along with their
+  fighter, and are gone when the result shows.
 - After a challenge, battle health disappears. Each fighter's portrait shows its
   fatigue, lasting hurt and whether it can fight again. A win shows the essence
   earned and mentions potential only when the team gained some.
@@ -651,7 +657,9 @@ maths, the same every time; run it and let Godot import after changing one.
   young. A compound has both its voices.
 - **Blows** land with a thud and their element's own noise; powers are its noise, louder.
 - **Feet** are heard as they come down, the hind ones only. The paddock from afar is a murmur, and whoever
-  is looked at closely is loud.
+  is looked at closely is loud, the others quieter the further off they are.
+- **The end of a fight** is heard over the winners, who roar one after another and softly
+  (`LAST_ROAR`). A limiter keeps many powers at once from breaking up.
 - **Music:** a slow plucked theme in the paddock, drums while a fight is watched. Wind
   under both. Music and the rest have a volume each.
 

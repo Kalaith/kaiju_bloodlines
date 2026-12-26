@@ -19,6 +19,8 @@ const CUES: Dictionary = {
 const ROAR: Array = [-9.0, 0.35]
 const BURST: Array = [-13.0, 0.07]
 const SONGS: Dictionary = {"paddock": -15.0, "fight": -15.0}
+## How much quieter the winners roar, so that how it ended is heard over them.
+const LAST_ROAR: float = -8.0
 ## The size a roar was recorded at: bigger kaiju sound lower, young ones higher.
 const SIZE: float = 1.2
 
@@ -33,6 +35,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for bus: StringName in [EFFECTS, MUSIC]:
 		Levels.ensure_bus(bus)
+	# Many powers at once are loud together, but never break up.
+	var bus: int = AudioServer.get_bus_index(EFFECTS)
+	if AudioServer.get_bus_effect_count(bus) == 0:
+		var limit := AudioEffectHardLimiter.new()
+		limit.ceiling_db = -1.0
+		AudioServer.add_bus_effect(bus, limit)
 	cues = CueBank.new()
 	cues.bus = EFFECTS
 	add_child(cues)

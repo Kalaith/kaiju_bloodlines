@@ -10,7 +10,7 @@ func tour() -> void:
 	await seconds(4.0)
 	await shot("fight_three_early")
 	await press("skip")
-	await seconds(1.5)
+	await seconds(3.0)
 	_check_results()
 	await shot("fight_three_over")
 	if play.phase != "done" or Engine.time_scale != 1.0:

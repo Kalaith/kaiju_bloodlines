@@ -13,6 +13,8 @@ const WIDTH_FIGHTING: float = 0.96
 const HEIGHT_CLEAR: float = 0.44
 ## How far apart neighbouring fights stand, as a share of one fight's width.
 const APART: float = 0.84
+## How far one throws itself into a blow, against its size.
+const FURTHEST: float = 2.4
 
 ## Set while watching: the camera uses the whole width.
 var fighting: bool = false
@@ -28,6 +30,8 @@ var _seen_distance: float = 14.0
 ## 0 to 1, how hard the camera is shaking.
 var _shake: float = 0.0
 var _seen_time: float = 0.0
+## Whether it is over and the winners stand side by side.
+var _settled: bool = false
 
 
 func _clearing() -> float:
@@ -77,6 +81,8 @@ func show_teams(mine: Array, theirs: Array, my_lanes: Array[int], their_lanes: A
 ## draw apart across the screen, a middle one standing further back. Each side
 ## fans out around its fight's middle.
 func _place() -> void:
+	if _settled:
+		return
 	var gap: float = _spread * (1.6 if actors.size() <= _lanes * 2 else 2.05)
 	_deep = (_lanes - 1) * gap
 	if fighting:
@@ -105,6 +111,28 @@ func _place() -> void:
 		actor.at = middle + Vector3(out if actor.side == 1 else -out, 0, from_middle * _spread)
 
 
+## It is decided: whoever still stands steps up beside the others, faces to the
+## front, before a last roar.
+func settle() -> void:
+	_settled = true
+	var left: Array = actors.filter(func(actor: Dictionary) -> bool: return not actor.down and actor.at != Vector3.INF)
+	if left.is_empty():
+		return
+	left.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.get("placed", a.at).x < b.get("placed", b.at).x)
+	var middle := Vector3.ZERO
+	for actor: Dictionary in left:
+		middle += actor.at / left.size()
+		actor.foe = -1
+	if left.size() == 1:
+		return
+	var apart: float = _spread * 1.35
+	for actor: Dictionary in left:
+		if actor.view.plan != null and actor.view.plan.bone_index.has("wingL"):
+			apart = maxf(apart, _spread + actor.view.room().size.x * 0.4)
+	for i in range(left.size()):
+		left[i].at = middle + Vector3((i - (left.size() - 1) * 0.5) * apart, 0, _spread * 0.8)
+
+
 func _process(delta: float) -> void:
 	_place()
 	for actor in actors:
@@ -131,6 +159,8 @@ func _live(actor: Dictionary, delta: float) -> void:
 	view.walking = way.length() > 0.12
 	actor.placed += way.normalized() * minf(delta * 5.0, way.length())
 	view.position = actor.placed + actor.push
+	# Steps and roars fade as the camera draws back.
+	view.loud = clampf(-5.0 * log(maxf(_seen_distance, 1.0) / 14.0) / log(2.0), -10.0, 0.0) + (Sound.LAST_ROAR if _settled else 0.0)
 	if view.walking:
 		tracks.follow(view)
 	var facing: Vector3 = Vector3(1.0 if actor.side == 0 else -1.0, 0, 0)
@@ -138,6 +168,8 @@ func _live(actor: Dictionary, delta: float) -> void:
 		facing = way
 	elif actor.foe != -1:
 		facing = actors[actor.foe].view.position - view.position
+	elif _settled:
+		facing = Vector3(facing.x * 0.35, 0, 1.0)
 	else:
 		# Before the fight they show a little of their faces.
 		facing.z = 0.45
@@ -149,12 +181,39 @@ func _frame(delta: float) -> void:
 	for view in views:
 		if view.plan != null:
 			tall = maxf(tall, view.top * view.plan.scale)
-	var width: float = _wide + 1.0 + (_wide * APART * (_lanes - 1) if fighting else 0.0)
+	# Only the fights that still go on, so that it comes closer as they merge.
+	var from: float = 0.0
+	var to: float = 0.0
+	var broad: float = 0.0
+	if fighting:
+		from = INF
+		to = -INF
+		for actor in actors:
+			if not actor.down and actor.view.plan != null:
+				var on: float = (actor.lane - (_lanes - 1) * 0.5) * _wide * APART if not _settled else actor.at.x
+				# One still on its way there is kept in sight.
+				var now: float = actor.placed.x - actor.at.x + on if actor.has("placed") else on
+				from = minf(from, minf(on, now))
+				to = maxf(to, maxf(on, now))
+				if actor.view.plan.bone_index.has("wingL"):
+					broad = maxf(broad, actor.view.room().size.x * 0.5)
+		if _settled:
+			# And whoever fell close by.
+			for actor in actors:
+				if actor.down and actor.view.position.x > from - _wide * 0.6 and actor.view.position.x < to + _wide * 0.6:
+					from = minf(from, actor.view.position.x)
+					to = maxf(to, actor.view.position.x)
+		if from > to:
+			from = 0.0
+			to = 0.0
+	var width: float = _wide + 1.0 + to - from
 	var most: float = WIDTH_FIGHTING if fighting else WIDTH_CHOOSING
 	var fans: float = _spread if actors.size() > _lanes * 2 else 0.0
 	var distance: float = maxf(width / most, ((_deep + fans) * sin(TILT) + tall) / HEIGHT_CLEAR) + (_deep + fans) * 0.4
+	# Wings reach towards the camera.
+	distance += broad * 0.6
 	distance *= zoom
-	var target := Vector3(0, tall * 0.35, 0)
+	var target := Vector3((from + to) * 0.5, tall * 0.35, 0)
 	var ease: float = 1.0 if _snap else minf(delta * 2.5, 1.0)
 	_snap = _snap and not views.any(func(view: KaijuView) -> bool: return view.plan != null)
 	_seen_target = _seen_target.lerp(target, ease)
@@ -185,8 +244,8 @@ func roar_all() -> void:
 			actor.view.roar()
 
 
-## The start of a blow, which lands about 0.4 seconds later.
-func strike(by: int, to: int) -> void:
+## The start of a blow, which lands about 0.4 seconds later, or falls short.
+func strike(by: int, to: int, lands: bool = true) -> void:
 	var actor: Dictionary = actors[by]
 	if actor.down or actor.view.plan == null:
 		return
@@ -194,8 +253,15 @@ func strike(by: int, to: int) -> void:
 	actor.view.attack()
 	Sound.play("swing")
 	var way: Vector3 = actors[to].view.position - actor.view.position
-	var lean := func(far: float) -> void: actor.push = way.normalized() * far
-	create_tween().tween_method(lean, 0.0, 0.55, 0.16).set_delay(0.26)
+	way = Vector3(way.x, 0, way.z).normalized()
+	var lean := func(part: float) -> void:
+		var far: float = 0.55
+		if lands and actor.view.plan != null and not actors[to].down:
+			# As far as what it strikes with still has to go.
+			var from: Vector3 = actor.view.striking_point()
+			far = clampf(actor.push.dot(way) + (_skin(to, from) - from).dot(way), 0.3, FURTHEST * actor.view.plan.scale)
+		actor.push = way * far * part
+	create_tween().tween_method(lean, 0.0, 1.0, 0.16).set_delay(0.24)
 
 
 ## The start of a power on its way to these enemies, about 0.4 seconds before it
@@ -324,8 +390,13 @@ func struck(by: int, to: int, hard: bool) -> void:
 			actors[one].view.freeze(0.09)
 	Sound.play("hit_hard" if hard else "hit", 0.0, Sound.pitch_of(actor.view.plan.scale))
 	Sound.burst(actors[by].elements, 0.0 if hard else -9.0)
+	var from: Vector3 = actors[by].view.striking_point()
+	var at: Vector3 = _skin(to, from)
 	for element: String in actors[by].elements:
-		ElementFx.burst(self, _middle(to) - way * 0.5, element, hard, 0.8 + 0.3 * actors[by].view.plan.scale)
+		var big: float = 0.8 + 0.3 * actors[by].view.plan.scale
+		if from.distance_to(at) > 0.4:
+			ElementFx.stream(self, from, at, element, 0.1, big * 0.6)
+		ElementFx.burst(self, at, element, hard, big)
 
 
 func fall(who: int) -> void:
@@ -355,6 +426,17 @@ func _land(actor: Dictionary) -> void:
 func join(who: int, lane: int) -> void:
 	actors[who].lane = lane
 	actors[who].foe = -1
+
+
+## Where something that comes from there meets its body.
+func _skin(who: int, from: Vector3) -> Vector3:
+	var view: KaijuView = actors[who].view
+	if view.plan == null:
+		return _middle(who)
+	var size: float = view.plan.scale
+	var away := Vector3(from.x - view.position.x, 0, from.z - view.position.z)
+	var thick: float = view.plan.m.chest * size * 0.9
+	return view.position + away.limit_length(thick) + Vector3(0, clampf(from.y, 0.3 * size, view.plan.head_at.y * size), 0)
 
 
 func _middle(who: int) -> Vector3:
