@@ -106,7 +106,6 @@ static func new_game(seed_value: int) -> RefCounted:
 	run.selected = run.roster[0].id
 	run.seed_value = run.roster[0].genome.seed_value
 	Raid.plan(run)
-	run._tell("news_start", {})
 	return run
 
 

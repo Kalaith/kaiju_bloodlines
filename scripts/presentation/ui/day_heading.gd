@@ -18,6 +18,8 @@ var _stores: Label
 var _essence: HBoxContainer
 ## Who is about to raid, while they are in sight.
 var _warning: Label
+var _hint_title: Label
+var _hint_steps: Label
 var _news: VBoxContainer
 
 
@@ -31,9 +33,15 @@ func _init() -> void:
 	_essence.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_warning = Style.shadowed(Style.ui.wrapped("", 22, Style.palette.bad))
 	_warning.custom_minimum_size.x = 480
+	_hint_title = Style.ui.wrapped("", 24, Style.palette.accent)
+	_hint_title.add_theme_font_override("font", Style.BOLD)
+	_hint_title.custom_minimum_size.x = 480
+	_hint_steps = Style.ui.wrapped("", 23, Style.palette.text)
+	_hint_steps.custom_minimum_size.x = 480
+	_hint_steps.add_theme_constant_override("line_spacing", 5)
 	_news = Style.ui.vbox(0)
 	_news.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for part: Control in [_title, _stores, _essence, _warning, _news]:
+	for part: Control in [_title, _stores, _essence, _warning, _hint_title, _hint_steps, _news]:
 		add_child(part)
 	sort_children.connect(queue_redraw)
 	minimum_size_changed.connect(queue_redraw)
@@ -41,7 +49,7 @@ func _init() -> void:
 
 ## A dim plate, so the words do not get lost among the buildings behind them.
 func _draw() -> void:
-	draw_style_box(Style.ui.panel_box(0.6), plate())
+	draw_style_box(Style.ui.panel_box(0.92 if _hint_title.visible else 0.6), plate())
 
 
 ## What it covers, from its own corner.
@@ -105,8 +113,10 @@ func _fill_news(run: RefCounted) -> void:
 		child.queue_free()
 	# Keep the opening instructions available after a reload. The first job
 	# appears when the starters reach the gate's minimum size.
-	if run.day == 1 and run.news.is_empty():
-		_add_news(Text.label("news_start"))
+	_hint_title.hide()
+	_hint_steps.hide()
+	if run.day == 1:
+		_show_hint(Text.label("play_training_title"), Text.label("play_training_steps"))
 	elif run.party.is_empty() and not Raid.is_seen(run) and run.room() > 0 and run.is_all_kin():
 		_add_news(Text.label("city_kin"))
 	elif run.day > 1 and run.party.is_empty() and run.funds == 0:
@@ -115,13 +125,21 @@ func _fill_news(run: RefCounted) -> void:
 		if growth >= threshold and growth - Run.Balance.number("growth_per_day") < threshold:
 			for kaiju: RefCounted in run.roster:
 				if run.rampage_block(kaiju) == "":
-					_add_news(Text.format("city_first_job", {"name": kaiju.genome.name}))
+					var args: Dictionary = {"name": kaiju.genome.name}
+					_show_hint(Text.format("city_first_job", args), Text.format("city_job_steps", args))
 					break
 	var lines: Array = run.news.filter(func(one: Dictionary) -> bool: return one.text not in Run.DAILY)
 	for i in range(mini(lines.size(), NEWS_LINES)):
 		_add_news(Text.format(lines[i].text, lines[i].args))
 	if lines.size() > NEWS_LINES:
 		_add_news(Text.format("news_more", {"count": lines.size() - NEWS_LINES}))
+
+
+func _show_hint(title: String, steps: String) -> void:
+	_hint_title.text = title
+	_hint_steps.text = steps
+	_hint_title.show()
+	_hint_steps.show()
 
 
 func _add_news(text: String) -> void:

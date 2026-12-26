@@ -9,12 +9,13 @@ func tour() -> void:
 	await frames(3)
 	play = main.screens.current
 	await sculpted("game_first_day", 1.0)
-	var opening: String = play._heading._news.get_child(0).text
+	var hint: Label = play._heading._hint_steps
+	var opening: String = hint.text
 	run = Run.from_snapshot(run.snapshot())
 	main.run = run
 	play.refresh()
 	await frames(4)
-	if play._heading._news.get_child(0).text != opening:
+	if not hint.visible or hint.text != opening or hint.get_line_count() != 3:
 		push_error("Opening instructions changed on reload")
 		failed = true
 	await press("store")
@@ -32,13 +33,13 @@ func tour() -> void:
 		kaiju.fatigue = 100
 	play.refresh()
 	await frames(4)
-	if play._heading._news.get_child_count() != 0:
+	if hint.visible or play._heading._hint_title.visible:
 		push_error("A tired crew was offered work")
 		failed = true
 	run.roster[1].fatigue = 0
 	play.refresh()
 	await frames(4)
-	if play._heading._news.get_child_count() != 1 or not play._heading._news.get_child(0).text.contains(run.roster[1].genome.name):
+	if not hint.visible or not hint.text.contains(run.roster[1].genome.name):
 		push_error("The hint did not name the rested kaiju")
 		failed = true
 	run.roster[0].fatigue = 0
