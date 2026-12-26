@@ -54,17 +54,17 @@ static func harm(kaiju: RefCounted, element: String) -> float:
 
 ## Meets `much` essence of an element or compound. Returns the elements it can
 ## no longer be hurt by since.
-static func expose(kaiju: RefCounted, element: String, much: float) -> Array[String]:
+static func expose(kaiju: RefCounted, element: String, much: float, gentle: bool = false) -> Array[String]:
 	var hardened: Array[String] = []
 	var parts: Array = Genes.makeup(element)
 	much *= Parts.worth(kaiju.working(), "absorb")
 	for part: String in parts:
-		if _absorb(kaiju, part, much / parts.size()):
+		if _absorb(kaiju, part, much / parts.size(), gentle):
 			hardened.append(part)
 	return hardened
 
 
-static func _absorb(kaiju: RefCounted, element: String, much: float) -> bool:
+static func _absorb(kaiju: RefCounted, element: String, much: float, gentle: bool) -> bool:
 	var genome: RefCounted = kaiju.genome
 	var clashes: bool = Battle.match_up(element, kaiju.element()) > 0.0
 	var pull: float = Balance.number("essence.step") * much
@@ -76,12 +76,17 @@ static func _absorb(kaiju: RefCounted, element: String, much: float) -> bool:
 	if element in Genes.makeup(kaiju.element()):
 		genome.attuned += much
 		kaiju.learn(much * Balance.number("essence.insight"))
-	if not clashes:
+	if gentle or not clashes:
 		return false
 	kaiju.wound = minf(kaiju.wound + harm(kaiju, element) * much * Balance.number("essence.wound"), 100.0)
 	var before: float = genome.resist.get(element, 0.0)
 	genome.resist[element] = minf(before + much * Balance.number("essence.hardening"), 1.0)
 	return before < 1.0 and genome.resist[element] >= 1.0
+
+
+## A controlled bath changes the blend without the strength or harm of feeding.
+static func treat(kaiju: RefCounted, element: String, share: float) -> void:
+	_pull(kaiju.blend, element, share)
 
 
 static func _pull(blend: Dictionary, element: String, share: float) -> void:

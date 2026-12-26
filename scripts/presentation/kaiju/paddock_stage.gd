@@ -67,9 +67,8 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		views.erase(_living[id].view)
 		_living[id].view.queue_free()
 		_living.erase(id)
-	_lay_out(kaiju, party, elders)
+	_lay_out(kaiju, party, elders, machines + works)
 	grounds.show_meadow(not elders.is_empty())
-	grounds.equip(machines + works)
 	nest.position = grounds.nest_at()
 	nest.scale = Vector3.ONE * _patch
 	nest.show_eggs(eggs)
@@ -78,7 +77,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		var one: RefCounted = before.get(now.id, now)
 		var life: Dictionary = _living[one.id]
 		life.job = "rest" if one.id in worn else one.job
-		life.place = one.job
+		life.place = one.workplace()
 		life.view.mood = _feeling(one.id).mood
 		# Impatient to be off, it roars.
 		if one.id in party:
@@ -92,16 +91,17 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 
 
 ## Everyone at its place, bigger bodies making the whole paddock roomier.
-func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted]) -> void:
+func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted], owned: Array) -> void:
 	var most: float = 0.0
 	var crowd: Dictionary = {}
 	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return opened and one.growth == 0.0 and not one.parents.is_empty()).map(func(one: RefCounted) -> int: return one.id)
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
-		var place: String = Grounds.CITY if one.id in party else (Grounds.MEADOW if one in elders else one.job)
+		var place: String = Grounds.CITY if one.id in party else (Grounds.MEADOW if one in elders else one.workplace())
 		crowd[place] = crowd.get(place, []) + [one.id]
 	_patch = PATCH * snappedf(most, 0.1)
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())
+	grounds.equip(owned)
 	var spots: Dictionary = {}
 	for place: String in crowd:
 		for i in range(crowd[place].size()):
@@ -206,7 +206,7 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 		# Its back to everyone.
 		facing = 2.6
 	if life.wait <= 0.0 or (life.wait > 2.4 and life.wait - delta <= 2.4):
-		if life.job == "power":
+		if life.job in ["power", "academy"]:
 			view.attack()
 		elif life.job in ["guard", "watch"]:
 			view.roar()
@@ -241,7 +241,7 @@ func _aim(delta: float) -> void:
 			if view.plan != null:
 				tall = maxf(tall, view.top * view.plan.scale)
 		target = Vector3(0, tall * 0.3, Grounds.FRONT * 0.5 * _patch)
-		distance = maxf(grounds.half.x * 2.0 / CLEAR_WIDTH, ((grounds.half.y * 2.0 + Grounds.FRONT * _patch) * sin(TILT) + tall * 0.5) / CLEAR_HEIGHT)
+		distance = maxf(grounds.framing_width() * 2.0 / CLEAR_WIDTH, ((grounds.half.y * 2.0 + Grounds.FRONT * _patch) * sin(TILT) + tall * 0.5) / CLEAR_HEIGHT)
 	distance *= zoom
 	var ease: float = 1.0 if _snap else minf(delta * 5.0, 1.0)
 	if not views.is_empty() and views[0].plan != null:

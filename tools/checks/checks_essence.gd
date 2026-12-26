@@ -82,19 +82,21 @@ func check_essence_moves_it():
 func check_what_hurts_hardens():
 	var run: RefCounted = _game(["nature", "nature"], ["nature", "nature"])
 	var it: RefCounted = run.roster[0]
+	run.machines.append("treatment")
+	run.set_job(it, "treatment")
 	run.essence = {"fire": 40, "nature": 5}
 	var readiness: float = it.readiness()
-	_check("fire hurts nature", run.feed(it, "fire") and it.wound > 5.0 and it.readiness() < readiness and it.health_share() < 1.0, str(it.wound))
+	_check("fire hurts nature", Run.Facilities.infuse(run, "treatment", "fire") and it.wound > 5.0 and it.readiness() < readiness and it.health_share() < 1.0, str(it.wound))
 	for i in range(20):
-		run.feed(it, "fire")
-	_check("too hurt, it takes no more", not run.can_feed(it, "fire") and it.wound < 100.0, str(it.wound))
-	_check("but its own never hurts", run.can_feed(it, "nature"))
+		Run.Facilities.infuse(run, "treatment", "fire")
+	_check("too hurt, it takes no more", not Run.Facilities.can_infuse(run, "treatment", "fire") and it.wound < 100.0, str(it.wound))
+	_check("but its own never hurts", Run.Facilities.can_infuse(run, "treatment", "nature"))
 	# Kept nature all the while, to see the hardening alone.
 	for i in range(40):
 		it.wound = 0.0
 		it.blend = {"nature": 1.0}
 		if run.essence.fire > 0:
-			run.feed(it, "fire")
+			Run.Facilities.infuse(run, "treatment", "fire")
 	_check("in the end fire does nothing to it", it.genome.resist.fire == 1.0 and it.wound == 0.0 and Battle.edge("fire", "nature", it.genome.resist) == 0)
 	_check("once told", run.news.filter(func(one: Dictionary) -> bool: return one.text == "news_hardened").size() == 1)
 	_check("which holds in a fight", _taken(it) < _taken(_born("nature", "nature")) * 0.9)
@@ -178,4 +180,69 @@ func check_strength_is_passed_on():
 		if not Genome.problems(child.snapshot()).is_empty():
 			_check("a child is sound", false, str(child.element))
 	_check("steam is inherited", steam > 40 and steam < 130, str(steam))
+	return verdict()
+
+
+func check_facility_infusions():
+	var run: RefCounted = _game(["poison", "poison"], ["water", "poison"])
+	var a: RefCounted = run.find(1)
+	var b: RefCounted = run.find(2)
+	Attune.turn(b, "acid")
+	run.essence = {"poison": 2, "fire": 1}
+	_check("locked", not run.set_job(a, "spa") and not Run.Facilities.infuse(run, "spa", "poison"))
+	run.funds = 45
+	_check("buy once", Run.Machines.buy(run, "spa") and run.funds == 0 and not Run.Machines.buy(run, "spa"))
+	_check("empty", not Run.Facilities.infuse(run, "spa", "poison") and run.essence.poison == 2)
+	_check("two places", run.set_job(a, "spa") and run.set_job(b, "spa"))
+	run._join(_born("nature", "nature"))
+	_check("full", not run.set_job(run.find(3), "spa") and run.find(3).job == "rest")
+	var before: float = b.genome.attuned
+	var share: float = b.blend.poison
+	_check("one shared dose", Run.Facilities.infuse(run, "spa", "poison") and run.essence.poison == 1)
+	_check("pure and compound", a.genome.attuned > 0 and b.genome.attuned > before and b.blend.poison > share)
+	_check("safe", Run.Facilities.infuse(run, "spa", "fire") and a.wound == 0 and b.wound == 0)
+	_check("no credit", not Run.Facilities.infuse(run, "spa", "fire"))
+	a.fatigue = 90
+	a.wound = 80.0
+	run.next_day()
+	_check("spa recovery", a.fatigue == 0 and a.wound == 30.0 and a.insight > 0.0)
+	run.machines.append("treatment")
+	run.set_job(a, "treatment")
+	_check("start treatment", Run.Facilities.infuse(run, "treatment", "poison"))
+	_check("one target", not run.set_job(b, "treatment") and not run.set_job(a, "treatment:water"))
+	var save: Dictionary = run.snapshot()
+	_check("valid", Run.problems(save).is_empty(), str(Run.problems(save)))
+	var loaded: RefCounted = Run.from_snapshot(save)
+	_check("keeps the element", loaded.find(1).job == "treatment:poison")
+	share = loaded.find(1).blend.poison
+	loaded.next_day()
+	_check("continues free", loaded.find(1).blend.poison > share and loaded.essence.poison == 0)
+	save.roster[0].job = "treatment:bogus"
+	_check("unknown element refused", not Run.problems(save).is_empty())
+	save.roster[0].job = "garden"
+	_check("missing facility refused", not Run.problems(save).is_empty())
+	return verdict()
+
+
+func check_facility_mentors():
+	var run: RefCounted = Run.new_game(12)
+	run.machines.assign(["garden", "academy"])
+	var mentor: RefCounted = run.find(1)
+	var pupil: RefCounted = run.find(2)
+	_check("adult needed", not run.set_job(mentor, "academy"))
+	mentor.growth = 1.0
+	mentor.age = 15
+	run.set_job(mentor, "academy")
+	run.set_job(pupil, "garden")
+	run.next_day()
+	_check("meditation without lessons", pupil.insight == 0.5 and mentor.insight == 0.0)
+	run.set_job(pupil, "power")
+	pupil.fatigue = 100
+	run.next_day()
+	_check("no lesson while tired", mentor.insight == 0.0)
+	var expected: float = pupil.gain("power", 1.25)
+	run.next_day()
+	_check("mentor and student", mentor.insight == 0.75 and is_equal_approx(pupil.raised.power, expected))
+	run.party.append(mentor.id)
+	_check("absent mentor", run.company(pupil, "power").worth == 1.0)
 	return verdict()

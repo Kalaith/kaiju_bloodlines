@@ -4,6 +4,7 @@ extends Control
 ## owners' feet; signs give way to names and to bodies.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const Machines = preload("res://scripts/rules/machines.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const Mood = preload("res://scripts/rules/mood.gd")
@@ -58,6 +59,45 @@ func _init(owner_stage: Node3D, places: Array) -> void:
 		for y in range(-120, 121, 15):
 			_tries.append(Vector2(x, y))
 	_tries.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.length_squared() < b.length_squared())
+
+
+func show_facilities(owned: Array) -> void:
+	for id: String in Machines.FACILITIES:
+		if id in owned and not signs.has(id):
+			signs[id] = _word(24)
+
+
+func facility_at(at: Vector2) -> String:
+	for id: String in Machines.FACILITIES:
+		if signs.has(id) and signs[id].visible and signs[id].get_global_rect().has_point(at):
+			return id
+	return ""
+
+
+func drop_target(at: Vector2) -> String:
+	var place: String = stage.place_at(at)
+	var facility: String = facility_at(at)
+	return facility if facility != "" and place not in Machines.FACILITIES else place
+
+
+## Signs and light for every place while carrying a kaiju.
+func mark_places(screen: Control, carried: RefCounted, over: String) -> void:
+	urgent = over if carried != null else ""
+	for job: String in signs:
+		var sign: Label = signs[job]
+		var colour: Color = Style.palette.muted
+		var words: String = screen._place_name(job)
+		stage.grounds.glow(job)
+		sign.show()
+		if carried != null:
+			var blocked_here: bool = screen.place_block(carried, job) != ""
+			var here: bool = over == job
+			colour = Style.palette.bad if blocked_here else (Style.palette.accent if here else Style.palette.text)
+			words = screen._promise(carried, job)
+			stage.grounds.glow(job, colour if here else colour.darkened(0.45))
+			sign.visible = not (here and (job == screen.WILDS or blocked_here))
+		say(job, words)
+		sign.add_theme_color_override("font_color", colour)
 
 
 func _word(size_of: int, colour: Variant = null) -> Label:
@@ -124,6 +164,10 @@ func show_results(news: Array) -> void:
 					_result(one.id, "+%d" % one.args.gain, Style.palette.good, stat)
 			"news_exhausted":
 				_result(one.id, Text.label("float_rested"), Style.palette.warn)
+			"news_facility":
+				var element: String = one.args.element
+				var result: String = Text.format("result_" + one.args.result, {"element": Genes.element(element).name if element != "" else ""})
+				_result(one.id, result, Style.palette.accent)
 			"news_watched":
 				_result(one.id, Text.label("float_insight"), Style.palette.accent)
 	_elapsed = 0.0

@@ -3,6 +3,7 @@ extends RefCounted
 ## work there less tiring, for everyone. Each is bought once and for good.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const FACILITIES: Array[String] = ["spa", "treatment", "garden", "academy"]
 const PATH: String = "res://data/machines.json"
 
 static var _data: Dictionary = {}
@@ -103,6 +104,16 @@ static func problems() -> Array[String]:
 	if not parsed is Dictionary or not parsed.get("machines") is Dictionary or not parsed.has("tiring"):
 		return ["machines.json is damaged"]
 	var errors: Array[String] = []
+	for id: String in FACILITIES:
+		var spec: Dictionary = parsed.machines.get(id, {})
+		var required: Array = ["places", "dose", "pull" if id == "treatment" else "insight"]
+		if id == "spa":
+			required.append_array(["heal", "recovery"])
+		if id == "academy":
+			required.append("bonus")
+		for key: String in required:
+			if typeof(spec.get(key)) not in [TYPE_FLOAT, TYPE_INT] or spec[key] <= 0:
+				errors.append("machines.json: %s needs a positive %s" % [id, key])
 	for id: String in parsed.machines:
 		for key: String in ["name", "text", "price"]:
 			if not parsed.machines[id].has(key):

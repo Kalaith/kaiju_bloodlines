@@ -14,6 +14,7 @@ const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const Facilities = preload("res://scripts/rules/facilities.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
@@ -26,7 +27,7 @@ const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Wilds = preload("res://scripts/rules/wilds.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
-const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched"]
+const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched", "news_facility"]
 
 var day: int = 1
 ## What rivals, districts and raiders follow from.
@@ -143,9 +144,10 @@ func current() -> RefCounted:
 ## Gives it a job, which for a stat means a place on that training ground.
 ## False when it cannot have it.
 func set_job(kaiju: RefCounted, job: String) -> bool:
-	if job not in Kaiju.JOBS or ground_block(kaiju, job) != "":
+	if ":" in job or not Kaiju.valid_job(job) or ground_block(kaiju, job) != "":
 		return false
-	kaiju.job = job
+	if job != "treatment" or kaiju.workplace() != job:
+		kaiju.job = job
 	party.erase(kaiju.id)
 	return true
 
@@ -153,6 +155,9 @@ func set_job(kaiju: RefCounted, job: String) -> bool:
 ## "" when there is a place for it on that ground, or the label key that says
 ## why not. A kaiju keeps its place while it rests from being worn out.
 func ground_block(kaiju: RefCounted, job: String) -> String:
+	var place: String = job.get_slice(":", 0)
+	if place in Machines.FACILITIES:
+		return Facilities.block(self, kaiju, place)
 	if job == Raid.WATCH and not kaiju.is_adult():
 		return "rampage_young"
 	if job not in Genes.STATS and job != Raid.WATCH:
@@ -188,22 +193,9 @@ func company(kaiju: RefCounted, job: String) -> Dictionary:
 			found = {"kind": "teach", "partner": other, "worth": 1.0, "tires": 0}
 		if best.partner == null or found.worth > best.worth:
 			best = found
+	if Facilities.has_teacher(self, kaiju):
+		best.worth *= 1.0 + float(Machines.one("academy").bonus)
 	return best
-
-
-## Whether there is essence for it, and it is not too hurt to be hurt more.
-func can_feed(kaiju: RefCounted, element: String) -> bool:
-	return essence.get(element, 0) > 0 and (kaiju.wound < Balance.number("essence.too_hurt") or Attune.harm(kaiju, element) == 0.0)
-
-
-## One essence, absorbed at once. What it makes of it shows in time.
-func feed(kaiju: RefCounted, element: String) -> bool:
-	if not can_feed(kaiju, element):
-		return false
-	essence[element] -= 1
-	Life.count(kaiju, Life.FED)
-	_expose(kaiju, element, 1.0)
-	return true
 
 
 func _expose(kaiju: RefCounted, element: String, much: float) -> void:
@@ -503,6 +495,7 @@ func next_day() -> void:
 	# So is who watches tonight, and everyone's company, before anyone tires.
 	var watching: Array[RefCounted] = Raid.guards(self)
 	var together: Array = roster.map(func(kaiju: RefCounted) -> Dictionary: return company(kaiju, kaiju.job))
+	Facilities.prepare_lessons(self, together)
 	for i in range(roster.size()):
 		if roster[i].id not in party:
 			_spend_day(roster[i], together[i])
@@ -550,6 +543,9 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 		_tell("news_exhausted", {"name": kaiju.genome.name}, kaiju.id)
 		job = "rest"
 	Life.count(kaiju, Life.DAY + job)
+	if kaiju.workplace() in Machines.FACILITIES:
+		Facilities.spend(self, kaiju, beside)
+		return
 	if beside.partner != null and job in Genes.STATS:
 		Life.count(kaiju, Life.COMPANY)
 	if job in Genes.STATS:
@@ -591,7 +587,7 @@ func _grow_up(kaiju: RefCounted) -> void:
 ## What it is made of may have moved far enough to make it something else.
 func _perhaps_turn(kaiju: RefCounted) -> void:
 	var was: String = Genes.element(kaiju.element()).name
-	var what: String = Attune.night(kaiju, kaiju.id not in party and (kaiju.job == "rest" or Machines.worth(self, "heals", kaiju.job) > 0.0), rng)
+	var what: String = Attune.night(kaiju, kaiju.id not in party and (kaiju.job in ["rest", "spa"] or Machines.worth(self, "heals", kaiju.job) > 0.0), rng)
 	if what == "":
 		return
 	var now: String = kaiju.element()

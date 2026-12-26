@@ -1,6 +1,8 @@
 extends PanelContainer
 ## The small card beside the chosen kaiju: what it is like, and giving it essence
 ## and breeding it. Where it goes is decided by dragging it. It asks the play screen to act and registers its buttons there.
+const Machines = preload("res://scripts/rules/machines.gd")
+const Facilities = preload("res://scripts/rules/facilities.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
@@ -65,7 +67,7 @@ func fill(kaiju: RefCounted) -> void:
 		_fill_wound(kaiju)
 		_fill_blend(kaiju)
 		_fill_hardened(kaiju)
-		_fill_feed(kaiju)
+		_facility_link(kaiju)
 		_add("essence", Text.label("play_hide_genes"), screen.show_page.bind("about"))
 	elif page == "mates":
 		_fill_mates(kaiju)
@@ -388,6 +390,15 @@ func _fill_today(kaiju: RefCounted) -> void:
 		_note(Text.label("play_going_out"), Style.palette.good)
 	elif screen.main.run.too_tired(kaiju, kaiju.job):
 		_note(Text.label("play_will_rest"), Style.palette.warn)
+	elif kaiju.workplace() in Machines.FACILITIES:
+		if kaiju.job == "academy":
+			var count: int = Facilities.students(screen.main.run, kaiju)
+			_note(Text.format("facility_students", {"count": count}) if count else Text.label("facility_no_students"))
+		elif kaiju.job == "treatment":
+			_note(Text.label("facility_needs_dose"), Style.palette.warn)
+		elif kaiju.workplace() == "treatment":
+			_note(Text.format("facility_target", {"element": Genes.element(kaiju.job.get_slice(":", 1)).name}))
+		_facility_link(kaiju)
 	elif kaiju.job == "watch":
 		_note(Text.label("play_watching"), Style.palette.good)
 	else:
@@ -396,22 +407,13 @@ func _fill_today(kaiju: RefCounted) -> void:
 			_note(Text.format("company_" + together.kind, {"name": together.partner.genome.name}), Style.palette.good)
 
 
-## One button for each essence in store, saying what it would do.
-func _fill_feed(kaiju: RefCounted) -> void:
-	var run: RefCounted = screen.main.run
-	var held: Array = Genes.data().elements.keys().filter(func(id: String) -> bool: return run.essence.get(id, 0) > 0)
-	_note(Text.label("play_absorb" if not held.is_empty() else "play_no_essence"))
-	for id: String in held:
-		var kind: String = "element"
-		if Attune.harm(kaiju, id) > 0.0:
-			kind = "harm"
-		elif id in Genes.makeup(kaiju.element()):
-			kind = "own"
-		var button: Button = _add("feed_" + id, Text.format("play_feed_" + kind, {"element": Genes.element(id).name, "count": run.essence[id]}), screen._on_feed.bind(id))
-		Icon.onto(button, id)
-		button.disabled = not run.can_feed(kaiju, id)
-	if held.any(func(id: String) -> bool: return not run.can_feed(kaiju, id)):
-		_note(Text.label("play_too_hurt"), Style.palette.warn)
+func _facility_link(kaiju: RefCounted) -> void:
+	var place: String = kaiju.workplace()
+	if place in Machines.FACILITIES and kaiju.id not in screen.main.run.party:
+		_add("visit_" + place, Text.format("facility_visit", {"name": Machines.one(place).name}), screen.open_machines.bind(place))
+	elif page == "essence":
+		_note(Text.label("facility_help"))
+		_add("facilities", Text.label("machines_facilities"), screen.open_machines.bind("facilities"))
 
 
 func _fill_actions(kaiju: RefCounted) -> void:

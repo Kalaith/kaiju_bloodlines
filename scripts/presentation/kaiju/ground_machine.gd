@@ -25,7 +25,15 @@ func _init(which: String) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if id == "press":
+	if id == "spa":
+		_moving.position.y = 0.055 * sin(_clock * 2.0)
+	elif id == "treatment":
+		_moving.rotation.y = _clock * 0.75
+	elif id == "garden":
+		_moving.rotation.z = sin(_clock * 1.5) * 0.035
+	elif id == "academy":
+		_moving.rotation.x = sin(_clock * 2.0) * 0.15
+	elif id == "press":
 		# Down slowly, up with a jerk.
 		var part: float = fposmod(_clock * 0.35, 1.0)
 		_moving.position.y = 0.62 - 0.26 * (smoothstep(0.0, 0.7, part) - smoothstep(0.8, 0.92, part))
@@ -296,3 +304,69 @@ func _build_scanner() -> void:
 	var beam := BoxMesh.new()
 	beam.material = _light
 	_moving.add_child(Grounds.many(beam, [Transform3D(Basis.from_scale(Vector3(0.58, 0.014, 0.014)), Vector3.ZERO)] as Array[Transform3D]))
+
+
+## A stone-lined pool, bamboo spout and bubbles riding the surface.
+func _build_spa() -> void:
+	var stones: Array = []
+	for i in range(32):
+		var angle: float = TAU * i / 32
+		var size: float = 0.21 + sin(i * 3.7) * 0.025
+		var point := Vector3(cos(angle) * 0.88, 0.04, sin(angle) * 0.74)
+		stones.append([point, Vector3(size, size * 0.42, size)])
+	Grounds._balls(self, Grounds.plain(Color("898781")), stones)
+	var bamboo := Color("b6be66")
+	_tube(self, bamboo, Vector3(-0.48, 0, -0.58), Vector3(-0.48, 0.48, -0.58), 0.06)
+	_tube(self, bamboo, Vector3(-0.48, 0.43, -0.62), Vector3(-0.48, 0.37, -0.29), 0.05)
+	_tube(self, Color("86eef6"), Vector3(-0.48, 0.37, -0.29), Vector3(-0.48, 0, -0.23), 0.023)
+	var bubbles: Array = []
+	for i in range(16):
+		var radius: float = 0.025 + i % 4 * 0.011
+		bubbles.append([Vector3(sin(i * 3.0) * 0.72, 0.09 + sin(i) * 0.07, cos(i) * 0.45), Vector3.ONE * radius])
+	Grounds._balls(_moving, Grounds.plain(Color("c2fbff"), true), bubbles)
+
+
+## A ring of suspended crystals around a tiled treatment circle.
+func _build_treatment() -> void:
+	for i in range(7):
+		var angle: float = TAU * i / 7
+		var foot := Vector3(cos(angle) * 0.68, 0.18, sin(angle) * 0.68)
+		var colour := Color.from_hsv(i / 7.0, 0.65, 1.0)
+		_tube(_moving, colour, foot, foot + Vector3.UP * 0.17, 0.073, 0.0)
+		_tube(_moving, colour.darkened(0.22), foot - Vector3.UP * 0.12, foot, 0.0, 0.073)
+	for side: float in [-1.0, 1.0]:
+		var base := Vector3(side * 0.65, 0, -0.48)
+		_tube(self, DARK, base, base + Vector3.UP * 0.57, 0.12, 0.08)
+		_tube(self, Color("7ce7e4"), base + Vector3.UP * 0.4, base + Vector3.UP * 0.52, 0.099)
+
+
+## Blossoms over a pair of woven mats.
+func _build_garden() -> void:
+	for side: float in [-1.0, 1.0]:
+		var mat := Vector3(side * 0.46, 0.04, 0)
+		_tube(self, Color("ad8055"), mat, mat + Vector3.UP * 0.015, 0.33)
+		var base := Vector3(side * 0.56, 0, -0.5)
+		var fork := base + Vector3(-side * 0.12, 0.46, 0)
+		_tube(self, WOOD, base, fork, 0.085, 0.045)
+		for i in range(4):
+			var twig := fork + Vector3((i - 1.5) * 0.15, 0.12 + sin(i) * 0.17, cos(i) * 0.12)
+			_tube(self, WOOD, fork, twig, 0.035, 0.019)
+			var blossom := Color("d26f92").lightened(i * 0.05)
+			Grounds._balls(_moving, Grounds.plain(blossom), [[twig, Vector3(0.42, 0.17, 0.4)]])
+
+
+## A chalkboard and hanging targets for demonstrations.
+func _build_academy() -> void:
+	Grounds._boxes(self, WOOD, [[Vector3(0, 0.48, -0.56), Vector3(1.13, 0.61, 0.08)]])
+	Grounds._boxes(self, Color("16443f"), [[Vector3(0, 0.48, -0.51), Vector3(1.04, 0.52, 0.03)]])
+	for i in range(5):
+		var start := Vector3(-0.43 + i * 0.16, 0.32, -0.48)
+		_tube(self, CREAM, start, start + Vector3.UP * (0.09 + i * 0.05), 0.027)
+	for side: float in [-1.0, 1.0]:
+		var base := Vector3(side * 0.48, 0, -0.56)
+		_tube(self, WOOD, base, base + Vector3.UP * 0.84, 0.04)
+		var pole := Vector3(side * 0.73, 0, 0.1)
+		_tube(self, WOOD, pole, pole + Vector3.UP * 0.36, 0.035)
+		var center := pole + Vector3.UP * 0.36
+		for i in range(3):
+			_tube(_moving, PAINT if i != 1 else CREAM, center, center + Vector3.BACK * (0.05 + i * 0.01), 0.16 - 0.05 * i)

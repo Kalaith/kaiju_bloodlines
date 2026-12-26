@@ -19,12 +19,14 @@ const FRONT: float = 1.0
 ## middle, clear of the watch.
 const LAB: Dictionary = {"scales": -2.05, "meter": -2.75, "scanner": 2.2, "scanner2": 2.85, "scanner3": 3.5}
 ## Which corner each ground is in: x left to right, z back to front.
+const WINGS: Dictionary = {"spa": Vector2(-4.5, -1.52), "garden": Vector2(-4.5, 1.08), "treatment": Vector2(4.5, -1.52), "academy": Vector2(4.5, 1.08)}
+const SURFACES: Dictionary = {"spa": Color("34b7bb"), "garden": Color("80ab54"), "treatment": Color("9674af"), "academy": Color("d19a53")}
 const CORNERS: Dictionary = {"power": Vector2(-1, -1), "guard": Vector2(1, -1), "reflex": Vector2(-1, 1), "endurance": Vector2(1, 1)}
 const EARTH: Dictionary = {"power": Color("5a4433"), "guard": Color("4a505e"), "reflex": Color("8a4a30"), "endurance": Color("3a3a26")}
 ## What each place is made of, as `kind` in pad.gdshader.
 const GRASS: int = 0
 const TAR: int = 7
-const MADE_OF: Dictionary = {"power": 1, "guard": 2, "reflex": 3, "endurance": 4, "rest": 5, "city": 6, "watch": 1, "wilds": 1}
+const MADE_OF: Dictionary = {"spa": 4, "garden": 0, "academy": 3, "treatment": 2, "power": 1, "guard": 2, "reflex": 3, "endurance": 4, "rest": 5, "city": 6, "watch": 1, "wilds": 1}
 ## How square the fence is: 2 is an ellipse, more fills out the corners.
 const SQUARE: float = 4.0
 
@@ -85,7 +87,11 @@ func equip(owned: Array) -> void:
 		if _machines.has(id):
 			continue
 		var machine: Node3D = load("res://scripts/presentation/kaiju/ground_machine.gd").new(id)
-		if id in Machines.works():
+		if id in WINGS:
+			var wing: Vector2 = WINGS[id]
+			machine.position = Vector3(wing.x, 0, wing.y) * _patch
+			_add_spot(id, machine.position, Vector2(0.91, 0.77) * _patch, SURFACES[id])
+		elif id in Machines.works():
 			machine.position = _work_at(id)
 		elif Machines.one(id).has("ground"):
 			machine.position = spots[Machines.one(id).ground].at
@@ -94,6 +100,13 @@ func equip(owned: Array) -> void:
 		machine.scale *= _patch
 		_built.add_child(machine)
 		_machines[id] = machine
+
+
+func framing_width() -> float:
+	for id: String in WINGS:
+		if spots.has(id):
+			return 5.38 * _patch
+	return half.x
 
 
 ## Where what each work built stands.

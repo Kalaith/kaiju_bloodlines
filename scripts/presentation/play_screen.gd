@@ -160,7 +160,7 @@ func refresh() -> void:
 		_place_card()
 	if machines.visible:
 		machines.fill(main.run)
-		machines.position = Vector2(1880.0 - machines.size.x, maxf(1080.0 - 108.0 - machines.size.y, 12.0))
+		machines.place(stage)
 
 
 func _float_gains() -> void:
@@ -194,6 +194,7 @@ func show_paddock() -> void:
 		elif kaiju.id != 0 and kaiju in main.run.idle():
 			colours[kaiju.id] = Style.palette.warn
 	_labels.run = main.run
+	_labels.show_facilities(main.run.machines)
 	_labels.name_all(here, colours)
 	_mark_places()
 
@@ -393,6 +394,9 @@ func place_block(kaiju: RefCounted, place: String) -> String:
 
 
 func _place_name(place: String) -> String:
+	place = place.get_slice(":", 0)
+	if place in Machines.FACILITIES:
+		return Machines.one(place).name
 	return Genes.data().stats[place] if place in Genes.STATS else Text.label("place_" + place)
 
 
@@ -408,25 +412,9 @@ func points(kaiju: RefCounted, stat: String) -> int:
 	return roundi((kaiju.raised[stat] + kaiju.gain(stat, main.run.company(kaiju, stat).worth)) * kaiju.ceiling(stat)) - kaiju.stat_value(stat)
 
 
-## Signs and light for every place: what each would do for the kaiju being
-## carried, or just its name.
 func _mark_places() -> void:
 	var carried: RefCounted = main.run.find(_held) if _carrying else null
-	_labels.urgent = _over_place if carried != null else ""
-	for job: String in _labels.signs:
-		var sign: Label = _labels.signs[job]
-		var colour: Color = Style.palette.muted
-		var words: String = _place_name(job)
-		stage.grounds.glow(job)
-		if carried != null:
-			var block: String = place_block(carried, job)
-			var here: bool = _over_place == job
-			colour = Style.palette.bad if block != "" else (Style.palette.accent if here else Style.palette.text)
-			words = _promise(carried, job)
-			stage.grounds.glow(job, colour if here else Color(colour, 1.0).darkened(0.45))
-		sign.visible = not (carried != null and job == _over_place and (job == WILDS or place_block(carried, job) != ""))
-		_labels.say(job, words)
-		sign.add_theme_color_override("font_color", colour)
+	_labels.mark_places(self, carried, _over_place)
 
 
 ## "+7 Power, sparring with Vulmora", or why it cannot go there.
@@ -434,6 +422,8 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 	var block: String = place_block(kaiju, job)
 	if block != "":
 		return "%s: %s" % [_place_name(job), Text.label(block)]
+	if job in Machines.FACILITIES:
+		return Text.label("facility_" + job)
 	if job == CITY:
 		return Text.label("promise_city")
 	if job == WATCH:
@@ -467,7 +457,7 @@ func _promise_watch(kaiju: RefCounted) -> String:
 
 
 func _carry(at: Vector2) -> void:
-	_over_place = stage.place_at(at)
+	_over_place = _labels.drop_target(at)
 	var one: RefCounted = main.run.find(_held)
 	var blocked: bool = _over_place != "" and place_block(one, _over_place) != ""
 	_hand.carry(at, Style.resident(one, main.run.living()), _promise(one, _over_place) if blocked or _over_place == WILDS else "", blocked)
@@ -476,7 +466,7 @@ func _carry(at: Vector2) -> void:
 
 func _drop(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.find(_held)
-	var place: String = stage.place_at(at)
+	var place: String = _labels.drop_target(at)
 	_let_go()
 	if place == "":
 		_mark_places()
@@ -495,6 +485,9 @@ func _drop(at: Vector2) -> void:
 		return
 	else:
 		_send(kaiju, place)
+		if place == "treatment":
+			open_machines(place)
+			return
 	_done("next")
 
 
@@ -523,19 +516,6 @@ func _after(focus: String) -> void:
 		buttons[focus].grab_focus()
 	else:
 		buttons.next.grab_focus()
-
-
-func _on_feed(element: String) -> void:
-	var kaiju: RefCounted = main.run.current()
-	var harmed: bool = Attune.harm(kaiju, element) > 0.0
-	var looked: String = kaiju.manifest()
-	if main.run.feed(kaiju, element):
-		_floats.clear()
-		_rise(stage.head_point(kaiju.id), Text.format("float_hurt" if harmed else "float_absorbed", {"element": Genes.element(element).name}),
-			Style.palette.bad if harmed else Style.palette.good)
-		if kaiju.manifest() != looked:
-			_roar_when_ready(kaiju.id)
-	_done("feed_" + element)
 
 
 func _roar_when_ready(id: int) -> void:
@@ -654,7 +634,10 @@ func _on_report_read() -> void:
 ## closes whatever is open.
 func _click(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.anyone(stage.pick(at))
-	if card.visible and kaiju == null:
+	var facility: String = _labels.facility_at(at)
+	if facility != "":
+		open_machines(facility)
+	elif card.visible and kaiju == null:
 		close_card()
 	elif card.visible and card.page in ["parents", "mates", "plan"]:
 		if _may_breed(kaiju):
@@ -666,7 +649,7 @@ func _click(at: Vector2) -> void:
 		main.open_book(kaiju.id)
 	elif kaiju != null:
 		_on_select(kaiju.id)
-	elif stage.place_at(at) in Genes.STATS:
+	elif stage.place_at(at) in Genes.STATS or stage.place_at(at) in Machines.FACILITIES:
 		open_machines(stage.place_at(at))
 	elif machines.visible:
 		close_machines()

@@ -101,7 +101,7 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
 
 Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 
-- Each kaiju has one job a day: train a stat or rest.
+- Each kaiju has one job a day. It trains, rests, stands Watch or uses a facility.
   Work tires it, tired training gains less, and one too tired rests by itself.
 - Each stat has a training ground in the paddock with room for two. Two equals
   there spar: both gain more and tire more. Beside one that has evolved
@@ -160,6 +160,27 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   Eggs and absent kaiju keep their places. Stock follows the seed and day, and sold
   places stay sold after a reload. No kaiju follow a demolition crew home.
 
+## Facilities
+
+Buy permanent facilities under Lab > Facilities. Drag a kaiju onto the new
+grounds outside the fence. It stays assigned across nights and saves. A city
+job holds its spot but skips that day’s activity and any shared infusion.
+Balance lives in `data/machines.json` and daily effects in `facilities.gd`.
+
+- **Kaiju Spa** ($45, two places) gives bed recovery plus 35 fatigue recovery
+  and 25 extra wound healing. Each guest gains 0.25 insight even at full health.
+- **Meditation Garden** ($60, two places) gives 0.5 insight a day without
+  fatigue or exposure to raiders.
+- **Elemental Treatment** ($75, one place) opens the infusion menu on drop.
+  Each dose sets the target. Every day the blend moves 6% of the remaining
+  distance toward that element before normal night settling and turning.
+  This ongoing pull costs no more essence and causes no further wounds.
+  Another dose changes the target. Reassignment ends the treatment.
+- **Training Academy** ($90, one adult) boosts daily training by 25% for
+  younger kaiju below their peak on any training ground. The mentor gains
+  0.75 insight once per teaching day. Tired pupils taking a rest, city crews
+  and peaked kaiju do not count as students.
+
 ## The morning after
 
 Raid, wilds and demolition reports each have their own close button.
@@ -172,7 +193,7 @@ Closing one leaves the day unchanged and focuses the first remaining report.
   five seconds each. A click or key goes on to the next, Back ends them all.
 - The first of each legend is slower, at night, in a shaft of light, with its verse.
 - Hatching is shorter, looking down into the nest.
-- Three at most a morning, the grandest first. The rest only roar, as after feeding.
+- Three at most a morning, the grandest first. The rest only roar, as after an infusion.
 
 ## Limbs, organs and senses
 
@@ -241,7 +262,14 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
 
 - Every kaiju is a blend of elements. It is born 75% the gene that shows and 25%
   the hidden one, or pure if both are the same.
-- Exposure pulls the blend: absorbing essence (one at a time, from its card),
+- Open a facility from its sign, the Lab or an occupant’s card. Each press
+  spends one stored essence immediately on everyone listed. The Spa, Garden
+  and Academy give each occupant half a dose without wounds or hardening.
+  Elemental Treatment gives one full dose with the usual clash warnings and
+  injury limit. The Essence card shows the blend and directs players to facilities.
+- Poison essence strengthens Poison and compounds containing it (such as Acid)
+  and pulls other blends toward Poison. The same applies to each element.
+- Exposure pulls the blend through facility infusions,
   training beside another kaiju, a demolition job in a district, and being struck in a
   fight or, twice as much, in a raid. Elements in its genes take more easily.
 - Once one element passes 65%, or two share it with neither that high, the blend
@@ -429,7 +457,7 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
 ## Insight
 
 - Insight is what a kaiju learns from living rather than training: standing
-  watch, far more from living through a raid, some from fights and demolition jobs.
+  watch, far more from living through a raid, some from fights, demolition jobs, the Spa, meditation and teaching.
 - Each point raises the nightly chance to evolve, up to a limit. Evolving
   spends it all. So guards evolve soonest and die soonest.
 

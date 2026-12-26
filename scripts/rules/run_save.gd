@@ -104,6 +104,14 @@ static func problems(data: Dictionary) -> Array[String]:
 			errors.append_array(Genome.problems(egg.get("genome")))
 	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
 		errors.append("save: the machines are damaged")
+	elif errors.is_empty():
+		var used: Dictionary = {}
+		for one: Dictionary in data.roster:
+			var place: String = one.job.get_slice(":", 0)
+			if place in Machines.FACILITIES:
+				used[place] = used.get(place, 0) + 1
+				if place not in data.machines or used[place] > Machines.one(place).places:
+					errors.append("save: unavailable facility")
 	if not data.get("works") is Dictionary or not data.works.keys().all(func(id: Variant) -> bool: return id in Machines.works() and Genome._number(data.works[id]) and data.works[id] >= 0):
 		errors.append("save: the works are damaged")
 	if not data.get("seen") is Array or not data.seen.all(Knowledge.is_seen):

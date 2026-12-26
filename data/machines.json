@@ -1,6 +1,14 @@
 {
 	"tiring": 0.5,
 	"machines": {
+		"spa": {"name": "Kaiju Spa", "price": 45, "places": 2, "insight": 0.25, "heal": 25, "recovery": 35, "dose": 0.5,
+			"text": "Two hot springs. Recover up to 100 fatigue and heal 50 wound points per day. Gain a little insight even when fully rested."},
+		"treatment": {"name": "Elemental Treatment", "price": 75, "places": 1, "pull": 0.06, "dose": 1.0,
+			"text": "Infuse one kaiju at full strength. Clashes can wound it. Its blend keeps shifting toward the last dose each day for free."},
+		"garden": {"name": "Meditation Garden", "price": 60, "places": 2, "insight": 0.5, "dose": 0.5,
+			"text": "Two quiet spots. Gain insight at half the rate of a quiet day on Watch, with no risk of a raid injury."},
+		"academy": {"name": "Training Academy", "price": 90, "places": 1, "insight": 0.75, "bonus": 0.25, "dose": 0.5,
+			"text": "One adult mentors all younger kaiju training below their peak. They train 25% faster and the mentor gains insight on teaching days."},
 		"press": {"name": "Hydraulic press", "ground": "power", "price": 40,
 			"text": "Pushes back exactly as hard as it is pushed. Power training here tires half as much."},
 		"cannon": {"name": "Impact cannon", "ground": "guard", "price": 40,
