@@ -100,6 +100,7 @@ var _rivals: Array[RefCounted] = []
 var _rivals_rank: int = -1
 ## What happened last night: {text (a label key), args, id (whom it is about,
 ## or 0)}
+var loaded_today: bool = false
 var news: Array[Dictionary] = []
 var rng := RandomNumberGenerator.new()
 
@@ -492,6 +493,7 @@ func prize_amount() -> int:
 # --- the night ---
 
 func next_day() -> void:
+	loaded_today = false
 	news.clear()
 	# Fighting or breeding since it was picked may have worn one out.
 	party = party.filter(func(id: int) -> bool: return rampage_block(find(id)) == "")

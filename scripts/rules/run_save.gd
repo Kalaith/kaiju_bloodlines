@@ -26,6 +26,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
 	var run: RefCounted = load("res://scripts/rules/run.gd").new()
+	run.loaded_today = true
 	run.day = int(data.day)
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)

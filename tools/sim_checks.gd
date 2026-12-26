@@ -6,6 +6,7 @@ extends "res://addons/hatchery/testing/check_runner.gd"
 
 func modules() -> Array[String]:
 	return [
+		"res://tools/checks/checks_assistant.gd",
 		"res://tools/checks/checks_data.gd",
 		"res://tools/checks/checks_save.gd",
 		"res://tools/checks/checks_kaiju.gd",
