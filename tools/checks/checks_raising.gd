@@ -190,6 +190,31 @@ func check_rampages():
 	return verdict()
 
 
+func check_watching_a_job():
+	var run: RefCounted = Run.new_game(9)
+	for one: RefCounted in run.roster:
+		one.growth = 0.6
+		run.join_party(one)
+	var before: Array = run.party.map(func(id: int) -> Dictionary: return run.find(id).snapshot())
+	run.next_day()
+	_check("the crew is kept as it went to work", run.report.crew.map(func(one: RefCounted) -> Dictionary: return one.snapshot()) == before)
+	_check("and is not the kaiju themselves", run.report.crew[0] != run.roster[0] and run.report.crew[0].fatigue == 0 and run.roster[0].fatigue > 0)
+	var targets: Dictionary = load("res://scripts/presentation/kaiju/demolition/demolition_stage.gd").TARGETS
+	_check("every district has its own target", targets.keys() == Rampage.data().districts.keys(), str(targets.keys()))
+	for id: String in targets:
+		var target: Node3D = targets[id].new()
+		target.build()
+		var moved: Array = target.pieces.filter(func(piece: Dictionary) -> bool: return not piece.moves.is_empty())
+		for blow in range(3):
+			_check("%s, blow %d brings something down" % [id, blow], moved.any(func(piece: Dictionary) -> bool: return piece.moves.any(func(move: Dictionary) -> bool: return move.blow == blow)))
+			target.hit(blow)
+			for i in range(60):
+				target._process(0.05)
+		_check(id + " lies still on the ground", target.pieces.all(func(piece: Dictionary) -> bool: return piece.at.is_finite() and piece.at.y > -0.2 and (piece.moves.is_empty() or piece.get("still", -1) == piece.moves.size() - 1)))
+		target.free()
+	return verdict()
+
+
 func check_demolition_notes() -> String:
 	var seen: Dictionary = {}
 	for day in range(1, 101):

@@ -88,8 +88,13 @@ func _fill_report(run: RefCounted) -> void:
 	_line(report.thanks, Style.palette.muted)
 	var row: HBoxContainer = Style.ui.hbox(12)
 	_box.add_child(row)
-	row.add_child(Style.ui.label(Text.format("rampage_loot", {"amount": report.amount, "element": Genes.element(report.element).name}) + " " + Text.format("rampage_paid", {"paid": Style.short(report.paid)}), SMALL, Style.palette.good))
-	row.add_child(Style.ui.spacer())
+	var loot: Label = Style.ui.wrapped(Text.format("rampage_loot", {"amount": report.amount, "element": Genes.element(report.element).name}) + " " + Text.format("rampage_paid", {"paid": Style.short(report.paid)}), SMALL, Style.palette.good)
+	loot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(loot)
+	var watch: Button = Style.ui.button(Text.label("rampage_watch"), screen.main.open_demolition, false, SMALL)
+	watch.custom_minimum_size = Vector2(120, 42)
+	row.add_child(watch)
+	screen.buttons.report_watch = watch
 	var done: Button = Style.ui.button(Text.label("rampage_done"), screen._on_report_read, false, SMALL)
 	done.custom_minimum_size = Vector2(120, 42)
 	row.add_child(done)

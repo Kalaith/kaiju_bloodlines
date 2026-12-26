@@ -488,6 +488,10 @@ func _done(focus: String) -> void:
 
 func _after(focus: String) -> void:
 	refresh()
+	take_focus(focus)
+
+
+func take_focus(focus: String) -> void:
 	if focus == "morning":
 		focus = _morning_focus()
 	if buttons.has(focus) and (buttons[focus] is LineEdit or not buttons[focus].disabled):

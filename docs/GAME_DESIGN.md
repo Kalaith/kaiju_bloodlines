@@ -193,6 +193,13 @@ gains one day per purchase. These upgrades work with or without a mixer.
 Raid, wilds and demolition reports each have their own close button.
 Closing one leaves the day unchanged and focuses the first remaining report.
 
+**Watch demolition** on the job report plays the job back (`demolition_screen.gd`,
+`kaiju/demolition/`). The report keeps the crew as it went to work. They walk up,
+land three blows between them, taking turns, and roar when the dust clears. Each
+district has a target of its own made of loose pieces, and everything around it
+stays standing. The biggest kaiju stands on the left, clear of the landmark. Ending
+or skipping returns to the same report. Nothing in the game changes either way.
+
 `change_scene.gd` plays over the paddock, before anything can be done.
 
 - Evolving, turning, breaking through and becoming a legend are shown one by one: the

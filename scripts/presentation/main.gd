@@ -36,6 +36,7 @@ const TitleScreen = preload("res://scripts/presentation/ui/title_screen.gd")
 const PlayScreen = preload("res://scripts/presentation/play_screen.gd")
 const BookScreen = preload("res://scripts/presentation/book_screen.gd")
 const FightScreen = preload("res://scripts/presentation/fight_screen.gd")
+const DemolitionScreen = preload("res://scripts/presentation/demolition_screen.gd")
 const LabScreen = preload("res://scripts/presentation/lab_screen.gd")
 const Lab = preload("res://scripts/rules/lab.gd")
 
@@ -164,6 +165,13 @@ func open_raid(next: Callable = open_paddock) -> void:
 	screens.show(fight, next)
 
 
+## Last night's demolition job, played back, and then its report again.
+func open_demolition() -> void:
+	var job: Control = DemolitionScreen.new(self, run.report, _play.bind(run, null, "report_watch"))
+	job.process_mode = Node.PROCESS_MODE_PAUSABLE
+	screens.show(job, job.leave)
+
+
 ## The paddock on the morning after a raid was watched, with the night's changes.
 func open_morning(changes: Array[Dictionary]) -> void:
 	_play(run, changes)
@@ -173,13 +181,17 @@ func open_paddock() -> void:
 	_play(run)
 
 
-## `morning` is the night's changes still to be shown, or null.
-func _play(next: RefCounted, morning: Variant = null) -> void:
+## `morning` is the night's changes still to be shown, or null; `focus` names the
+## button to come back to.
+func _play(next: RefCounted, morning: Variant = null, focus: String = "") -> void:
 	run = next
 	Sound.song("paddock")
 	var play: Control = PlayScreen.new(self, morning)
 	play.process_mode = Node.PROCESS_MODE_PAUSABLE
 	screens.show(play, pause.open)
+	if focus != "":
+		# After the switcher has chosen the first button there is.
+		play.take_focus.call_deferred(focus)
 	# The menu sits above the new screen.
 	move_child(pause, -1)
 	if analytics != null:

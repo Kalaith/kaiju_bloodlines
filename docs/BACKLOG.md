@@ -95,40 +95,6 @@ happened before deciding whether a change is needed.
   menu and version text through the idle loop. Check the replace-save prompt
   and return from Settings. Keep the existing choice of featured kaiju.
 
-## Watch the kaiju demolish the city’s targets
-
-- [ ] **D01 · Watch the crew at work.** Offer **Watch demolition** on the
-  morning demolition report. Show the assigned kaiju as they looked on the
-  job. Frame the intact target, let each crew member land a blow, then hold
-  on the wreckage as the dust clears. Start with the west tower. Test crews
-  of one, two and three. Finishing or skipping returns to the same report
-  with focus restored. Closing the report without watching still works.
-  Compare all three paths on the same seed. Pay, growth, fatigue and essence
-  must match, with no extra day or repeat payout.
-
-### Demolition environments
-
-Build one playable sequence per job in `data/rampages.json`. Reuse the district
-landmarks from W04 as scenery. Check each target before impact, mid-collapse
-and after the crew finishes. Keep neighbouring structures standing.
-
-- [ ] **D02 · Glass Towers.** Bring down the vacant west tower floor by
-  floor. Keep the east tower visible across the plaza.
-- [ ] **D03 · The Foundry.** Buckle the old blast furnace’s metal shell
-  and spill broken firebricks onto the casting floor.
-- [ ] **D04 · The Barracks.** Flatten the condemned mess hall. Let the
-  roof fold over rows of long tables beside the parade ground.
-- [ ] **D05 · Old Walls.** Knock a gate-sized gap through the stone wall.
-  Leave both sides of the opening visible between the guard towers.
-- [ ] **D06 · The Rail Yard.** Tear up the disused tracks at platform nine.
-  Show rails bending and sleepers lifting beside the platform sign.
-- [ ] **D07 · Night Market.** Sweep away the old stalls before sundown.
-  Let awnings fold and wooden frames topple down the lantern-lined street.
-- [ ] **D08 · The Harbour.** Dismantle the abandoned pier. Break the deck
-  in sections and pull the pilings out of the water beside the quay.
-- [ ] **D09 · The Reservoir.** Break up the leaking spillway. Show water
-  seeping through cracked concrete before the slabs give way. Keep the dam intact.
-
 ## Battle presentation and finishing checks
 
 - [ ] **B01 · Separate fighters when their lanes merge.** Reproduce the group

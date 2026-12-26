@@ -53,7 +53,8 @@ var eggs: Array[Dictionary] = []
 ## keep their jobs and are back at them tomorrow.
 var party: Array[int] = []
 var district: int = 0
-## Last night's rampage: {district, element, amount, paid, thanks, tales: [{name, gained}]},
+## Last night's rampage: {district, element, amount, paid, thanks, tales: [{name, gained}],
+## crew: [each kaiju as it was on the job]},
 ## or empty. Not saved, like the news.
 var report: Dictionary = {}
 ## Today's store stock is seeded. Only purchases need saving.
@@ -678,7 +679,8 @@ func _rampage() -> void:
 		return
 	var where: Dictionary = offers()[district]
 	var thanks: Array = Rampage.district(where.id).thanks
-	report = {"district": where.id, "element": where.element, "amount": 0, "paid": 0, "thanks": thanks[day % thanks.size()], "tales": []}
+	report = {"district": where.id, "element": where.element, "amount": 0, "paid": 0, "thanks": thanks[day % thanks.size()], "tales": [],
+		"crew": party.map(func(id: int) -> RefCounted: return Kaiju.from_snapshot(find(id).snapshot()))}
 	for id in party:
 		var kaiju: RefCounted = find(id)
 		kaiju.learn(float(Raid.data().insight.rampage))
