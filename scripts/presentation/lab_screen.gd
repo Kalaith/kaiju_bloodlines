@@ -54,6 +54,11 @@ func _ready() -> void:
 
 
 func _build_heading() -> void:
+	var tools: HBoxContainer = Style.ui.hbox(20)
+	tools.position = Vector2(670, 38)
+	add_child(tools)
+	tools.add_child(Style.shadowed(Style.ui.label(Text.label("lab_sandbox"), 23)))
+	_add_button(tools, "return", main.show_title)
 	var column: VBoxContainer = Style.ui.vbox(0)
 	column.position = Vector2(40, 26)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,7 +159,6 @@ func _add_button(row: HBoxContainer, key: String, action: Callable, primary: boo
 func show_one(kaiju: RefCounted) -> void:
 	mode = "one"
 	main.lab.current = kaiju
-	stage.shift = 0.0
 	stage.present([kaiju])
 	_refresh()
 
@@ -235,6 +239,7 @@ func _refresh() -> void:
 	var run: RefCounted = main.lab
 	var kaiju: RefCounted = run.current
 	var alone: bool = mode == "one"
+	stage.shift = 0.065 if alone else 0.0
 	_left.visible = alone
 	_right.visible = alone
 	_title.text = kaiju.genome.name if alone else Text.label("lab_%s_title" % mode)

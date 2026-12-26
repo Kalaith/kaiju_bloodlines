@@ -12,10 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Words and first impressions
 
-- [ ] **T02 · Tell the two labs apart.** The title's Kaiju lab is an unsaved
-  sandbox. The paddock Lab sells upgrades. Distinguish them in the title button,
-  sandbox heading and return action. Verify with and without a saved game that
-  the sandbox explains itself before the first edit and Continue is unchanged.
 - [ ] **T03 · Give the eight demolition jobs a payoff.** Pair every target in
   `data/rampages.json` with both of its thank-you lines. For example, the rail
   crew can thank the player for removing platform nine and ask where eight went.

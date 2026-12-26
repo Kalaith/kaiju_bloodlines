@@ -11,7 +11,8 @@ protect the city from wild monsters and flatten a very specific list of building
 Raising works: days pass, kaiju train, work demolition jobs and rest, grow up, evolve, breed
 and hatch, and teams of up to three fight a ladder of rivals. The paddock is
 limited, so kaiju retire, are exiled, fall guarding it or are lost in the wilds, and evolution goes on
-through endless realms. The generator's lab stays on the title screen as an unsaved sandbox.
+through endless realms. The title's Kaiju Sandbox warns that edits are unsaved. Back to title
+and Escape leave Continue untouched. The paddock Lab sells upgrades.
 
 ## Decided
 
