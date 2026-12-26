@@ -7,8 +7,8 @@ them without end, defend the city from raids and old exiles, and send up
 to three at a time to fight. Drag your crew to the City gate to choose a paid
 demolition job. Spend the money at the Lab or buy babies at the Kaiju Store.
 Lab > Facilities unlocks the Spa, Elemental Treatment, Meditation Garden and
-Training Academy. Drag kaiju there and click the facility name to infuse them
-with essence. Their bodies are built entirely from their genes and upbringing.
+Training Academy. Click a facility name to infuse it for three days. Drag kaiju
+there to receive that day’s dose. Their bodies reflect their genes and upbringing.
 See `docs/GAME_DESIGN.md`,
 and `docs/BACKLOG.md` for what comes next.
 

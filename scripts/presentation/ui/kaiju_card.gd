@@ -390,14 +390,14 @@ func _fill_today(kaiju: RefCounted) -> void:
 		_note(Text.label("play_going_out"), Style.palette.good)
 	elif screen.main.run.too_tired(kaiju, kaiju.job):
 		_note(Text.label("play_will_rest"), Style.palette.warn)
-	elif kaiju.workplace() in Machines.FACILITIES:
+	elif kaiju.job in Machines.FACILITIES:
 		if kaiju.job == "academy":
 			var count: int = Facilities.students(screen.main.run, kaiju)
 			_note(Text.format("facility_students", {"count": count}) if count else Text.label("facility_no_students"))
+		if screen.main.run.infusions.has(kaiju.job):
+			_note(Text.infusion(screen.main.run.infusions[kaiju.job]), Style.palette.accent)
 		elif kaiju.job == "treatment":
 			_note(Text.label("facility_needs_dose"), Style.palette.warn)
-		elif kaiju.workplace() == "treatment":
-			_note(Text.format("facility_target", {"element": Genes.element(kaiju.job.get_slice(":", 1)).name}))
 		_facility_link(kaiju)
 	elif kaiju.job == "watch":
 		_note(Text.label("play_watching"), Style.palette.good)
@@ -408,7 +408,7 @@ func _fill_today(kaiju: RefCounted) -> void:
 
 
 func _facility_link(kaiju: RefCounted) -> void:
-	var place: String = kaiju.workplace()
+	var place: String = kaiju.job
 	if place in Machines.FACILITIES and kaiju.id not in screen.main.run.party:
 		_add("visit_" + place, Text.format("facility_visit", {"name": Machines.one(place).name}), screen.open_machines.bind(place))
 	elif page == "essence":

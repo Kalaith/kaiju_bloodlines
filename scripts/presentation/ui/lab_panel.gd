@@ -147,10 +147,19 @@ func _fill_infusion(run: RefCounted) -> void:
 					if one.blend[part] >= 0.005:
 						shares.append("%s %d%%" % [Genes.element(part).name, roundi(100.0 * one.blend[part])])
 				_words(_box, "   ".join(shares), Style.palette.muted, WIDE)
-			if one.job.begins_with("treatment:"):
-				_words(_box, Text.format("facility_target", {"element": Genes.element(one.job.get_slice(":", 1)).name}), Style.palette.accent, WIDE)
-		_words(_box, Text.label("facility_strong" if ground == "treatment" else "facility_dose"), Style.palette.text, WIDE)
-		_words(_box, Text.label("facility_mix"), Style.palette.muted, WIDE)
+	_words(_box, Text.label("facility_strong" if ground == "treatment" else "facility_dose"), Style.palette.text, WIDE)
+	_words(_box, Text.label("facility_mix"), Style.palette.muted, WIDE)
+	if ground in run.infusions:
+		var bath: Dictionary = run.infusions[ground]
+		var status: HBoxContainer = Style.ui.hbox(10)
+		_box.add_child(status)
+		status.add_child(Icon.of(bath.element, 30))
+		status.add_child(Style.ui.label(Text.infusion(bath), 26, Style.palette.accent))
+		if ground == "treatment" and not here.is_empty() and Attune.harm(here[0], bath.element) > 0:
+			var warning: String = Text.format("result_clash", {"element": Genes.element(bath.element).name})
+			_words(_box, Text.label("result_too_hurt") if Facilities.too_hurt(here[0], bath.element) else warning, Style.palette.bad, WIDE)
+	else:
+		_words(_box, Text.format("facility_cost", {"days": int(Machines.data().infusion_days)}), Style.palette.accent, WIDE)
 		_doses(run, here)
 	var row: HBoxContainer = Style.ui.hbox(8)
 	_box.add_child(row)
@@ -160,13 +169,12 @@ func _fill_infusion(run: RefCounted) -> void:
 
 func _doses(run: RefCounted, here: Array[RefCounted]) -> void:
 	var any: bool = false
-	var blocked: bool = false
 	for id: String in Genes.data().elements:
 		if run.essence.get(id, 0) <= 0:
 			continue
 		any = true
 		var kind: String = "element"
-		if ground == "treatment" and Attune.harm(here[0], id) > 0.0:
+		if ground == "treatment" and not here.is_empty() and Attune.harm(here[0], id) > 0.0:
 			kind = "harm"
 		var matches: Array[String] = []
 		for one: RefCounted in here:
@@ -179,26 +187,10 @@ func _doses(run: RefCounted, here: Array[RefCounted]) -> void:
 		Icon.onto(button, id)
 		if kind == "harm":
 			button.add_theme_color_override("font_color", Style.palette.bad)
-		button.disabled = not Facilities.can_infuse(run, ground, id)
-		blocked = blocked or button.disabled
 	if not any:
 		_words(_box, Text.label("play_no_essence"), Style.palette.muted, WIDE)
-	if blocked:
-		_words(_box, Text.label("play_too_hurt"), Style.palette.warn, WIDE)
 
 
 func _infuse(element: String) -> void:
-	var run: RefCounted = screen.main.run
-	var here: Array[RefCounted] = Facilities.occupants(run, ground)
-	var before: Array = here.map(func(one: RefCounted) -> String: return one.manifest())
-	if not Facilities.infuse(run, ground, element):
-		return
-	screen._floats.clear()
-	for i in range(here.size()):
-		var one: RefCounted = here[i]
-		var harmed: bool = ground == "treatment" and Attune.harm(one, element) > 0.0
-		var text: String = Text.format("float_hurt" if harmed else "float_absorbed", {"element": Genes.element(element).name})
-		screen._rise(screen.stage.head_point(one.id), text, Style.palette.bad if harmed else Style.palette.good)
-		if one.manifest() != before[i]:
-			screen._roar_when_ready(one.id)
-	screen._done("infuse_" + element if run.essence[element] > 0 else "machines_close")
+	if Facilities.infuse(screen.main.run, ground, element):
+		screen._done("machines_close")

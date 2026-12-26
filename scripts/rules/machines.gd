@@ -104,9 +104,13 @@ static func problems() -> Array[String]:
 	if not parsed is Dictionary or not parsed.get("machines") is Dictionary or not parsed.has("tiring"):
 		return ["machines.json is damaged"]
 	var errors: Array[String] = []
+	if typeof(parsed.get("infusion_days")) not in [TYPE_FLOAT, TYPE_INT] or parsed.infusion_days < 1 or parsed.infusion_days != int(parsed.infusion_days):
+		errors.append("machines.json: invalid infusion duration")
 	for id: String in FACILITIES:
 		var spec: Dictionary = parsed.machines.get(id, {})
-		var required: Array = ["places", "dose", "pull" if id == "treatment" else "insight"]
+		var required: Array = ["places", "dose"]
+		if id != "treatment":
+			required.append("insight")
 		if id == "spa":
 			required.append_array(["heal", "recovery"])
 		if id == "academy":

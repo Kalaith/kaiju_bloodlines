@@ -32,6 +32,11 @@ func tour() -> void:
 		await press("buy_" + id)
 	await press("machines_close")
 	await seconds(1.3)
+	await click(play._labels.signs.spa.get_global_rect().get_center(), 1, 4)
+	await press("infuse_poison")
+	await press("machines_close")
+	await seconds(0.5)
+	await shot("facilities_poison_spa")
 	await drag_to(1, "spa")
 	await drag_to(2, "spa")
 	await drag_to(3, "garden")
@@ -45,11 +50,10 @@ func tour() -> void:
 	await seconds(3.2)
 	await shot("facilities_paddock")
 	await click(play._labels.signs.spa.get_global_rect().get_center(), 1, 4)
-	await press("infuse_poison")
 	await seconds(0.3)
 	await shot("facilities_infusion")
 	await press("machines_close")
-	if run.essence.poison != 3 or run.essence.water != 0 or run.roster.map(func(one: RefCounted) -> String: return one.job) != ["spa", "spa", "garden", "academy", "treatment:water", "power"]:
+	if run.essence.poison != 3 or run.essence.water != 0 or run.roster.map(func(one: RefCounted) -> String: return one.job) != ["spa", "spa", "garden", "academy", "treatment", "power"]:
 		push_error("Facility assignments or dose failed " + str(run.snapshot().roster.map(func(one: Dictionary) -> String: return one.job)))
 		failed = true
 	await press("next")
@@ -58,3 +62,12 @@ func tour() -> void:
 	if run.find(4).insight <= 0.0 or run.find(6).training() <= 0.0:
 		push_error("Lesson was missed")
 		failed = true
+	await press("next")
+	await seconds(0.5)
+	await shot("facilities_last_day")
+	await press("next")
+	await seconds(0.5)
+	if not run.infusions.is_empty() or play.stage.grounds.spots.spa.colour != play.stage.grounds.SURFACES.spa:
+		push_error("Facility tint survived its final day")
+		failed = true
+	await shot("facilities_expired")

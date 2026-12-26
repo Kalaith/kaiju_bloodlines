@@ -84,11 +84,6 @@ static func _absorb(kaiju: RefCounted, element: String, much: float, gentle: boo
 	return before < 1.0 and genome.resist[element] >= 1.0
 
 
-## A controlled bath changes the blend without the strength or harm of feeding.
-static func treat(kaiju: RefCounted, element: String, share: float) -> void:
-	_pull(kaiju.blend, element, share)
-
-
 static func _pull(blend: Dictionary, element: String, share: float) -> void:
 	for id: String in blend:
 		blend[id] *= 1.0 - share

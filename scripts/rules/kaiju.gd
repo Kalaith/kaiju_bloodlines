@@ -406,17 +406,6 @@ func has_peaked() -> bool:
 	return training() >= capacity() - 0.005
 
 
-## The treatment target is part of the recurring job, e.g. treatment:fire.
-static func valid_job(id: String) -> bool:
-	if id.begins_with("treatment:"):
-		return id.trim_prefix("treatment:") in Genes.data().elements
-	return id in JOBS or id in Machines.FACILITIES
-
-
-func workplace() -> String:
-	return job.get_slice(":", 0)
-
-
 ## What a day of it tires without any machine to help (see `run.cost_of`); for
 ## standing watch, what a raid would.
 func cost_of(what: String) -> int:
@@ -537,7 +526,7 @@ static func problems(data: Variant) -> Array[String]:
 		return ["a kaiju's gifts are unknown"]
 	if not data.get("known") is Array or not data.known.all(Knowledge.is_known):
 		return ["what is known of a kaiju is damaged"]
-	if not data.get("job") is String or not valid_job(data.job):
+	if not data.get("job") is String or (data.job not in JOBS and data.job not in Machines.FACILITIES):
 		return ["a kaiju's job is unknown"]
 	if not data.get("parents") is Array or not data.parents.all(Genome._number):
 		return ["a kaiju's parents are damaged"]

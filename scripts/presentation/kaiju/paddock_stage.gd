@@ -77,7 +77,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		var one: RefCounted = before.get(now.id, now)
 		var life: Dictionary = _living[one.id]
 		life.job = "rest" if one.id in worn else one.job
-		life.place = one.workplace()
+		life.place = one.job
 		life.view.mood = _feeling(one.id).mood
 		# Impatient to be off, it roars.
 		if one.id in party:
@@ -97,7 +97,7 @@ func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted], owned:
 	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return opened and one.growth == 0.0 and not one.parents.is_empty()).map(func(one: RefCounted) -> int: return one.id)
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
-		var place: String = Grounds.CITY if one.id in party else (Grounds.MEADOW if one in elders else one.workplace())
+		var place: String = Grounds.CITY if one.id in party else (Grounds.MEADOW if one in elders else one.job)
 		crowd[place] = crowd.get(place, []) + [one.id]
 	_patch = PATCH * snappedf(most, 0.1)
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())

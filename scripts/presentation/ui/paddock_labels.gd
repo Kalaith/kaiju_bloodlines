@@ -4,6 +4,8 @@ extends Control
 ## owners' feet; signs give way to names and to bodies.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const Facilities = preload("res://scripts/rules/facilities.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
@@ -80,6 +82,15 @@ func drop_target(at: Vector2) -> String:
 	return facility if facility != "" and place not in Machines.FACILITIES else place
 
 
+func facility_promise(kaiju: RefCounted, place: String) -> String:
+	var element: String = Facilities.active_element(run, place)
+	if element == "":
+		return Text.label("facility_" + place)
+	if place == "treatment" and Attune.harm(kaiju, element) > 0.0:
+		return Text.label("result_too_hurt") if Facilities.too_hurt(kaiju, element) else Text.format("result_clash", {"element": Genes.element(element).name})
+	return Machines.one(place).name
+
+
 ## Signs and light for every place while carrying a kaiju.
 func mark_places(screen: Control, carried: RefCounted, over: String) -> void:
 	urgent = over if carried != null else ""
@@ -96,6 +107,12 @@ func mark_places(screen: Control, carried: RefCounted, over: String) -> void:
 			words = screen._promise(carried, job)
 			stage.grounds.glow(job, colour if here else colour.darkened(0.45))
 			sign.visible = not (here and (job == screen.WILDS or blocked_here))
+		if run.infusions.has(job):
+			words += "\n" + Text.infusion(run.infusions[job])
+			if carried == null:
+				colour = Style.palette.accent
+			elif job == "treatment" and Attune.harm(carried, run.infusions[job].element) > 0.0:
+				colour = Style.palette.bad
 		say(job, words)
 		sign.add_theme_color_override("font_color", colour)
 
@@ -167,7 +184,9 @@ func show_results(news: Array) -> void:
 			"news_facility":
 				var element: String = one.args.element
 				var result: String = Text.format("result_" + one.args.result, {"element": Genes.element(element).name if element != "" else ""})
-				_result(one.id, result, Style.palette.accent)
+				if element != "" and one.args.result not in ["treatment", "clash", "too_hurt"]:
+					result += " · " + Genes.element(element).name
+				_result(one.id, result, Style.palette.bad if one.args.result in ["clash", "too_hurt"] else Style.palette.accent)
 			"news_watched":
 				_result(one.id, Text.label("float_insight"), Style.palette.accent)
 	_elapsed = 0.0

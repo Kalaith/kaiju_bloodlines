@@ -185,6 +185,7 @@ func show_paddock() -> void:
 	stage.city.smoke_over(_smoking.district, main.run.damaged)
 	stage.moods = Mood.all(main.run)
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, main.run.works.keys())
+	stage.grounds.tint_facilities(main.run.infusions)
 	var colours: Dictionary = {}
 	for kaiju: RefCounted in here:
 		if card.visible and card.page in ["parents", "mates", "plan"] and kaiju.id != stage.selected:
@@ -394,7 +395,6 @@ func place_block(kaiju: RefCounted, place: String) -> String:
 
 
 func _place_name(place: String) -> String:
-	place = place.get_slice(":", 0)
 	if place in Machines.FACILITIES:
 		return Machines.one(place).name
 	return Genes.data().stats[place] if place in Genes.STATS else Text.label("place_" + place)
@@ -423,7 +423,7 @@ func _promise(kaiju: RefCounted, job: String) -> String:
 	if block != "":
 		return "%s: %s" % [_place_name(job), Text.label(block)]
 	if job in Machines.FACILITIES:
-		return Text.label("facility_" + job)
+		return _labels.facility_promise(kaiju, job)
 	if job == CITY:
 		return Text.label("promise_city")
 	if job == WATCH:
@@ -485,7 +485,7 @@ func _drop(at: Vector2) -> void:
 		return
 	else:
 		_send(kaiju, place)
-		if place == "treatment":
+		if place == "treatment" and place not in main.run.infusions:
 			open_machines(place)
 			return
 	_done("next")

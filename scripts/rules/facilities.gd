@@ -14,7 +14,7 @@ static func block(run: RefCounted, kaiju: RefCounted, place: String) -> String:
 		return "academy_young"
 	var taken: int = 0
 	for other: RefCounted in run.roster:
-		if other != kaiju and other.workplace() == place:
+		if other != kaiju and other.job == place:
 			taken += 1
 	return "ground_full" if taken >= int(Machines.one(place).places) else ""
 
@@ -49,15 +49,17 @@ static func prepare_lessons(run: RefCounted, together: Array) -> void:
 
 
 static func spend(run: RefCounted, kaiju: RefCounted, plan: Dictionary) -> void:
-	var place: String = kaiju.workplace()
+	var place: String = kaiju.job
 	var spec: Dictionary = Machines.one(place)
 	var result: String = place
-	var element: String = ""
-	if kaiju.job == "treatment":
-		result = "needs_dose"
-	elif place == "treatment":
-		element = kaiju.job.get_slice(":", 1)
-		Attune.treat(kaiju, element, float(spec.pull))
+	var element: String = active_element(run, place)
+	if place == "treatment":
+		if element == "":
+			result = "needs_dose"
+		elif too_hurt(kaiju, element):
+			result = "too_hurt"
+		elif Attune.harm(kaiju, element) > 0.0:
+			result = "clash"
 	elif place == "academy" and plan.students == 0:
 		result = "no_students"
 	else:
@@ -65,6 +67,12 @@ static func spend(run: RefCounted, kaiju: RefCounted, plan: Dictionary) -> void:
 			kaiju.fatigue = maxi(0, kaiju.fatigue - run.rest_worth(kaiju) - int(spec.recovery))
 			kaiju.wound = maxf(0.0, kaiju.wound - float(spec.heal))
 		kaiju.learn(float(spec.insight))
+	if element != "" and result != "too_hurt":
+		Life.count(kaiju, Life.FED)
+		if place == "treatment":
+			run._expose(kaiju, element, float(spec.dose))
+		else:
+			Attune.expose(kaiju, element, float(spec.dose), true)
 	run._tell("news_facility", {"result": result, "element": element}, kaiju.id)
 
 
@@ -72,34 +80,34 @@ static func occupants(run: RefCounted, place: String) -> Array[RefCounted]:
 	var here: Array[RefCounted] = []
 	if place in Machines.FACILITIES and place in run.machines:
 		for one: RefCounted in run.roster:
-			if one.workplace() == place and one.id not in run.party:
+			if one.job == place and one.id not in run.party:
 				here.append(one)
 	return here
 
 
-static func can_infuse(run: RefCounted, place: String, element: String) -> bool:
+static func active_element(run: RefCounted, place: String) -> String:
+	return run.infusions.get(place, {}).get("element", "")
+
+
+static func too_hurt(kaiju: RefCounted, element: String) -> bool:
+	return kaiju.wound >= Balance.number("essence.too_hurt") and Attune.harm(kaiju, element) > 0.0
+
+
+## A dose belongs to the facility even when nobody is here.
+static func infuse(run: RefCounted, place: String, element: String) -> bool:
+	if place not in Machines.FACILITIES or place not in run.machines or place in run.infusions:
+		return false
 	if element not in Genes.data().elements or run.essence.get(element, 0) < 1:
 		return false
-	var here: Array[RefCounted] = occupants(run, place)
-	if here.is_empty():
-		return false
-	if place == "treatment" and Attune.harm(here[0], element) > 0.0:
-		return here[0].wound < Balance.number("essence.too_hurt")
-	return true
-
-
-## One dose shared by the whole room. Only the concentrated treatment can wound
-## or harden a kaiju. Its chosen element lasts until reassignment.
-static func infuse(run: RefCounted, place: String, element: String) -> bool:
-	if not can_infuse(run, place, element):
-		return false
 	run.essence[element] -= 1
-	var dose: float = Machines.one(place).dose
-	for one: RefCounted in occupants(run, place):
-		Life.count(one, Life.FED)
-		if place == "treatment":
-			one.job = "treatment:" + element
-			run._expose(one, element, dose)
-		else:
-			Attune.expose(one, element, dose, true)
+	run.infusions[place] = {"element": element, "days": int(Machines.data().infusion_days)}
 	return true
+
+
+## Tick after all guests have had the same day's dose, once per room.
+static func finish_day(run: RefCounted) -> void:
+	for place: String in run.infusions.keys():
+		var bath: Dictionary = run.infusions[place]
+		bath.days -= 1
+		if bath.days <= 0:
+			run.infusions.erase(place)

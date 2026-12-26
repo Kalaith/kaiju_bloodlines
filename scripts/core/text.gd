@@ -3,6 +3,7 @@ extends RefCounted
 ## An unknown key shows itself on screen and the data check reports it.
 ## `{key:<action>}` in a label shows the key bound to that action now, so a
 ## rebinding never leaves a hint naming the wrong key.
+const Genes = preload("res://scripts/rules/genes.gd")
 const TextCatalog = preload("res://addons/hatchery/core/text_catalog.gd")
 const KeyBindings = preload("res://addons/hatchery/input/key_bindings.gd")
 
@@ -25,6 +26,10 @@ static func format(key: String, args: Dictionary) -> String:
 
 static func counted(key: String, args: Dictionary, unit: String = "count") -> String:
 	return format(key + "_one" if args[unit] == 1 else key, args)
+
+
+static func infusion(bath: Dictionary) -> String:
+	return counted("facility_time", {"element": Genes.element(bath.element).name, "days": int(bath.days)}, "days")
 
 
 static func due(days: int) -> String:

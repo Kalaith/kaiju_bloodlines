@@ -13,7 +13,8 @@ const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
 
 static func snapshot(run: RefCounted) -> Dictionary:
-	return {"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
+	return {"infusions": run.infusions.duplicate(true),
+		"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
 		"sold": run.sold.duplicate(), "damaged": run.damaged, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
@@ -30,6 +31,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.next_id = int(data.next_id)
 	run.funds = int(data.funds)
 	run.machines.assign(data.machines)
+	run.infusions = data.infusions.duplicate(true)
 	for id: String in data.works:
 		run.works[id] = int(data.works[id])
 	run.seen.assign(data.seen)
@@ -105,9 +107,11 @@ static func problems(data: Dictionary) -> Array[String]:
 	if not data.get("machines") is Array or not data.machines.all(func(one: Variant) -> bool: return Machines.data().machines.has(one)):
 		errors.append("save: the machines are damaged")
 	elif errors.is_empty():
+		if not _valid_infusions(data.get("infusions"), data.machines):
+			errors.append("save: the facility infusions are damaged")
 		var used: Dictionary = {}
 		for one: Dictionary in data.roster:
-			var place: String = one.job.get_slice(":", 0)
+			var place: String = one.job
 			if place in Machines.FACILITIES:
 				used[place] = used.get(place, 0) + 1
 				if place not in data.machines or used[place] > Machines.one(place).places:
@@ -154,3 +158,17 @@ static func problems(data: Dictionary) -> Array[String]:
 		if not Genes.data().elements.has(element) or not Genome._number(data.essence[element]):
 			errors.append("save: the essence is damaged")
 	return errors
+
+
+static func _valid_infusions(active: Variant, owned: Array) -> bool:
+	if not active is Dictionary:
+		return false
+	for id: Variant in active:
+		if id not in Machines.FACILITIES or id not in owned:
+			return false
+		var bath: Variant = active[id]
+		if not bath is Dictionary or not bath.get("element") is String or bath.element not in Genes.data().elements:
+			return false
+		if not Genome._number(bath.get("days")) or bath.days < 1 or bath.days > Machines.data().infusion_days or bath.days != int(bath.days):
+			return false
+	return true

@@ -14,6 +14,8 @@ func tour() -> void:
 		one.blend = Attune.birth(one.genome)
 	run.roster[0].genome.attuned = 9.0
 	run.essence = {"fire": 5, "water": 6, "nature": 4, "ice": 2, "void": 1}
+	run.day = 5
+	run.raid_day = 60
 	run.machines.assign(["treatment", "meter"])
 	run.set_job(run.find(1), "treatment")
 	main._play(run)
@@ -23,11 +25,11 @@ func tour() -> void:
 	await sculpted("essence_card")
 	await press("essence")
 	await press("visit_treatment")
-	await press("infuse_nature")
-	await press("infuse_fire")
 	await press("infuse_fire")
 	await sculpted("essence_treatment")
 	await press("machines_close")
+	for i in range(3):
+		await press("next")
 	await choose(1)
 	await press("essence")
 	await sculpted("essence_hurt")
@@ -37,10 +39,10 @@ func tour() -> void:
 	await frames(4)
 	await choose(2)
 	await press("visit_treatment")
-	for i in range(6):
-		if not Attune.is_changing(run.current()):
-			await press("infuse_water")
+	await press("infuse_water")
 	await press("machines_close")
+	for i in range(3):
+		await press("next")
 	await choose(2)
 	await press("essence")
 	await sculpted("essence_changing")
@@ -52,5 +54,6 @@ func tour() -> void:
 	if run.find(2).element() != "marsh":
 		push_error("It did not turn")
 		failed = true
-	await press("essence")
+	if play.card.page != "essence":
+		await press("essence")
 	await sculpted("essence_turned", 0.8)

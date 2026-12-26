@@ -86,17 +86,18 @@ func check_what_hurts_hardens():
 	run.set_job(it, "treatment")
 	run.essence = {"fire": 40, "nature": 5}
 	var readiness: float = it.readiness()
-	_check("fire hurts nature", Run.Facilities.infuse(run, "treatment", "fire") and it.wound > 5.0 and it.readiness() < readiness and it.health_share() < 1.0, str(it.wound))
-	for i in range(20):
-		Run.Facilities.infuse(run, "treatment", "fire")
-	_check("too hurt, it takes no more", not Run.Facilities.can_infuse(run, "treatment", "fire") and it.wound < 100.0, str(it.wound))
-	_check("but its own never hurts", Run.Facilities.can_infuse(run, "treatment", "nature"))
-	# Kept nature all the while, to see the hardening alone.
+	_check("charge treatment", Run.Facilities.infuse(run, "treatment", "fire"))
+	Run.Facilities.spend(run, it, {})
+	_check("fire hurts nature", it.wound > 5.0 and it.readiness() < readiness and it.health_share() < 1.0, str(it.wound))
+	it.wound = 75
+	Run.Facilities.spend(run, it, {})
+	_check("too hurt, it takes no more", it.wound == 75 and run.news[-1].args.result == "too_hurt")
+	_check("but its own never hurts", not Run.Facilities.too_hurt(it, "nature"))
+	# Keep nature throughout to isolate repeated exposures from changes overnight.
 	for i in range(40):
 		it.wound = 0.0
 		it.blend = {"nature": 1.0}
-		if run.essence.fire > 0:
-			Run.Facilities.infuse(run, "treatment", "fire")
+		Run.Facilities.spend(run, it, {})
 	_check("in the end fire does nothing to it", it.genome.resist.fire == 1.0 and it.wound == 0.0 and Battle.edge("fire", "nature", it.genome.resist) == 0)
 	_check("once told", run.news.filter(func(one: Dictionary) -> bool: return one.text == "news_hardened").size() == 1)
 	_check("which holds in a fight", _taken(it) < _taken(_born("nature", "nature")) * 0.9)
@@ -192,34 +193,41 @@ func check_facility_infusions():
 	_check("locked", not run.set_job(a, "spa") and not Run.Facilities.infuse(run, "spa", "poison"))
 	run.funds = 45
 	_check("buy once", Run.Machines.buy(run, "spa") and run.funds == 0 and not Run.Machines.buy(run, "spa"))
-	_check("empty", not Run.Facilities.infuse(run, "spa", "poison") and run.essence.poison == 2)
+	_check("prepare empty spa", Run.Facilities.infuse(run, "spa", "poison") and run.essence.poison == 1)
+	_check("no overwrite", not Run.Facilities.infuse(run, "spa", "fire") and run.essence.fire == 1)
 	_check("two places", run.set_job(a, "spa") and run.set_job(b, "spa"))
 	run._join(_born("nature", "nature"))
-	_check("full", not run.set_job(run.find(3), "spa") and run.find(3).job == "rest")
+	var c: RefCounted = run.find(3)
+	_check("full", not run.set_job(c, "spa") and c.job == "rest")
 	var before: float = b.genome.attuned
 	var share: float = b.blend.poison
-	_check("one shared dose", Run.Facilities.infuse(run, "spa", "poison") and run.essence.poison == 1)
-	_check("pure and compound", a.genome.attuned > 0 and b.genome.attuned > before and b.blend.poison > share)
-	_check("safe", Run.Facilities.infuse(run, "spa", "fire") and a.wound == 0 and b.wound == 0)
-	_check("no credit", not Run.Facilities.infuse(run, "spa", "fire"))
 	a.fatigue = 90
 	a.wound = 80.0
+	_check("waits for the day", a.genome.attuned == 0 and run.infusions.spa.days == 3)
 	run.next_day()
+	_check("pure and compound", a.genome.attuned > 0 and b.genome.attuned > before and b.blend.poison > share)
 	_check("spa recovery", a.fatigue == 0 and a.wound == 30.0 and a.insight > 0.0)
-	run.machines.append("treatment")
-	run.set_job(a, "treatment")
-	_check("start treatment", Run.Facilities.infuse(run, "treatment", "poison"))
-	_check("one target", not run.set_job(b, "treatment") and not run.set_job(a, "treatment:water"))
+	_check("one tick per facility", run.infusions.spa.days == 2 and run.essence.poison == 1)
+	run.set_job(a, "rest")
+	run.set_job(c, "spa")
 	var save: Dictionary = run.snapshot()
 	_check("valid", Run.problems(save).is_empty(), str(Run.problems(save)))
 	var loaded: RefCounted = Run.from_snapshot(save)
-	_check("keeps the element", loaded.find(1).job == "treatment:poison")
-	share = loaded.find(1).blend.poison
+	before = loaded.find(1).genome.attuned
 	loaded.next_day()
-	_check("continues free", loaded.find(1).blend.poison > share and loaded.essence.poison == 0)
-	save.roster[0].job = "treatment:bogus"
+	_check("new guest gets poison", loaded.find(3).blend.get("poison", 0.0) > 0 and loaded.find(3).wound == 0)
+	_check("former guest unaffected", loaded.find(1).genome.attuned == before and loaded.infusions.spa.days == 1)
+	loaded.set_job(loaded.find(2), "rest")
+	loaded.set_job(loaded.find(3), "rest")
+	loaded.next_day()
+	_check("expires while empty", loaded.infusions.is_empty() and loaded.essence.poison == 1)
+	_check("new bath", Run.Facilities.infuse(loaded, "spa", "fire") and loaded.essence.fire == 0)
+	save.infusions.spa.element = "bogus"
 	_check("unknown element refused", not Run.problems(save).is_empty())
-	save.roster[0].job = "garden"
+	save.infusions.spa.element = "poison"
+	save.infusions.spa.days = -1
+	_check("invalid timer refused", not Run.problems(save).is_empty())
+	save.infusions = {"garden": {"element": "water", "days": 1}}
 	_check("missing facility refused", not Run.problems(save).is_empty())
 	return verdict()
 

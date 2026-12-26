@@ -2,6 +2,7 @@ extends Node3D
 ## The paddock's floor plan: a training ground in each corner, a giant bed in
 ## the middle, the gate to the city behind, and the fence around it all. It says where each kaiju belongs
 ## and which place is under a point, and lights places up while one is dragged.
+const Genes = preload("res://scripts/rules/genes.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const PAD = preload("res://shaders/pad.gdshader")
 const TUFT = preload("res://shaders/tuft.gdshader")
@@ -100,6 +101,19 @@ func equip(owned: Array) -> void:
 		machine.scale *= _patch
 		_built.add_child(machine)
 		_machines[id] = machine
+
+
+## Use the element as the base colour so drag highlights restore the current bath.
+func tint_facilities(active: Dictionary) -> void:
+	for place: String in WINGS:
+		if not spots.has(place):
+			continue
+		var colour: Color = SURFACES[place]
+		if active.has(place):
+			var tint := Color(Genes.element(active[place].element).glow)
+			colour = tint.darkened(0.32)
+		spots[place].colour = colour
+		glow(place)
 
 
 func framing_width() -> float:

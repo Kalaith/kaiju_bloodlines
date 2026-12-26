@@ -43,7 +43,7 @@ func check_save_round_trip():
 	var loaded: RefCounted = SaveGame.load_run()
 	_check("the game loads", loaded != null, SaveGame.last_error())
 	if loaded != null:
-		_check("infusion survives", loaded.machines == run.machines and loaded.current().job == "treatment:poison" and loaded.essence.poison == 1)
+		_check("infusion survives", loaded.machines == run.machines and loaded.current().job == "treatment" and loaded.infusions.treatment.element == "poison" and loaded.infusions.treatment.days == 3 and loaded.essence.poison == 1)
 		_check("the chosen name survives", loaded.current().genome.name == "Little Comet")
 		_check("the purchase and repairs survive", loaded.store_baby(1) == null and loaded.damaged == "harbour" and loaded.current().growth == 0.0)
 		for one: RefCounted in [run, loaded]:

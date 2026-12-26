@@ -171,11 +171,10 @@ Balance lives in `data/machines.json` and daily effects in `facilities.gd`.
   and 25 extra wound healing. Each guest gains 0.25 insight even at full health.
 - **Meditation Garden** ($60, two places) gives 0.5 insight a day without
   fatigue or exposure to raiders.
-- **Elemental Treatment** ($75, one place) opens the infusion menu on drop.
-  Each dose sets the target. Every day the blend moves 6% of the remaining
-  distance toward that element before normal night settling and turning.
-  This ongoing pull costs no more essence and causes no further wounds.
-  Another dose changes the target. Reassignment ends the treatment.
+- **Elemental Treatment** ($75, one place) opens the infusion menu on drop
+  when uncharged. Each day an active facility gives its guest a full dose.
+  Clashes can cause wounds and hardening each day. A guest too hurt for
+  that element skips the dose until it recovers.
 - **Training Academy** ($90, one adult) boosts daily training by 25% for
   younger kaiju below their peak on any training ground. The mentor gains
   0.75 insight once per teaching day. Tired pupils taking a rest, city crews
@@ -262,11 +261,15 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
 
 - Every kaiju is a blend of elements. It is born 75% the gene that shows and 25%
   the hidden one, or pure if both are the same.
-- Open a facility from its sign, the Lab or an occupant’s card. Each press
-  spends one stored essence immediately on everyone listed. The Spa, Garden
-  and Academy give each occupant half a dose without wounds or hardening.
-  Elemental Treatment gives one full dose with the usual clash warnings and
-  injury limit. The Essence card shows the blend and directs players to facilities.
+- Open a facility from its sign, the Lab or an occupant’s card. Spend one
+  essence to infuse the facility for three calendar days, including today.
+  Even an empty facility can be prepared. Its sign shows the element and
+  days left, and its surface takes the element’s colour, including the Spa water.
+  A new infusion is available once the current one expires.
+- Each Next day applies the infusion to everyone using that facility that day.
+  Guests can rotate freely. The timer ticks once per day, even when empty.
+  The Spa, Garden and Academy give each occupant half a dose without wounds
+  or hardening. Elemental Treatment gives a full dose with clash warnings.
 - Poison essence strengthens Poison and compounds containing it (such as Acid)
   and pulls other blends toward Poison. The same applies to each element.
 - Exposure pulls the blend through facility infusions,

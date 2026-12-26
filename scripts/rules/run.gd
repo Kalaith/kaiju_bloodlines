@@ -41,6 +41,8 @@ var essence: Dictionary = {}
 var funds: int = 0
 ## What it bought so far (see machines.gd).
 var machines: Array[String] = []
+## Facility id -> {element, days}, including today.
+var infusions: Dictionary = {}
 ## work -> how often it was improved (see machines.gd).
 var works: Dictionary = {}
 ## The forms seen in a fight, whose abilities are known since.
@@ -144,10 +146,9 @@ func current() -> RefCounted:
 ## Gives it a job, which for a stat means a place on that training ground.
 ## False when it cannot have it.
 func set_job(kaiju: RefCounted, job: String) -> bool:
-	if ":" in job or not Kaiju.valid_job(job) or ground_block(kaiju, job) != "":
+	if (job not in Kaiju.JOBS and job not in Machines.FACILITIES) or ground_block(kaiju, job) != "":
 		return false
-	if job != "treatment" or kaiju.workplace() != job:
-		kaiju.job = job
+	kaiju.job = job
 	party.erase(kaiju.id)
 	return true
 
@@ -155,9 +156,8 @@ func set_job(kaiju: RefCounted, job: String) -> bool:
 ## "" when there is a place for it on that ground, or the label key that says
 ## why not. A kaiju keeps its place while it rests from being worn out.
 func ground_block(kaiju: RefCounted, job: String) -> String:
-	var place: String = job.get_slice(":", 0)
-	if place in Machines.FACILITIES:
-		return Facilities.block(self, kaiju, place)
+	if job in Machines.FACILITIES:
+		return Facilities.block(self, kaiju, job)
 	if job == Raid.WATCH and not kaiju.is_adult():
 		return "rampage_young"
 	if job not in Genes.STATS and job != Raid.WATCH:
@@ -499,6 +499,7 @@ func next_day() -> void:
 	for i in range(roster.size()):
 		if roster[i].id not in party:
 			_spend_day(roster[i], together[i])
+	Facilities.finish_day(self)
 	_rampage()
 	_raid(watching)
 	for kaiju in roster:
@@ -543,7 +544,7 @@ func _spend_day(kaiju: RefCounted, beside: Dictionary) -> void:
 		_tell("news_exhausted", {"name": kaiju.genome.name}, kaiju.id)
 		job = "rest"
 	Life.count(kaiju, Life.DAY + job)
-	if kaiju.workplace() in Machines.FACILITIES:
+	if kaiju.job in Machines.FACILITIES:
 		Facilities.spend(self, kaiju, beside)
 		return
 	if beside.partner != null and job in Genes.STATS:
