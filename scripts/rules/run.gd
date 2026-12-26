@@ -748,7 +748,7 @@ func _after_raid(kaiju: RefCounted, down: bool, won: bool) -> void:
 	kaiju.learn(float(rules.insight.raid))
 	var dies: bool = rng.randf() < float(rules.death_won if won else rules.death_lost)
 	if down and dies and Leaving.block(self) == "":
-		raid_report.fallen.append(kaiju.genome.name)
+		raid_report.fallen.append(kaiju.id)
 		Leaving.fall(self, kaiju)
 
 

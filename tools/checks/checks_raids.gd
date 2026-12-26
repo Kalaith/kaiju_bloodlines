@@ -1,6 +1,7 @@
 extends "res://addons/hatchery/testing/check_module.gd"
 ## Leaving the paddock and defending it: the limit on places, retiring, exiles
 ## that come back, raids, and guards who may die where nobody else can.
+const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
@@ -113,6 +114,33 @@ func check_guards_meet_whom_they_are_told_to():
 	run.day = run.raid_day
 	run.next_day()
 	_check("and so they fight", ids.call(run.raid_report.guards) == [all[2], all[0], all[4]])
+	return verdict()
+
+
+func check_raid_messages_separate_guard_city_and_paddock_outcomes():
+	var run: RefCounted = _grown(6, 4)
+	run.day = run.raid_day
+	run._raid(Raid.guards(run))
+	var report: Dictionary = run.raid_report
+	_check("unwatched", RaidPanel.guard_lines(report).is_empty() and run.damaged != "")
+	_check("empty paddock", RaidPanel.loot_line(report).contains("Nothing was stolen"))
+	report.egg = true
+	_check("egg alone", RaidPanel.loot_line(report) == "An egg was stolen.")
+	report.guards = run.roster.slice(0, 2)
+	report.battle = {"fighters": [{"health": 0}, {"health": 0}]}
+	report.fallen = [report.guards[0].id]
+	var lines: Array[String] = RaidPanel.guard_lines(report)
+	_check("one survived", lines.size() == 2 and lines[0].contains("died") and lines[1].contains("survived"))
+	_check("city protected", RaidPanel.city_line("").contains("safe"))
+	report.fallen.append(report.guards[1].id)
+	_check("all died", RaidPanel.guard_lines(report).all(func(line: String) -> bool: return line.contains("died")))
+	_check("district damaged", RaidPanel.city_line(run.damaged).contains("damage"))
+	report.won = true
+	report.amount = 17
+	report.fallen.pop_back()
+	report.battle.fighters[1].health = 1
+	lines = RaidPanel.guard_lines(report)
+	_check("costly win", lines.size() == 1 and lines[0].contains("died") and RaidPanel.loot_line(report).contains("17"))
 	return verdict()
 
 

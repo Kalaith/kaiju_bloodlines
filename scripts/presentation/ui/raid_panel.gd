@@ -114,32 +114,51 @@ func _words(into: Container, text: String, colour: Color, wide: float) -> void:
 func _fill_report(report: Dictionary, damaged: String) -> void:
 	var title: String = "raid_open" if report.battle == null else ("raid_won" if report.won else "raid_lost")
 	_line(Text.label(title), Style.palette.accent if report.won else Style.palette.bad, 24)
-	for fallen: String in report.fallen:
-		_line(Text.format("raid_fallen", {"name": fallen}), Style.palette.bad)
-	if report.battle != null and report.fallen.is_empty():
-		_line(Text.label("raid_all_home"), Style.palette.text)
-	if damaged != "":
-		_line(Text.format("raid_damage", {"name": Rampage.district(damaged).name}), Style.palette.bad)
-	elif not report.won:
-		_line(Text.label("raid_spared"), Style.palette.good)
+	for line in guard_lines(report):
+		_line(line, Style.palette.bad if not report.fallen.is_empty() else Style.palette.text)
+	if not report.won:
+		_line(city_line(damaged), Style.palette.bad if damaged != "" else Style.palette.good)
 	if report.beaten != "":
 		_line(Text.format("raid_beaten", {"name": report.beaten, "worth": Style.percent(report.worth)}), Style.palette.good)
 	var row: HBoxContainer = Style.ui.hbox(12)
 	_box.add_child(row)
-	var loot: String = Text.format("raid_loot", {"amount": report.amount, "element": Genes.element(report.element).name})
-	if not report.won:
-		var losses: Array[String] = []
-		if report.lost > 0:
-			losses.append(Text.format("raid_taken", {"amount": report.lost}))
-		if report.egg:
-			losses.append(Text.label("raid_egg"))
-		loot = Text.label("raid_nothing") if losses.is_empty() else " ".join(losses)
-	var words: Label = Style.ui.wrapped(loot, SMALL, Style.palette.good if report.won else Style.palette.warn)
+	var words: Label = Style.ui.wrapped(loot_line(report), SMALL, Style.palette.good if report.won else Style.palette.warn)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)
 	if report.battle != null:
 		_button(row, "raid_watch", screen.main.open_raid)
 	_button(row, "raid_done", screen._on_raid_read)
+
+
+## Both views use the final battle state and the night's deaths by ID.
+static func guard_lines(report: Dictionary) -> Array[String]:
+	var lines: Array[String] = []
+	for i in range(report.guards.size()):
+		var guard: RefCounted = report.guards[i]
+		if guard.id in report.fallen:
+			lines.append(Text.format("raid_fallen", {"name": guard.genome.name}))
+		elif report.battle.fighters[i].health <= 0.0:
+			lines.append(Text.format("raid_survived", {"name": guard.genome.name}))
+	if lines.is_empty() and report.battle != null:
+		lines.append(Text.label("raid_all_home"))
+	return lines
+
+
+static func city_line(damaged: String) -> String:
+	if damaged == "":
+		return Text.label("raid_spared")
+	return Text.format("raid_damage", {"name": Rampage.district(damaged).name})
+
+
+static func loot_line(report: Dictionary) -> String:
+	if report.won:
+		return Text.format("raid_loot", {"amount": report.amount, "element": Genes.element(report.element).name})
+	var losses: Array[String] = []
+	if report.lost > 0:
+		losses.append(Text.format("raid_taken", {"amount": report.lost}))
+	if report.egg:
+		losses.append(Text.label("raid_egg"))
+	return Text.label("raid_nothing") if losses.is_empty() else " ".join(losses)
 
 
 func _button(row: Container, key: String, action: Callable) -> void:

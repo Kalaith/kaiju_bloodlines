@@ -381,6 +381,9 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
 
 ## The watch and raids
 
+- The replay and morning report name guards who died or survived a knockdown.
+  Both report paddock losses or rewards separately from damage to the city.
+
 - Three can stand watch at the front of the paddock instead of training. It
   must be grown and rested enough to fight.
 - A raid comes every week or so and is seen three days ahead, with who is in

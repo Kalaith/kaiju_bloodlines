@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Words and first impressions
 
-- [ ] **T04 · Make a bad morning unambiguous.** In `raid_panel.gd` and the raid
-  replay, distinguish a guard knocked down, a permanent death, paddock theft
-  and city damage. Test no guard, one surviving guard after defeat, all dead
-  and a win with a casualty. Check egg-only theft and nothing taken. Never
-  imply that all guards lived just because the city is safe.
 - [ ] **T05 · Fix singulars and short timers.** Audit `play_subtitle`,
   `book_life`, `book_trained`, `book_watched`, `meadow_rests`, egg timers,
   raid warnings and return dates. Use “tomorrow” where it means the next day.

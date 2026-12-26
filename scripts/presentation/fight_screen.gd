@@ -3,6 +3,7 @@ extends Control
 ## watch it, and see how it ended. The battle is settled by the rules the
 ## moment it starts and saved; this plays its log back, so watching, skipping
 ## or leaving never changes the outcome. Back returns to the paddock.
+const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
@@ -133,7 +134,6 @@ func _ready() -> void:
 	if not replay.is_empty():
 		mine = replay.guards
 		theirs = replay.raiders
-		_prize = replay.element
 		_title.text = Text.label("raid_title")
 		stage.show_teams(mine, theirs, Battle.lanes(mine.size(), theirs.size()), Battle.lanes(theirs.size(), mine.size()))
 		_watch(replay.battle)
@@ -399,8 +399,11 @@ func _fill_watch_bar() -> void:
 	if phase == "done" and replay.is_empty():
 		_challenge_results()
 	elif phase == "done":
-		var told: String = "raid_won_text" if battle.won else "raid_lost_text"
-		var words: Label = Style.ui.wrapped(Text.format(told, {"amount": _amount, "element": Genes.element(_prize).name}), 26, Style.palette.text)
+		var lines: Array[String] = RaidPanel.guard_lines(replay)
+		if not replay.won:
+			lines.append(RaidPanel.city_line(main.run.damaged))
+		lines.append(RaidPanel.loot_line(replay))
+		var words: Label = Style.ui.wrapped(" ".join(lines), 26, Style.palette.text)
 		words.custom_minimum_size.x = 1300
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_row.add_child(words)
