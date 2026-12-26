@@ -8,8 +8,6 @@ const CreditsPage = preload("res://addons/hatchery/ui/credits_page.gd")
 const Display = preload("res://addons/hatchery/settings/display.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
-const Kaiju = preload("res://scripts/rules/kaiju.gd")
-const Genome = preload("res://scripts/rules/genome.gd")
 const LabStage = preload("res://scripts/presentation/kaiju/lab_stage.gd")
 const SaveGame = preload("res://scripts/core/save_game.gd")
 
@@ -30,6 +28,11 @@ func _init(owner_main: Node, data_errors: Array[String]) -> void:
 
 
 func _ready() -> void:
+	var harbor := TextureRect.new()
+	harbor.texture = preload("res://assets/title/harbor.png")
+	harbor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	harbor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(harbor)
 	if errors.is_empty():
 		_show_kaiju()
 	else:
@@ -37,22 +40,23 @@ func _ready() -> void:
 	var column: VBoxContainer = Style.ui.vbox(18)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if stage != null:
+	if errors.is_empty():
 		# Beside whoever stands there, on something that keeps the words readable.
 		var shade := TextureRect.new()
 		var fade := GradientTexture2D.new()
 		fade.gradient = Gradient.new()
-		fade.gradient.colors = [Color(0.04, 0.03, 0.07, 0.88), Color(0.04, 0.03, 0.07, 0.0)]
+		fade.gradient.colors = [Color(0.04, 0.03, 0.07, 0.42), Color(0.04, 0.03, 0.07, 0.0)]
 		fade.gradient.offsets = [0.45, 1.0]
 		shade.texture = fade
 		shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		shade.offset_right = -760
 		add_child(shade)
-		column.offset_left = 60
-		column.offset_right = -1020
+		column.offset_left = 0
+		column.offset_right = -1080
 	add_child(column)
 	var title: Label = Style.ui.heading(Text.label("game_title"))
+	title.add_theme_color_override("font_color", Style.palette.accent)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	var tagline: Label = Style.ui.label(Text.label("game_tagline"))
@@ -86,7 +90,7 @@ func _ready() -> void:
 	(continue_button if can_continue else new_button).grab_focus.call_deferred()
 
 
-## The proudest of the player's own, or a stranger before there are any.
+## The proudest of the player's own, with the painted guardian alone before the first game.
 func _show_kaiju() -> void:
 	var saved: RefCounted = SaveGame.load_run() if SaveGame.exists() else null
 	var proud: RefCounted = null
@@ -94,13 +98,21 @@ func _show_kaiju() -> void:
 		if proud == null or [int(one.legend != ""), one.strength()] > [int(proud.legend != ""), proud.strength()]:
 			proud = one
 	if proud == null:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 21
-		proud = Kaiju.make(Genome.wild(rng), 1.0).imagined("overlord")
-	stage = LabStage.new()
-	stage.shift = 0.19
+		return
+
+	# Render the player's kaiju on the grassy bank below the guardian.
+	var portrait := SubViewportContainer.new()
+	portrait.position = Vector2(880, 470)
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(portrait)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1040, 610)
+	viewport.transparent_bg = true
+	viewport.own_world_3d = true
+	portrait.add_child(viewport)
+	stage = LabStage.new(false)
 	stage.daylight.show_mood("evening")
-	add_child(stage)
+	viewport.add_child(stage)
 	stage.present([proud])
 
 

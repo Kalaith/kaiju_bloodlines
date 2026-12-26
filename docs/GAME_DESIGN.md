@@ -75,8 +75,8 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
   their owners' feet, and the places' signs move aside. Morning gains rise with the
   trained stat's sign and follow the kaiju as it moves. Names take priority over gains.
   Three dots mean idle, and sleeping kaiju have a sleep sign.
-- **The title** shows the player's proudest kaiju, a legend if there is one, else the
-  strongest, or a stranger before the first game.
+- **The title** opens on a painted guardian above the harbour. With a save, the
+  player's proudest kaiju stands on the bank, a legend if there is one, else the strongest.
 - **Upbringing**: Power thickens arms and lengthens claws, Guard adds armour,
   Reflex gives longer legs and fins, Endurance adds bulk.
 - **Forms** (`forms` in `data/genes.json`): one trained stat opens a first form

@@ -30,7 +30,7 @@ var _columns: int = 1
 var _gap: float = 3.5
 
 
-func _init() -> void:
+func _init(with_square: bool = true) -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 34.0
 	add_child(_camera)
@@ -38,7 +38,8 @@ func _init() -> void:
 	add_child(daylight)
 	tracks = Tracks.new()
 	add_child(tracks)
-	_build_square()
+	if with_square:
+		_build_square()
 
 
 ## How far from the middle the city starts.
@@ -76,7 +77,8 @@ func present(kaiju: Array, per_row: int = 1, cell: float = KaijuView.FINE) -> vo
 	_row = not alone
 	_columns = mini(per_row, kaiju.size())
 	_lines = ceili(float(kaiju.size()) / per_row)
-	city.visible = alone
+	if city != null:
+		city.visible = alone
 	# Evolved bodies are bigger and need more room.
 	var gap: float = 3.5 * _room(kaiju) * (1.12 if kaiju.size() > 4 and _room(kaiju) > 1.0 else 1.0)
 	_gap = gap
