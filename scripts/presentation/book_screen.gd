@@ -21,6 +21,7 @@ var book: RefCounted
 var tab: String = "family"
 ## Who is in the middle of the tree.
 var centre: int = 0
+var _counts: Dictionary = {}
 var buttons: Dictionary = {}
 var _page: Control
 var _tabs: HBoxContainer
@@ -38,6 +39,8 @@ func _init(owner_main: Node, id: int) -> void:
 func _ready() -> void:
 	Style.ui.backdrop(self)
 	book = Book.of(main.run)
+	for page: Dictionary in book.pages.values():
+		_counts[page.name] = _counts.get(page.name, 0) + 1
 	var row: HBoxContainer = Style.ui.hbox(10)
 	row.position = Vector2(40, 24)
 	row.size.x = 1840
@@ -98,13 +101,21 @@ func _draw_lines() -> void:
 
 # --- family ---
 
+func _display(one: Dictionary) -> String:
+	return Style.numbered(one.id, one.name) if _counts[one.name] > 1 else one.name
+
+
 ## One of the family as a button in its element's colour, dim once it is gone.
-func _card(id: int, size: Vector2, wordy: bool = true) -> Button:
+func _card(id: int, size: Vector2, wordy: bool = true, selected: bool = false) -> Button:
 	var one: Dictionary = book.pages[id]
-	var text: String = one.name
+	var font_size: int = (19 if size.x > 230.0 else 16) if wordy else 15
+	if selected:
+		font_size = 25
+	var width: float = size.x - (size.y + 12 if size.y >= 64 else 18)
+	var text: String = Style.compact(_display(one), font_size, width)
 	if wordy:
 		text += "\n" + one.kaiju.species()
-	var card: Button = Style.ui.button(text, go_to.bind(id), false, (19 if size.x > 230.0 else 16) if wordy else 15)
+	var card: Button = Style.ui.button(text, go_to.bind(id), false, font_size)
 	card.clip_text = true
 	card.custom_minimum_size = size
 	var colour := Color(Genes.element(one.kaiju.element()).glow)
@@ -130,7 +141,7 @@ func _card(id: int, size: Vector2, wordy: bool = true) -> Button:
 			face.modulate = Color(1, 1, 1, 0.5)
 		card.add_child(face)
 		main.portraits.ask(one.kaiju, face)
-	card.tooltip_text = "%s, %s. %s" % [one.name, one.kaiju.species(), _fate(one)]
+	card.tooltip_text = "%s, %s. %s" % [_display(one), one.kaiju.species(), _fate(one)]
 	buttons["go_%d" % id] = card
 	return card
 
@@ -174,9 +185,8 @@ func _join(from: Vector2, to: Vector2) -> void:
 
 func _fill_middle(y: float) -> void:
 	var one: Dictionary = book.pages[centre]
-	var card: Button = _card(centre, Vector2(440, 84))
+	var card: Button = _card(centre, Vector2(440, 84), true, true)
 	card.position = Vector2(740, y)
-	card.add_theme_font_size_override("font_size", 25)
 	card.add_theme_color_override("font_color", Style.palette.accent)
 	_page.add_child(card)
 	var living: Array = book.pages.keys().filter(func(id: int) -> bool: return book.pages[id].how == Book.HERE)
@@ -200,7 +210,9 @@ func _fill_life(one: Dictionary, y: float) -> void:
 	panel.add_child(box)
 	var kaiju: RefCounted = one.kaiju
 	var title: String = Book.title(kaiju)
-	box.add_child(Style.ui.label(one.name + ("" if title == "" else " " + title), 28, Style.palette.accent))
+	var heading: Label = Style.ui.wrapped(_display(one) + ("" if title == "" else " " + title), 28, Style.palette.accent)
+	heading.custom_minimum_size.x = 520
+	box.add_child(heading)
 	_words(box, Text.counted("book_life", {"generation": kaiju.genome.generation, "age": kaiju.age, "fate": _fate(one)}, "age"), Style.palette.text)
 	var roots: Array = book.blood(one.id).keys()
 	roots.sort_custom(func(a: int, b: int) -> bool: return book.blood(one.id)[a] > book.blood(one.id)[b])

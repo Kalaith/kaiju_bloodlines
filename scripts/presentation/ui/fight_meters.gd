@@ -27,9 +27,11 @@ func fill(fighters: Array, own: int, battle: RefCounted, portraits: Node) -> voi
 		var column: VBoxContainer = Style.ui.vbox(4)
 		column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(column)
-		var title: Label = Style.ui.label(kaiju.genome.name, 20, Style.palette.text if i < own else Style.palette.warn)
+		var full: String = Style.resident(kaiju, fighters.slice(0, own)) if i < own else kaiju.genome.name
+		var title: Label = Style.ui.label(Style.compact(full, 20, 120), 20, Style.palette.text if i < own else Style.palette.warn)
 		title.custom_minimum_size.x = 120
-		title.clip_text = true
+		title.tooltip_text = full
+		title.mouse_filter = Control.MOUSE_FILTER_PASS
 		column.add_child(title)
 		var tile: Dictionary = {"box": row, "meter": null, "times": []}
 		_tiles.append(tile)

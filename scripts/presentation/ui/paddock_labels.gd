@@ -87,7 +87,7 @@ func name_all(here: Array, colours: Dictionary) -> void:
 	for kaiju: RefCounted in here:
 		var tag: Label = _word(SMALL, colours.get(kaiju.id))
 		var state: String = _state(kaiju)
-		tag.text = kaiju.genome.name + ("" if state == "" else "\n" + state)
+		tag.text = Style.compact(Style.resident(kaiju, here), SMALL, 174) + ("" if state == "" else "\n" + state)
 		var sleeps: bool = Mood.of(run, kaiju).mood == Mood.ASLEEP
 		if sleeps or (kaiju.id != 0 and kaiju in run.idle()):
 			var sign: Control = Icon.of("asleep" if sleeps else "idle", 26.0, Style.palette.text if sleeps else Style.palette.warn)

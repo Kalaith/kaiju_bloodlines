@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and menus
 
-- [ ] **U03 · Make long names usable everywhere.** Exercise two identical
-  names, wide 16-character names, accents and spaces through rename, a crowded
-  paddock, breeding, guard swaps, challenge results and the book. Keep the full
-  selected name accessible, reserve space for risk and readiness, and verify
-  by ID that only the intended kaiju changes. Start in `capture_rename.gd`.
 - [ ] **U04 · Keep the tallest card on screen.** In `kaiju_card.gd`, combine
   a title, compound element, wound, gifts, mood, both parents and every scanner.
   Inspect About, Genes and Essence beside a kaiju at each edge. Keep the name,

@@ -106,10 +106,11 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	var row: HBoxContainer = Style.ui.hbox(6)
 	_box.add_child(row)
 	_add("previous", "<", screen.step_choice.bind(-1), false, row)
-	var title: Label = Style.ui.label(kaiju.genome.name, 30, Style.palette.accent)
+	var full: String = Style.resident(kaiju, screen.main.run.living())
+	var title: Label = Style.ui.label(full, 30, Style.palette.accent)
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.tooltip_text = kaiju.genome.name
+	title.tooltip_text = full
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -414,20 +415,28 @@ func _fill_parents() -> void:
 func _fill_mates(kaiju: RefCounted) -> void:
 	var run: RefCounted = screen.main.run
 	var others: Array = run.breeders().filter(func(other: RefCounted) -> bool: return other != kaiju)
-	_fill_choice(Text.format("breed_title", {"name": kaiju.genome.name}), others, "mate_", run.breeding_block.bind(kaiju), screen._on_mate)
+	_fill_choice(Text.format("breed_title", {"name": Style.resident(kaiju, run.living())}), others, "mate_", run.breeding_block.bind(kaiju), screen._on_mate)
 
 
 ## A list of kaiju to choose one from; `block` says why one cannot be.
 func _fill_choice(title: String, from: Array, key: String, block: Callable, chosen: Callable) -> void:
-	_box.add_child(Style.ui.label(title, 28, Style.palette.accent))
+	var heading: Label = Style.ui.wrapped(title, 24, Style.palette.accent)
+	heading.custom_minimum_size.x = 460
+	_box.add_child(heading)
 	var list: VBoxContainer = Style.ui.vbox(6)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(WIDE, minf(from.size() * 48.0, 620.0))
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(list)
 	_box.add_child(scroll)
 	for other: RefCounted in from:
 		var why: String = block.call(other)
-		_add(key + str(other.id), "%s, %s" % [other.genome.name, other.species() if why == "" else Text.label(why)], chosen.bind(other), false, list).disabled = why != ""
+		var full: String = Style.resident(other, screen.main.run.living())
+		var state: String = other.species() if why == "" else Text.label(why)
+		var caption: String = "%s, %s" % [Style.compact(full, SMALL, 208), state]
+		var choice: Button = _add(key + str(other.id), caption, chosen.bind(other), false, list)
+		choice.tooltip_text = "%s, %s" % [full, state]
+		choice.disabled = why != ""
+	scroll.custom_minimum_size = Vector2(WIDE, minf(list.get_combined_minimum_size().y, 620.0))
 	_add("cancel", Text.label("breed_cancel"), screen.cancel_breeding)

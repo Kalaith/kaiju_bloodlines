@@ -13,7 +13,10 @@ const COLUMN: float = 176.0
 
 
 static func fill(into: VBoxContainer, run: RefCounted, a: RefCounted, b: RefCounted) -> void:
-	into.add_child(Style.ui.label(Text.format("plan_title", {"a": a.genome.name, "b": b.genome.name}), 28, Style.palette.accent))
+	var names: Dictionary = {a.id: Style.resident(a, run.living()), b.id: Style.resident(b, run.living())}
+	var heading: Label = Style.ui.wrapped(Text.format("plan_title", {"a": names[a.id], "b": names[b.id]}), 22, Style.palette.accent)
+	heading.custom_minimum_size.x = TITLE + 2.0 * COLUMN + 20.0
+	into.add_child(heading)
 	_note(into, Text.label("plan_hint"))
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -22,7 +25,7 @@ static func fill(into: VBoxContainer, run: RefCounted, a: RefCounted, b: RefCoun
 	into.add_child(grid)
 	grid.add_child(_cell("", TITLE))
 	for one: RefCounted in [a, b]:
-		grid.add_child(_cell(one.genome.name, COLUMN, Style.palette.accent, 22))
+		grid.add_child(_cell(Style.compact(names[one.id], 22, COLUMN), COLUMN, Style.palette.accent, 22))
 	var both: Array[Dictionary] = [Knowledge.passes_on(run, a), Knowledge.passes_on(run, b)]
 	for slot: String in ["element"] + Genes.SLOTS + Genes.RARE:
 		if slot in Genes.RARE and both.all(func(side: Dictionary) -> bool: return _is_plain(side[slot], slot)):
@@ -44,7 +47,7 @@ static func fill(into: VBoxContainer, run: RefCounted, a: RefCounted, b: RefCoun
 	for stat in Genes.STATS:
 		stats.add_child(Icon.of(stat, 22.0))
 	for one: RefCounted in [a, b]:
-		stats.add_child(_cell(one.genome.name, TITLE + 10.0, Style.palette.muted))
+		stats.add_child(_cell(Style.compact(names[one.id], SMALL, TITLE + 10.0), TITLE + 10.0, Style.palette.muted))
 		for stat in Genes.STATS:
 			var better: bool = one.genome.potential[stat] >= (b if one == a else a).genome.potential[stat]
 			stats.add_child(_cell(str(one.genome.potential[stat]), 60.0, Style.palette.good if better else Style.palette.text))

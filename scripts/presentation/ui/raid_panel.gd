@@ -67,7 +67,9 @@ func _fill_plan(run: RefCounted, guards: Array[RefCounted]) -> void:
 			if ours[i] != lane:
 				continue
 			var id: int = guards[i].id
-			var button: Button = Style.ui.button(Text.format("raid_guard", {"name": guards[i].genome.name, "risk": Style.percent(_risks[i])}), _on_guard.bind(id), id == _swapping, SMALL)
+			var full: String = Style.resident(guards[i], run.living())
+			var button: Button = Style.ui.button(Text.format("raid_guard", {"name": Style.compact(full, SMALL, wide - 74), "risk": Style.percent(_risks[i])}), _on_guard.bind(id), id == _swapping, SMALL)
+			button.tooltip_text = full
 			button.custom_minimum_size = Vector2(wide, 66)
 			# With one fight there is nothing to swap.
 			button.disabled = count == 1
@@ -139,9 +141,9 @@ static func guard_lines(report: Dictionary) -> Array[String]:
 	for i in range(report.guards.size()):
 		var guard: RefCounted = report.guards[i]
 		if guard.id in report.fallen:
-			lines.append(Text.format("raid_fallen", {"name": guard.genome.name}))
+			lines.append(Text.format("raid_fallen", {"name": Style.resident(guard, report.guards)}))
 		elif report.battle.fighters[i].health <= 0.0:
-			survivors.append(Text.format("raid_survived", {"name": guard.genome.name}))
+			survivors.append(Text.format("raid_survived", {"name": Style.resident(guard, report.guards)}))
 	lines.append_array(survivors)
 	if lines.is_empty() and report.battle != null:
 		lines.append(Text.label("raid_all_home"))

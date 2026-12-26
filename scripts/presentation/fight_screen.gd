@@ -190,7 +190,8 @@ func _choose(focus: String = "start") -> void:
 
 
 func _line(kaiju: RefCounted) -> String:
-	return Text.format("fight_line", {"name": kaiju.genome.name, "species": kaiju.species(), "strength": Style.short(kaiju.strength())})
+	var full: String = Style.resident(kaiju, main.run.living()) if kaiju in mine else kaiju.genome.name
+	return Text.format("fight_line", {"name": Style.compact(full, SMALL, 142), "species": kaiju.species(), "strength": Style.short(kaiju.strength())})
 
 
 func _note(into: Container, text: String, colour: Variant = null) -> void:
@@ -212,6 +213,7 @@ func _fill_pairs() -> void:
 			if my_lanes[i] != lane:
 				continue
 			var button: Button = Style.ui.button(_line(mine[i]), _on_swap.bind(i), i == _swapping, SMALL)
+			button.tooltip_text = Style.resident(mine[i], main.run.living())
 			button.custom_minimum_size = Vector2(384, 42)
 			button.clip_text = true
 			Icon.onto(button, mine[i].element(), 22.0)
@@ -287,9 +289,11 @@ func _fill_cards() -> void:
 		var chosen: bool = kaiju.id in team
 		var block: String = main.run.fight_block(kaiju)
 		var state: String = Text.label("fight_in") if chosen else (Text.label(block) if block != "" else Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}))
-		var card: Button = Style.ui.button(Text.format("fight_card", {"name": kaiju.genome.name, "species": kaiju.species(), "state": state}), _on_card.bind(kaiju.id), chosen, 18)
+		var full: String = Style.resident(kaiju, main.run.living())
+		var card: Button = Style.ui.button(Text.format("fight_card", {"name": Style.compact(full, 18, 150), "species": kaiju.species(), "state": state}), _on_card.bind(kaiju.id), chosen, 18)
 		card.custom_minimum_size = Vector2(196, 104)
 		card.clip_text = true
+		card.tooltip_text = full + "\n" + state
 		Icon.onto(card, kaiju.element(), 20.0)
 		card.disabled = block != "" or (not chosen and team.size() >= int(Battle.data().team_size))
 		_row.add_child(card)
@@ -350,7 +354,8 @@ func _make_tags() -> void:
 		var tag: VBoxContainer = Style.ui.vbox(2)
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var own: bool = _tags.size() < mine.size()
-		var label: Label = _shadowed(Style.ui.label(kaiju.genome.name, SMALL, Style.palette.text if own else Style.palette.warn))
+		var full: String = Style.resident(kaiju, mine) if own else kaiju.genome.name
+		var label: Label = _shadowed(Style.ui.label(Style.compact(full, SMALL, 180), SMALL, Style.palette.text if own else Style.palette.warn))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tag.add_child(label)
 		var bar: ProgressBar = Style.ui.meter(100.0, 100.0, 130, Style.palette.good if own else Style.palette.bad)
@@ -445,7 +450,11 @@ func _challenge_results() -> void:
 		var details: VBoxContainer = Style.ui.vbox(0)
 		details.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(details)
-		details.add_child(Style.ui.label(kaiju.genome.name, 22))
+		var full: String = Style.resident(kaiju, main.run.living())
+		var fighter_name: Label = Style.ui.label(Style.compact(full, 22, 214), 22)
+		fighter_name.tooltip_text = full
+		fighter_name.mouse_filter = Control.MOUSE_FILTER_PASS
+		details.add_child(fighter_name)
 		var condition: HBoxContainer = Style.ui.hbox(12)
 		details.add_child(condition)
 		condition.add_child(Style.ui.label("%s %d%%" % [Text.label("play_tired"), kaiju.fatigue], SMALL, Style.palette.muted))
@@ -556,7 +565,7 @@ func _tell(one: Dictionary, quiet: bool) -> void:
 
 
 func _name(who: int) -> String:
-	return (mine + theirs)[who].genome.name
+	return Style.resident(mine[who], mine) if who < mine.size() else theirs[who - mine.size()].genome.name
 
 
 ## Names the part, form or gift that just made the difference, but not at every blow.

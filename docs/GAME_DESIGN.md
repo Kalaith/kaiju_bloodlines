@@ -86,6 +86,9 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
 
 ## Raising
 
+- Duplicate names show a kaiju number in selection lists and on the paddock.
+  Short labels keep both ends of long names. The book shows the full name.
+
 - Eggs, meadow rest and expected wilds returns say tomorrow with one day
   left. A raid due today says tonight.
 

@@ -67,3 +67,27 @@ static func gifts(kaiju: RefCounted) -> String:
 		if count > 0:
 			names.append(Realm.data().gifts[id].name + ("" if count == 1 else " x%d" % count))
 	return ", ".join(names)
+
+
+## Only names shared by multiple residents need a visible ID. Never rename a genome.
+static func resident(one: RefCounted, peers: Array) -> String:
+	for other: RefCounted in peers:
+		if one.id != other.id and one.genome.name == other.genome.name:
+			return numbered(one.id, one.genome.name)
+	return one.genome.name
+
+
+static func numbered(id: int, full: String) -> String:
+	return "#%d %s" % [id, full]
+
+
+## Keep the ID and both ends of a long name. Measure with the game's own font.
+static func compact(full: String, size: int, width: float) -> String:
+	var font: Font = ThemeDB.get_default_theme().get_font("font", "Label")
+	var result: String = full
+	var keep: int = full.length()
+	while keep > 0 and font.get_string_size(result, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		keep -= 1
+		var tail: int = mini(3, floori(keep / 3.0))
+		result = full.left(keep - tail) + "…" + full.right(tail)
+	return result
