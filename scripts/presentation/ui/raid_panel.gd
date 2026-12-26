@@ -114,8 +114,9 @@ func _words(into: Container, text: String, colour: Color, wide: float) -> void:
 func _fill_report(report: Dictionary, damaged: String) -> void:
 	var title: String = "raid_open" if report.battle == null else ("raid_won" if report.won else "raid_lost")
 	_line(Text.label(title), Style.palette.accent if report.won else Style.palette.bad, 24)
-	for line in guard_lines(report):
-		_line(line, Style.palette.bad if not report.fallen.is_empty() else Style.palette.text)
+	var guards: Array[String] = guard_lines(report)
+	for i in range(guards.size()):
+		_line(guards[i], Style.palette.bad if i < report.fallen.size() else Style.palette.text)
 	if not report.won:
 		_line(city_line(damaged), Style.palette.bad if damaged != "" else Style.palette.good)
 	if report.beaten != "":
@@ -132,13 +133,16 @@ func _fill_report(report: Dictionary, damaged: String) -> void:
 
 ## Both views use the final battle state and the night's deaths by ID.
 static func guard_lines(report: Dictionary) -> Array[String]:
+	# List deaths first so only those lines receive the warning colour.
 	var lines: Array[String] = []
+	var survivors: Array[String] = []
 	for i in range(report.guards.size()):
 		var guard: RefCounted = report.guards[i]
 		if guard.id in report.fallen:
 			lines.append(Text.format("raid_fallen", {"name": guard.genome.name}))
 		elif report.battle.fighters[i].health <= 0.0:
-			lines.append(Text.format("raid_survived", {"name": guard.genome.name}))
+			survivors.append(Text.format("raid_survived", {"name": guard.genome.name}))
+	lines.append_array(survivors)
 	if lines.is_empty() and report.battle != null:
 		lines.append(Text.label("raid_all_home"))
 	return lines

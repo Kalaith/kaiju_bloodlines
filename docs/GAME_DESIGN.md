@@ -152,6 +152,9 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 
 ## The morning after
 
+Raid, wilds and demolition reports each have their own close button.
+Closing one leaves the day unchanged and focuses the first remaining report.
+
 `change_scene.gd` plays over the paddock, before anything can be done.
 
 - Evolving, turning, breaking through and becoming a legend are shown one by one: the

@@ -363,7 +363,7 @@
 		"rampage_tale": "{name}: {gains}",
 		"rampage_no_room": "no room left to grow until it evolves",
 		"rampage_loot": "Brought home {amount} {element} essence.",
-		"rampage_done": "Continue",
+		"rampage_done": "Close job report",
 		"place_wilds": "The wilds",
 		"promise_wilds": "Into the wilds: {risk} risk of dying",
 		"wilds_full": "enough are out there",
@@ -376,6 +376,7 @@
 		"wilds_go": "Send into the wilds",
 		"wilds_away": "Wilds · {name} due {when}",
 		"news_wilds": "{name} walked off into the wilds.",
+		"wilds_done": "Close wilds report",
 		"wilds_home": "Back from the wilds",
 		"wilds_silent": "The wilds are silent",
 		"wilds_lost": "{name} never came back.",
@@ -433,7 +434,7 @@
 		"raid_nothing": "Nothing was stolen from the paddock.",
 		"raid_egg": "An egg was stolen.",
 		"raid_watch": "Watch again",
-		"raid_done": "Continue",
+		"raid_done": "Close raid report",
 		"raid_survived": "{name} was knocked down but survived.",
 		"news_evolved": "{name} has evolved! It is now a {species}."
 	}

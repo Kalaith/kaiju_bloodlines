@@ -513,6 +513,8 @@ func _done(focus: String) -> void:
 
 func _after(focus: String) -> void:
 	refresh()
+	if focus == "morning":
+		focus = _morning_focus()
 	if buttons.has(focus) and (buttons[focus] is LineEdit or not buttons[focus].disabled):
 		buttons[focus].grab_focus()
 	else:
@@ -635,12 +637,12 @@ func _see_off() -> void:
 
 func _on_raid_read() -> void:
 	main.run.raid_report = {}
-	_done("next")
+	_done("morning")
 
 
 func _on_report_read() -> void:
 	main.run.report = {}
-	_done("next")
+	_done("morning")
 
 
 ## A click on the paddock: opens that kaiju's card, or picks the mate being
@@ -709,7 +711,14 @@ func _on_next_day() -> void:
 
 func _wake() -> void:
 	_float_gains()
-	buttons.next.grab_focus.call_deferred()
+	buttons[_morning_focus()].grab_focus.call_deferred()
+
+
+func _morning_focus() -> String:
+	for key: String in ["raid_done", "wilds_done", "report"]:
+		if buttons.has(key):
+			return key
+	return "next"
 
 
 ## The night's changes one by one, with nothing else on the screen.

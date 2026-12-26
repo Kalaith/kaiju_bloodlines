@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and menus
 
-- [ ] **U02 · Keep the morning reports readable together.** Extend
-  `capture_city.gd` with a raid, a three-kaiju job and a wilds return on one
-  morning. Inspect `play_screen.gd` and the report panels for obscured actions.
-  Give each dismiss button an identifiable purpose. Closing one must keep the
-  other reports readable and the day unchanged.
 - [ ] **U03 · Make long names usable everywhere.** Exercise two identical
   names, wide 16-character names, accents and spaces through rename, a crowded
   paddock, breeding, guard swaps, challenge results and the book. Keep the full

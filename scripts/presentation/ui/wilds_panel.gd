@@ -32,7 +32,7 @@ func fill(report: Array[Dictionary]) -> void:
 		var line: Label = Style.ui.wrapped(Text.format("wilds_" + one.end, one), SMALL, Style.palette.bad if one.end == Wilds.LOST else Style.palette.good)
 		line.custom_minimum_size.x = WIDE
 		_box.add_child(line)
-	var done: Button = Style.ui.button(Text.label("raid_done"), _on_read, false, SMALL)
+	var done: Button = Style.ui.button(Text.label("wilds_done"), _on_read, false, SMALL)
 	done.custom_minimum_size = Vector2(120, 42)
 	done.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_box.add_child(done)
@@ -41,4 +41,4 @@ func fill(report: Array[Dictionary]) -> void:
 
 func _on_read() -> void:
 	screen.main.run.wilds_report.clear()
-	screen._done("next")
+	screen._done("morning")

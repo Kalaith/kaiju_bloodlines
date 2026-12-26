@@ -66,3 +66,49 @@ func tour() -> void:
 	if play.stage.city._plumes.size() != 0 or run.damaged != "":
 		push_error("Repairs did not finish")
 		failed = true
+
+	await _busy_morning(run)
+
+
+func _busy_morning(run: RefCounted) -> void:
+	for i in range(5):
+		run._join(Run.Kaiju.make(Run.Genome.wild(run.rng), 1.0))
+	run.day = run.raid_day
+	run.raid_rank = 9
+	for kaiju: RefCounted in run.roster:
+		kaiju.fatigue = 0
+		kaiju.growth = 1.0
+	Run.Wilds.send(run, run.roster.back())
+	run.wilds[0].back = run.day + 1
+	run.wilds[0].risk = 0.0
+	for i in range(3):
+		run.join_party(run.roster[i])
+		run.set_job(run.roster[i + 3], "watch")
+	play.refresh()
+	await sculpted("", 0.3)
+	await press("next")
+	await sculpted("city_three_reports", 0.6)
+	if run.report.get("tales", []).size() != 3 or run.raid_report.get("battle") == null or run.wilds_report.is_empty():
+		push_error("Missing report on a busy morning")
+		failed = true
+		return
+	var morning: int = run.day
+	var remaining: Array[String] = ["wilds_done", "raid_done", "report"]
+	while not remaining.is_empty():
+		var expected: String = "raid_done" if "raid_done" in remaining else "report"
+		if not play.buttons[expected].has_focus():
+			push_error("Unread report lost focus")
+			failed = true
+		for key in remaining:
+			if not play.buttons.has(key) or not play.buttons[key].is_visible_in_tree():
+				push_error("Missing action " + key)
+				failed = true
+				return
+		var action: String = remaining.pop_front()
+		await press(action)
+		await frames(5)
+		if run.day != morning or play.buttons.has(action):
+			push_error("Closing " + action + " changed the day or left the report open")
+			failed = true
+		if not remaining.is_empty():
+			await shot("city_after_" + action)
