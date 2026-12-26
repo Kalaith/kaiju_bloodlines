@@ -12,6 +12,7 @@ func tour() -> void:
 	var run: RefCounted = Run.new_game(12)
 	run._join(Kaiju.make(Genome.wild(run.rng), 1.0).imagined("asura"))
 	run.selected = 3
+	run.find(3).genome.slots.species = ["phoenix", "none"]
 	main._play(run)
 	await frames(2)
 	play = main.screens.current
@@ -44,6 +45,12 @@ func tour() -> void:
 	await press("genes")
 	await seconds(0.2)
 	await shot("known_much_genes")
+	await press("genes")
+	run.machines.append("scanner3")
+	await press("genes")
+	await seconds(0.2)
+	await shot("known_carrier_genes")
+	run.machines.erase("scanner3")
 	await press("card")
 	await press("machines")
 	await seconds(0.3)

@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Words and first impressions
 
-- [ ] **T06 · Explain what the scanner knows.** Replace “as many again” in
-  `genes_all_unknown` with a short explanation of hidden inheritance. Compare
-  `known_little_genes.png`, `known_much_genes.png` and a carrier of an undiscovered
-  species. Distinguish unknown, absent and inherited traits without disclosing
-  the hidden part or a legend requirement early.
 - [ ] **T07 · Put the consequence beside each farewell.** Tighten the retirement,
   meadow, exile and wilds copy in `kaiju_card.gd` and the text catalog. Say
   whose place becomes free, who may still breed and who might never return.

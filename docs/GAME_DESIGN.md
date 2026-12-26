@@ -317,6 +317,9 @@ Numbers are in `data/powers.json`; rules in `powers.gd`.
 
 ## What is known
 
+- The Genes card explains that children can inherit unseen traits. None means
+  the trait is absent at birth. Unknown means it hasn't been identified.
+
 Rules in `knowledge.gd`.
 
 - Always shown: name, species, age, what it can do now, tiredness, wounds, why
@@ -479,7 +482,7 @@ child has it twice.
   (wings, extra arms, horns or antlers) and has a small part of the legend's ability. It
   evolves like any other. The first of each is a First worth 5%.
 - A carrier shows nothing. Only the species scanner, the tier after the deep scanner,
-  tells, and says "something unknown" until the species has been born once.
+  tells, and says "carries an unknown species" until the species has been born once.
 - A better scanner takes the place of the one before it in the catalog.
 
 ## Fighting
