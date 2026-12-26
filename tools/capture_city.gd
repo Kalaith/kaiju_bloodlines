@@ -9,6 +9,14 @@ func tour() -> void:
 	await frames(3)
 	play = main.screens.current
 	await sculpted("game_first_day", 1.0)
+	var opening: String = play._heading._news.get_child(0).text
+	run = Run.from_snapshot(run.snapshot())
+	main.run = run
+	play.refresh()
+	await frames(4)
+	if play._heading._news.get_child(0).text != opening:
+		push_error("Opening instructions changed on reload")
+		failed = true
 	await press("store")
 	if not play.buttons.buy_0.disabled:
 		push_error("Store offers credit")
@@ -20,6 +28,20 @@ func tour() -> void:
 	await press("next")
 	await seconds(0.6)
 	await shot("city_first_job")
+	for kaiju: RefCounted in run.roster:
+		kaiju.fatigue = 100
+	play.refresh()
+	await frames(4)
+	if play._heading._news.get_child_count() != 0:
+		push_error("A tired crew was offered work")
+		failed = true
+	run.roster[1].fatigue = 0
+	play.refresh()
+	await frames(4)
+	if play._heading._news.get_child_count() != 1 or not play._heading._news.get_child(0).text.contains(run.roster[1].genome.name):
+		push_error("The hint did not name the rested kaiju")
+		failed = true
+	run.roster[0].fatigue = 0
 	run.day = run.raid_day
 	run.news.clear()
 	run.essence = {"water": 8}

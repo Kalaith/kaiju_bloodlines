@@ -1,7 +1,6 @@
 # Kaiju Bloodlines polish backlog
 
-Work down each section in order. Start with **T01, T02, U01, G01** for a first
-pass from the title screen through the first paid job. Each checkbox is one
+Work down each section in order. Each checkbox is one
 independently testable change. Move lasting decisions into `GAME_DESIGN.md`
 and remove the entry when it ships.
 
@@ -13,12 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Words and first impressions
 
-- [ ] **T01 · Explain the two jobs at the right ages.** In `data/text_ui.json`
-  and `day_heading.gd`, separate adult Watch duty from the earlier demolition
-  threshold. Try “City Hall pays us to knock down buildings. Just the ones on
-  the list, please.” Follow it with the first action. In `capture_city.gd`,
-  check day one, the first eligible morning, a tired crew and a day-one reload.
-  Never direct a player to send a kaiju that cannot go.
 - [ ] **T02 · Tell the two labs apart.** The title's Kaiju lab is an unsaved
   sandbox. The paddock Lab sells upgrades. Distinguish them in the title button,
   sandbox heading and return action. Verify with and without a saved game that

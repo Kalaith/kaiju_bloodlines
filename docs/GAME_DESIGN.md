@@ -92,6 +92,8 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Each stat has a training ground in the paddock with room for two. Two equals
   there spar: both gain more and tire more. Beside one that has evolved
   further, the other learns and gains more still.
+- The first demolition hint names an eligible youngster when the starters reach
+  working size. Only adults can stand Watch.
 - Any day, up to three can take a demolition job in one of three city districts
   instead (`data/rampages.json`, `rampage.gd`). Grounds are directed training
   and demolition jobs less so: they give more growth, but only part of it in the

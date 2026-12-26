@@ -113,7 +113,10 @@ func _fill_news(run: RefCounted) -> void:
 		var threshold: float = float(Run.Rampage.data().from_growth)
 		var growth: float = run.roster.map(func(one: RefCounted) -> float: return one.growth).max()
 		if growth >= threshold and growth - Run.Balance.number("growth_per_day") < threshold:
-			_add_news(Text.label("city_first_job"))
+			for kaiju: RefCounted in run.roster:
+				if run.rampage_block(kaiju) == "":
+					_add_news(Text.format("city_first_job", {"name": kaiju.genome.name}))
+					break
 	var lines: Array = run.news.filter(func(one: Dictionary) -> bool: return one.text not in Run.DAILY)
 	for i in range(mini(lines.size(), NEWS_LINES)):
 		_add_news(Text.format(lines[i].text, lines[i].args))
