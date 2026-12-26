@@ -15,6 +15,7 @@ const PATCH: float = 3.3
 ## The kaiju the camera is close to, or -1 for the whole paddock.
 var focus: int = -1
 var selected: int = -1
+var card_open: bool = false
 ## id -> the kaiju someone still looks like, until its change has been shown.
 var before: Dictionary = {}
 ## id -> how each one feels (see rules/mood.gd).
@@ -230,6 +231,7 @@ func _play(id: int, life: Dictionary) -> void:
 
 
 func _aim(delta: float) -> void:
+	var back := Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt))
 	var target := Vector3.ZERO
 	var distance: float
 	var close: KaijuView = view_of(focus)
@@ -246,13 +248,19 @@ func _aim(delta: float) -> void:
 				tall = maxf(tall, view.top * view.plan.scale)
 		target = Vector3(0, tall * 0.3, Grounds.FRONT * 0.5 * _patch)
 		distance = maxf(grounds.framing_width() * 2.0 / CLEAR_WIDTH, ((grounds.half.y * 2.0 + Grounds.FRONT * _patch) * sin(TILT) + tall * 0.5) / CLEAR_HEIGHT)
+		if card_open:
+			# Fit the same roster on every selection. Use assigned positions so
+			# walking, breathing and changing pages never move the camera.
+			var right := Vector3(cos(turn), 0, -sin(turn))
+			var room := _card_framing(target, right, back, distance)
+			target += right * room.x
+			distance = room.y
 	distance *= zoom
 	var ease: float = 1.0 if _snap else minf(delta * 5.0, 1.0)
 	if not views.is_empty() and views[0].plan != null:
 		_snap = false
 	_seen_target = _seen_target.lerp(target, ease)
 	_seen_distance = lerpf(_seen_distance, distance, ease)
-	var back := Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt))
 	_camera.position = _seen_target + back * _seen_distance
 	_camera.position.y = maxf(_camera.position.y, 0.12)
 	_camera.look_at(_seen_target)
@@ -265,6 +273,23 @@ func _aim(delta: float) -> void:
 	if grounds.bed_rim != null:
 		grounds.bed_rim.visible = close == null
 	nest.visible = close == null or (close.position - nest.position).dot(back) > -_patch * 0.2
+
+
+## At the overview field of view, the left edge has about half a camera
+## distance of room and the dock leaves a fifth on the right. Only pan
+## when a resident needs that space. Keep the original view for the starters.
+func _card_framing(center: Vector3, right: Vector3, back: Vector3, distance: float) -> Vector2:
+	var left_limit: float = 0.0
+	var right_limit: float = 0.0
+	for life: Dictionary in _living.values():
+		var relative: Vector3 = life.home - center
+		var across: float = relative.dot(right)
+		var near: float = relative.dot(back)
+		var margin: float = _patch * 0.5
+		left_limit = maxf(left_limit, -across + margin + near * 0.5)
+		right_limit = maxf(right_limit, across + margin + near * 0.2)
+	var fit: float = maxf(distance, (left_limit + right_limit) / 0.7)
+	return Vector2(maxf(0.0, right_limit - fit * 0.2), fit)
 
 
 ## Too big and too near the one looked at to see past.

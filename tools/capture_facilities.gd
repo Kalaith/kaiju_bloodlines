@@ -51,6 +51,15 @@ func tour() -> void:
 	await press("machines_close")
 	await seconds(3.2)
 	await shot("facilities_paddock")
+	for guest: int in [1, 5, 4, 1]:
+		await click(body_point(guest), 1, 4)
+		await seconds(1.0)
+		if run.selected != guest or not play.card.visible or play.card.get_global_rect().has_point(body_point(guest)):
+			push_error("Cannot inspect facility guest %d" % guest)
+			failed = true
+	await shot("facilities_card")
+	await press_key(KEY_ESCAPE, 1, 3)
+	await seconds(1.3)
 	await click(play._labels.signs.spa.get_global_rect().get_center(), 1, 4)
 	await seconds(0.3)
 	await shot("facilities_infusion")

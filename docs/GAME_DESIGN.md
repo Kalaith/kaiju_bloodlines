@@ -90,7 +90,8 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
   unchanged assignment together. An available wilds trip shows its risk
   while dragging and still asks for confirmation.
 
-- On tall About, Genes and Essence cards the name and bottom actions stay
+- Click another kaiju to switch directly. The card stays in the upper right.
+  On tall About, Genes and Essence cards the name and bottom actions stay
   in place. Scroll the details with the wheel or Page Up and Page Down.
 
 - Duplicate names show a kaiju number in selection lists and on the paddock.

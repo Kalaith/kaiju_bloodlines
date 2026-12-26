@@ -20,9 +20,13 @@ func tour() -> void:
 	await frames(2)
 	play = main.screens.current
 	await sculpted("paddock_full", 2.0)
-	for id: int in [3, 8]:
+	for id: int in [5, 6, 7, 3, 8]:
 		await click(body_point(id), 1, 2)
 		await frames(3)
+		var panel: Rect2 = play.card.get_global_rect()
+		if not is_equal_approx(panel.end.x, 1896.0) or not is_equal_approx(panel.position.y, 16.0):
+			push_error("Card moved away from the right edge " + str(panel))
+			failed = true
 		if run.selected != id or not play.card.visible:
 			push_error("Clicking kaiju %d chose %d" % [id, run.selected])
 			failed = true

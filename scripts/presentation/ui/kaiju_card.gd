@@ -1,6 +1,6 @@
 extends PanelContainer
-## The small card beside the chosen kaiju: what it is like, and giving it essence
-## and breeding it. Where it goes is decided by dragging it. It asks the play screen to act and registers its buttons there.
+## The right-hand card shows the selected kaiju and its actions.
+## It registers its buttons with the play screen and asks it to act.
 const Machines = preload("res://scripts/rules/machines.gd")
 const Facilities = preload("res://scripts/rules/facilities.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")

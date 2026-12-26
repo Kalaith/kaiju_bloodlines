@@ -58,7 +58,7 @@ var _bar: PanelContainer
 var _hand := preload("res://scripts/presentation/ui/drag_note.gd").new()
 var _floats := FloatText.new()
 var _labels: PaddockLabels
-## Whether breeding was started from the bar, which keeps the card beside it.
+## Whether breeding was started from the bar.
 var _pairing: bool = false
 var _pressed: bool = false
 var _dragged: float = 0.0
@@ -66,8 +66,6 @@ var _dragged: float = 0.0
 var _held: int = NOBODY
 var _carrying: bool = false
 var _over_place: String = ""
-## Whom the card was placed beside, so it stays put while they walk.
-var _beside: int = NOBODY
 ## The night's changes still to be shown when this opens after a raid, or null.
 var _morning: Variant
 
@@ -123,6 +121,9 @@ func _ready() -> void:
 	card = KaijuCard.new(self)
 	card.hide()
 	add_child(card)
+	# Keep the controls in one corner as names, details and pages change size.
+	card.resized.connect(_dock_card)
+	_dock_card()
 	machines = LabPanel.new(self)
 	add_child(machines)
 	add_child(_hand)
@@ -152,12 +153,9 @@ func refresh() -> void:
 	_raid.fill(main.run)
 	_wilds.fill(main.run.wilds_report)
 	show_paddock()
+	stage.card_open = card.visible
 	if card.visible:
-		var previous_width: float = card.size.x
 		card.fill(main.run.current())
-		if previous_width != card.size.x:
-			_beside = NOBODY
-		_place_card()
 	if machines.visible:
 		machines.fill(main.run)
 		machines.place(stage)
@@ -219,7 +217,7 @@ func _process(delta: float) -> void:
 func _keep_words_clear() -> void:
 	_labels.blocked.clear()
 	_labels.blocked.append(Rect2(_heading.position + _heading.plate().position, _heading.plate().size))
-	for panel: Control in [_raid, _wilds, _rampage, _bar, _hand]:
+	for panel: Control in [_raid, _wilds, _rampage, _bar, _hand, card]:
 		if panel.is_visible_in_tree():
 			_labels.blocked.append(panel.get_global_rect())
 	_labels.rising.clear()
@@ -296,28 +294,8 @@ func _bar_button(key: String, text: String, action: Callable, primary: bool = fa
 
 # --- the card ---
 
-## Beside its kaiju, on the side with more room. It stays there while that
-## kaiju walks, so its buttons never move under the pointer.
-func _place_card() -> void:
-	var most: float = 1080.0 - 108.0 - card.size.y
-	if _pairing:
-		card.position = Vector2(1880.0 - card.size.x, maxf(most, 12.0))
-		_beside = NOBODY
-		return
-	if stage.focus != NOBODY:
-		card.position = Vector2(1880.0 - card.size.x, clampf(120.0, 12.0, maxf(most, 12.0)))
-		_beside = NOBODY
-		return
-	if _beside != main.run.selected:
-		_beside = main.run.selected
-		var at: Vector2 = stage.label_point(_beside)
-		card.position.x = clampf(at.x + 130.0 if at.x < 960.0 else at.x - 130.0 - card.size.x, 12.0, 1908.0 - card.size.x)
-		card.position.y = at.y - card.size.y * 0.6
-	card.position.y = clampf(card.position.y, 12.0, maxf(most, 12.0))
-	# The districts and the card are used together, so neither may cover the other.
-	var panel := Rect2(_top.position, Vector2(_top.get_combined_minimum_size().x, 330))
-	if _rampage.visible and panel.intersects(Rect2(card.position, card.size)):
-		card.position.x = panel.end.x + 12.0 if card.position.x > 740.0 else panel.position.x - 12.0 - card.size.x
+func _dock_card() -> void:
+	card.position = Vector2(1896.0 - card.size.x, 16.0)
 
 
 func open_card(id: int) -> void:
@@ -333,7 +311,6 @@ func open_card(id: int) -> void:
 func close_card() -> void:
 	card.hide()
 	_pairing = false
-	_beside = NOBODY
 	if stage.focus != NOBODY:
 		stage.overview()
 	_done("card")
@@ -582,7 +559,6 @@ func _toggle_card() -> void:
 
 
 func _toggle_close() -> void:
-	_beside = NOBODY
 	if stage.focus == NOBODY:
 		stage.go_close(main.run.selected)
 	else:
@@ -614,7 +590,6 @@ func _on_wilds(kaiju: RefCounted) -> void:
 func _see_off() -> void:
 	card.page = "about"
 	card.hide()
-	_beside = NOBODY
 	if stage.focus != NOBODY:
 		stage.overview()
 	_done("next")
