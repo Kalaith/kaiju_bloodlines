@@ -5,6 +5,7 @@ extends PanelContainer
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Rampage = preload("res://scripts/rules/rampage.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
@@ -40,7 +41,7 @@ func fill(run: RefCounted) -> void:
 	if planning:
 		_fill_plan(run, guards)
 	elif visible:
-		_fill_report(report)
+		_fill_report(report, run.damaged)
 	# It must not keep the height of what it showed before.
 	reset_size()
 
@@ -110,22 +111,29 @@ func _words(into: Container, text: String, colour: Color, wide: float) -> void:
 	into.add_child(label)
 
 
-func _fill_report(report: Dictionary) -> void:
+func _fill_report(report: Dictionary, damaged: String) -> void:
 	var title: String = "raid_open" if report.battle == null else ("raid_won" if report.won else "raid_lost")
 	_line(Text.label(title), Style.palette.accent if report.won else Style.palette.bad, 24)
 	for fallen: String in report.fallen:
 		_line(Text.format("raid_fallen", {"name": fallen}), Style.palette.bad)
 	if report.battle != null and report.fallen.is_empty():
 		_line(Text.label("raid_all_home"), Style.palette.text)
+	if damaged != "":
+		_line(Text.format("raid_damage", {"name": Rampage.district(damaged).name}), Style.palette.bad)
+	elif not report.won:
+		_line(Text.label("raid_spared"), Style.palette.good)
 	if report.beaten != "":
 		_line(Text.format("raid_beaten", {"name": report.beaten, "worth": Style.percent(report.worth)}), Style.palette.good)
 	var row: HBoxContainer = Style.ui.hbox(12)
 	_box.add_child(row)
 	var loot: String = Text.format("raid_loot", {"amount": report.amount, "element": Genes.element(report.element).name})
 	if not report.won:
-		loot = Text.format("raid_taken", {"amount": report.lost}) if report.lost > 0 else Text.label("raid_nothing")
+		var losses: Array[String] = []
+		if report.lost > 0:
+			losses.append(Text.format("raid_taken", {"amount": report.lost}))
 		if report.egg:
-			loot += " " + Text.label("raid_egg")
+			losses.append(Text.label("raid_egg"))
+		loot = Text.label("raid_nothing") if losses.is_empty() else " ".join(losses)
 	var words: Label = Style.ui.wrapped(loot, SMALL, Style.palette.good if report.won else Style.palette.warn)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)

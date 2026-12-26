@@ -81,7 +81,7 @@ static func problems() -> Array[String]:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 	if not parsed is Dictionary:
 		return ["rampages.json is not a JSON object"]
-	for key: String in ["team_size", "offers", "from_growth", "growth", "aimed", "lots", "leaning", "extra_chance", "meet_chance", "evolved_pay", "districts"]:
+	for key: String in ["team_size", "offers", "from_growth", "growth", "aimed", "lots", "leaning", "extra_chance", "evolved_pay", "districts"]:
 		if not parsed.has(key):
 			errors.append("rampages.json: %s is missing" % key)
 	if not errors.is_empty():

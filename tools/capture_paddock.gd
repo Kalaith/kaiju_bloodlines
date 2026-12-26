@@ -1,5 +1,5 @@
 extends "res://tools/capture_game.gd"
-## A full paddock: nine kaiju of every kind and a wild visitor, chosen by
+## A full paddock: nine kaiju of every kind and a store baby, chosen by
 ## clicking on them and dragged about.
 ## Run: .\tools\Capture.ps1 -Tour res://tools/capture_paddock.gd
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
@@ -16,8 +16,6 @@ func tour() -> void:
 	for i in range(run.roster.size()):
 		run.roster[i].job = jobs[i % 6]
 	run.roster[6].job = "rest"
-	run.visitor = Kaiju.make(Genome.wild(run.rng), 0.3)
-	run.visitor_days = 3
 	main._play(run)
 	await frames(2)
 	play = main.screens.current
@@ -78,9 +76,23 @@ func tour() -> void:
 	if not run.current().is_idle():
 		push_error("The idle button chose a busy kaiju")
 		failed = true
-	await press("welcome")
-	if run.roster.size() != 10 or run.visitor != null:
-		push_error("The visitor did not join")
+	await press("store")
+	await seconds(2.0)
+	await shot("kaiju_store")
+	var funds: int = run.funds
+	var baby: String = run.store_baby(1).genome.name
+	await press("buy_1")
+	await sculpted("", 0.6)
+	if run.roster.size() != 10 or run.current().genome.name != baby or not play.card.visible or run.funds != funds - Run.Balance.integer("store.price"):
+		push_error("The chosen baby did not join at the displayed price")
+		failed = true
+	await press("store")
+	if play.buttons.has("buy_1") or not play.buttons.buy_0.disabled:
+		push_error("Sold or full places still available")
+		failed = true
+	await press_key(KEY_ESCAPE, 1, 4)
+	if play._store != null:
+		push_error("Escape did not close the store")
 		failed = true
 	run.roster.resize(7)
 	run.next_id = 8

@@ -4,7 +4,7 @@
 		{"id": "raids", "name": "of Six Raids", "life": {"raids_won": 6}},
 		{"id": "champion", "name": "the Champion", "life": {"fights_won": 15}},
 		{"id": "stubborn", "name": "Who Gets Up", "life": {"downs|raid_downs": 5}},
-		{"id": "scourge", "name": "Scourge of the City", "life": {"rampage:*": 40}},
+		{"id": "scourge", "name": "City Hall’s Favourite", "life": {"rampage:*": 40}},
 		{"id": "sleepless", "name": "the Sleepless", "life": {"day:watch": 30}},
 		{"id": "scarred", "name": "the Scarred", "life": {"blows": 250}},
 		{"id": "many", "name": "Against Many", "life": {"most_foes": 3}},

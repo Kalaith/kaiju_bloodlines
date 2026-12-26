@@ -53,7 +53,9 @@ func _fill_districts(run: RefCounted) -> void:
 		Icon.onto(button, offers[i].element, 26.0, null, true)
 		row.add_child(button)
 		screen.buttons["district_%d" % i] = button
-	_line(Rampage.district(offers[run.district].id).text + " " + Text.label("rampage_hint"), Style.palette.muted)
+	var target: Dictionary = Rampage.district(offers[run.district].id)
+	_line(target.name + " · " + target.text, Style.palette.good)
+	_line(Text.label("rampage_hint"), Style.palette.muted)
 
 
 func _fill_report(run: RefCounted) -> void:

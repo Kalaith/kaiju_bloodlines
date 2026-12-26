@@ -53,10 +53,10 @@ var district: int = 0
 ## Last night's rampage: {district, element, amount, paid, thanks, tales: [{name, gained}]},
 ## or empty. Not saved, like the news.
 var report: Dictionary = {}
-## A wild youngster that followed a rampage home and waits to be asked in,
-## or null; and how many more days it will wait.
-var visitor: RefCounted = null
-var visitor_days: int = 0
+## Today's store stock is seeded. Only purchases need saving.
+var sold: Array[int] = []
+## District under emergency repair until tomorrow, even after the report closes.
+var damaged: String = ""
 ## How many times as strong everyone born here now is (see `Kaiju.blood`).
 var bloodline: float = 1.0
 ## Every form, realm and form in a realm that was ever reached here.
@@ -289,8 +289,7 @@ func kinship(a: RefCounted, b: RefCounted) -> String:
 	return ""
 
 
-## Whether no two here could ever breed, however grown and rested. Then the
-## next rampage is sure to meet a wild kaiju.
+## Whether every possible couple is related.
 func is_all_kin() -> bool:
 	for kaiju in roster:
 		for other in breeders():
@@ -352,14 +351,27 @@ func breed(a: RefCounted, b: RefCounted) -> bool:
 	return true
 
 
-## Asks the waiting wild kaiju in, if there is room, or sends it on its way.
-func answer_visitor(welcome: bool) -> void:
-	if welcome and room() == 0:
-		return
-	if visitor != null and welcome:
-		_join(visitor)
-		selected = visitor.id
-	visitor = null
+## Browsing the same babies never advances the simulation generator.
+func store_baby(slot: int) -> RefCounted:
+	if slot < 0 or slot >= Balance.integer("store.count") or slot in sold:
+		return null
+	var stock := RandomNumberGenerator.new()
+	stock.seed = hash([seed_value, day, "store", slot])
+	return Kaiju.make(Genome.wild(stock), 0.0)
+
+
+func buy_baby(slot: int) -> bool:
+	var price: int = Balance.integer("store.price")
+	if funds < price or room() == 0:
+		return false
+	var baby: RefCounted = store_baby(slot)
+	if baby == null:
+		return false
+	funds -= price
+	sold.append(slot)
+	_join(baby)
+	selected = baby.id
+	return true
 
 
 func idle() -> Array[RefCounted]:
@@ -508,11 +520,7 @@ func next_day() -> void:
 		if kin != "":
 			_first(["species", kin], float(Legends.data().species_first), Legends.one(kin).species)
 	eggs = waiting
-	if visitor != null:
-		visitor_days -= 1
-		if visitor_days <= 0:
-			_tell("news_left", {"name": visitor.genome.name})
-			visitor = null
+	sold.clear()
 
 
 ## What a child gives away about its parents, as news.
@@ -652,7 +660,7 @@ func _become_legend(kaiju: RefCounted, legend: String) -> void:
 	news.push_front({"text": "news_legend_first" if is_first else "news_legend", "args": {"name": kaiju.genome.name, "was": was, "legend": Legends.one(legend).name, "verse": Legends.one(legend).verse}, "id": kaiju.id})
 
 
-## The party's day in the city: growth, essence and perhaps a follower.
+## The party's day in the city: growth, essence and pay.
 func _rampage() -> void:
 	report = {}
 	if party.is_empty():
@@ -670,11 +678,6 @@ func _rampage() -> void:
 		var finds: float = Parts.worth(kaiju.working(), "find")
 		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) + finds else 1
 		kaiju.fatigue = mini(kaiju.fatigue + roundi(float(Rampage.district(where.id).fatigue) * Parts.worth(kaiju.working(), "rampage")), 100)
-		if visitor == null and (rng.randf() < float(Rampage.data().meet_chance) * (1.0 + 2.0 * finds) or is_all_kin()):
-			visitor = Kaiju.make(Genome.wild(rng), 0.3)
-			# One more, as tonight counts too.
-			visitor_days = Balance.integer("visitor_days") + 1
-			_tell("news_met", {"name": kaiju.genome.name, "species": visitor.species()})
 	essence[where.element] = essence.get(where.element, 0) + report.amount
 	funds += report.paid
 
@@ -692,6 +695,7 @@ func raiders() -> Array[RefCounted]:
 ## The night of a raid: whoever stands watch fights it, and may die of it.
 func _raid(guards: Array[RefCounted]) -> void:
 	raid_report = {}
+	damaged = ""
 	if day != raid_day:
 		return
 	var against: Array[RefCounted] = raiders()
@@ -712,6 +716,11 @@ func _raid(guards: Array[RefCounted]) -> void:
 		_win_raid(against[0])
 	else:
 		_plunder()
+		# Survivors can still turn the raiders aside from the city.
+		if raid_report.fallen.size() == guards.size():
+			var districts: Array = Rampage.data().districts.keys()
+			districts.erase(report.get("district", ""))
+			damaged = districts[hash([seed_value, day, "damage"]) % districts.size()]
 		for exile in exiles:
 			if exile.kaiju.id == raid_exile:
 				exile.back = day + 1

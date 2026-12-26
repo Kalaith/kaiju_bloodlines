@@ -141,8 +141,9 @@ func check_siblings_and_fresh_blood():
 		_check("a parent and siblings are stuck", stuck.is_all_kin())
 		stuck.join_party(stuck.roster[0])
 		stuck.next_day()
-		_check("so a rampage always brings a wild one", stuck.visitor != null, "seed %d" % (seed_value + 50))
-		stuck.answer_visitor(true)
+		_check("demolition brings no stranger", stuck.roster.size() == 3)
+		stuck.funds += Run.Balance.integer("store.price")
+		_check("the store offers unrelated blood", stuck.buy_baby(0))
 		_check("which ends it", not stuck.is_all_kin())
 	return verdict()
 
@@ -303,7 +304,6 @@ func check_the_lab_fills_up_in_time():
 				if step == 1 and run.join_party(kaiju):
 					outings += 1
 			run.next_day()
-			run.answer_visitor(true)
 			for id: String in Genes.STATS.map(func(stat: String) -> String: return Machines.all(stat)[0]):
 				if Machines.buy(run, id) and run.machines.size() == 1:
 					first.append(outings)
@@ -372,27 +372,28 @@ func check_grounds_aim_and_rampages_grow():
 	return verdict()
 
 
-func check_wild_kaiju_only_come_by_invitation():
+func check_baby_store():
 	var run: RefCounted = Run.new_game(4)
-	for i in range(60):
-		run.next_day()
-	_check("nobody turns up unasked", run.roster.size() == 2 and run.visitor == null)
-	_check("everyone left alone is idle", run.idle().size() == 2)
-	var waited: int = 0
-	while run.visitor == null and waited < 100:
-		run.join_party(run.roster[0])
-		run.next_day()
-		waited += 1
-	_check("a rampage meets one", run.visitor != null, "%d days" % waited)
-	_check("which waits outside the roster", run.roster.size() == 2 and run.visitor_days == 3, str(run.visitor_days))
-	var data: Dictionary = run.snapshot()
-	_check("and is saved", Run.problems(data).is_empty() and Run.from_snapshot(data).visitor.genome.name == run.visitor.genome.name)
-	for i in range(3):
-		run.next_day()
-	_check("ignored, it leaves", run.visitor == null and run.roster.size() == 2)
+	var price: int = Run.Balance.integer("store.price")
+	var first: Dictionary = run.store_baby(0).genome.snapshot()
+	var before: int = run.rng.state
+	var second: Dictionary = run.store_baby(1).genome.snapshot()
+	_check("browsing is stable", first == run.store_baby(0).genome.snapshot() and run.rng.state == before)
+	_check("no credit", not run.buy_baby(0) and run.funds == 0)
+	run.funds = 2 * price
+	_check("invalid offers", not run.buy_baby(-1) and not run.buy_baby(Run.Balance.integer("store.count")))
+	_check("the chosen baby joins", run.buy_baby(0) and run.current().genome.snapshot() == first and run.current().growth == 0.0)
+	_check("a new founder", run.current().parents.is_empty() and run.current().id == 3 and run.day == 1)
+	_check("charge once", not run.buy_baby(0) and run.funds == price)
+	var data: Dictionary = JSON.parse_string(JSON.stringify(run.snapshot()))
+	_check("valid store save", Run.problems(data).is_empty())
 	var again: RefCounted = Run.from_snapshot(data)
-	again.answer_visitor(true)
-	_check("welcomed, it joins", again.roster.size() == 3 and again.current() == again.roster[2] and again.visitor == null)
+	_check("same stock after loading", again.store_baby(0) == null and again.store_baby(1).genome.snapshot() == second)
+	again.next_day()
+	_check("new stock tomorrow", again.store_baby(0).genome.snapshot() != first)
+	for bad: Variant in [null, [-1], [0, 0], [1.5], ["x"], [999]]:
+		data.sold = bad
+		_check("bad stock rejected", not Run.problems(data).is_empty())
 	return verdict()
 
 

@@ -51,7 +51,8 @@ var _falling: Array[Dictionary] = []
 var _many: Dictionary = {}
 var _built: Node3D
 var _marks: Dictionary = {}
-var _smoke: CPUParticles3D
+var _plumes: Array[CPUParticles3D] = []
+var _damaged: String = ""
 var _smoking: String = ""
 var _dust: Array[CPUParticles3D] = []
 var _next_dust: int = 0
@@ -128,39 +129,56 @@ func add_landmark(id: String, at: Vector3, size: float) -> void:
 		mark.add_child(piece)
 
 
-## Smoke over a landmark, or none.
-func smoke_over(id: String) -> void:
-	if id == _smoking:
+## Scheduled demolition and raid damage can happen on the same night.
+## A damaged landmark slumps until the city's repair crews finish.
+func smoke_over(id: String, damaged: String) -> void:
+	if id == _smoking and damaged == _damaged:
 		return
+	if _marks.has(_damaged):
+		_marks[_damaged].rotation.z = 0.0
+		_marks[_damaged].scale.y = _marks[_damaged].scale.x
 	_smoking = id
-	if _smoke != null:
-		_smoke.queue_free()
-		_smoke = null
-	if not _marks.has(id):
-		return
-	_smoke = Tracks.dust(46)
-	_smoke.one_shot = false
-	_smoke.explosiveness = 0.0
-	_smoke.lifetime = 7.0
-	_smoke.preprocess = 7.0
-	_smoke.direction = Vector3(0.25, 1, 0)
-	_smoke.spread = 9.0
-	_smoke.initial_velocity_min = 0.9
-	_smoke.initial_velocity_max = 1.5
-	_smoke.damping_min = 0.0
-	_smoke.damping_max = 0.1
-	_smoke.gravity = Vector3(0.12, 0.05, 0)
-	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	_smoke.emission_sphere_radius = 0.7
-	_smoke.scale_amount_min = 1.8
-	_smoke.scale_amount_max = 3.2
+	_damaged = damaged
+	for plume: CPUParticles3D in _plumes:
+		plume.queue_free()
+	_plumes.clear()
+	if _marks.has(id):
+		_add_smoke(id, false)
+	if _marks.has(damaged):
+		var mark: Node3D = _marks[damaged]
+		mark.scale.y = mark.scale.x * 0.5
+		mark.rotation.z = -0.42
+		_add_smoke(damaged, true)
+
+
+func _add_smoke(id: String, emergency: bool) -> void:
+	var plume: CPUParticles3D = Tracks.dust(72 if emergency else 46)
+	_plumes.append(plume)
+	plume.one_shot = false
+	plume.explosiveness = 0.0
+	plume.lifetime = 7.0
+	plume.preprocess = 7.0
+	plume.direction = Vector3(0.25, 1, 0)
+	plume.spread = 9.0
+	plume.initial_velocity_min = 0.9
+	plume.initial_velocity_max = 1.5
+	plume.damping_min = 0.0
+	plume.damping_max = 0.1
+	plume.gravity = Vector3(0.12, 0.05, 0)
+	plume.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	plume.emission_sphere_radius = 0.7
+	plume.scale_amount_min = 1.8
+	plume.scale_amount_max = 3.2
 	var ramp := Gradient.new()
 	ramp.offsets = [0.0, 0.12, 0.6, 1.0]
 	ramp.colors = [Color(1.0, 0.45, 0.12, 0.7), Color(0.14, 0.12, 0.13, 0.75), Color(0.22, 0.21, 0.23, 0.45), Color(0.3, 0.3, 0.32, 0.0)]
-	_smoke.color_ramp = ramp
-	_smoke.position = _marks[id].position + Vector3(0, 0.6, 0)
-	_built.add_child(_smoke)
-	_smoke.emitting = true
+	if emergency:
+		ramp.set_color(1, Color(0.86, 0.19, 0.04, 0.95))
+		ramp.set_color(2, Color(0.09, 0.06, 0.1, 0.85))
+	plume.color_ramp = ramp
+	plume.position = _marks[id].position + Vector3(0, 0.6, 0)
+	_built.add_child(plume)
+	plume.emitting = true
 
 
 ## The blow is felt around: up to `most` of the nearest buildings come down.

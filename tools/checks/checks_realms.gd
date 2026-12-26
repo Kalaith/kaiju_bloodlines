@@ -170,7 +170,6 @@ func check_there_is_always_more():
 
 
 func _play_day(run: RefCounted) -> void:
-	run.answer_visitor(true)
 	var strongest: Array[RefCounted] = run.roster.duplicate()
 	strongest.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return a.strength() > b.strength())
 	for kaiju in strongest:

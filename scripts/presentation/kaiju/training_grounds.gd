@@ -7,8 +7,6 @@ const PAD = preload("res://shaders/pad.gdshader")
 const TUFT = preload("res://shaders/tuft.gdshader")
 const REST: String = "rest"
 const CITY: String = "city"
-## Where a visitor waits, off to the side of the bed.
-const WILD: String = "wild"
 ## Where the retired still are, behind the fence.
 const MEADOW: String = "meadow"
 ## Standing watch, outside the front fence.
@@ -151,8 +149,6 @@ func _rows(resting: int) -> int:
 
 ## Where the kaiju that is `index` of `count` in a place stands.
 func stand(job: String, index: int, count: int) -> Vector3:
-	if job == WILD:
-		return Vector3(0.95 * _patch, 0, half.y - 0.74 * _patch)
 	if job == MEADOW:
 		return _meadow_at() + Vector3((index - 1) * 0.92, 0, 0.05) * _patch
 	if spots.has(job) and job != REST:
@@ -184,7 +180,7 @@ func place_at(point: Vector3) -> String:
 	return REST if out <= 1.0 else ""
 
 
-## Where the nest is: at the front, between the bone and a visitor.
+## Where the nest is: at the front, beside the bone.
 func nest_at() -> Vector3:
 	return Vector3(0, 0, half.y - 0.56 * _patch)
 

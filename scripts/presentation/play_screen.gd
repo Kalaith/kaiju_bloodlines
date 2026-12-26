@@ -20,6 +20,7 @@ const KaijuCard = preload("res://scripts/presentation/ui/kaiju_card.gd")
 const ChangeScene = preload("res://scripts/presentation/change_scene.gd")
 const DayHeading = preload("res://scripts/presentation/ui/day_heading.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
+const Store = preload("res://scripts/presentation/ui/kaiju_store.gd")
 const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
 const Mood = preload("res://scripts/rules/mood.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
@@ -43,7 +44,7 @@ var buttons: Dictionary = {}
 var _heading: DayHeading
 var machines: LabPanel
 var _row: HBoxContainer
-var _offer: PanelContainer
+var _store: Store
 var _rampage: RampagePanel
 var _raid: RaidPanel
 var _wilds: WildsPanel
@@ -96,8 +97,6 @@ func _ready() -> void:
 	_over.add_child(_labels)
 	_heading = DayHeading.new()
 	add_child(_heading)
-	_offer = Style.ui.panel(0.92, 14)
-	_offer.custom_minimum_size.x = 828
 	_rampage = RampagePanel.new(self)
 	_raid = RaidPanel.new(self)
 	_wilds = WildsPanel.new(self)
@@ -107,7 +106,6 @@ func _ready() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(_raid)
 	top.add_child(_wilds)
-	top.add_child(_offer)
 	top.add_child(_rampage)
 	_top = top
 	add_child(top)
@@ -153,7 +151,6 @@ func refresh() -> void:
 	buttons.clear()
 	_heading.fill(main.run)
 	_fill_bar()
-	_fill_offer()
 	_rampage.fill(main.run)
 	_raid.fill(main.run)
 	_wilds.fill(main.run.wilds_report)
@@ -177,8 +174,6 @@ func _float_gains() -> void:
 func show_paddock() -> void:
 	var elders: Array[RefCounted] = Meadow.kaiju_in(main.run)
 	var here: Array = main.run.roster + elders
-	if main.run.visitor != null:
-		here.append(main.run.visitor)
 	stage.selected = main.run.selected if card.visible and card.page != "parents" else NOBODY
 	var worn: Array[int] = []
 	worn.assign(main.run.roster.filter(func(one: RefCounted) -> bool: return main.run.too_tired(one, one.job)).map(func(one: RefCounted) -> int: return one.id))
@@ -187,7 +182,7 @@ func show_paddock() -> void:
 	# It smokes until the next morning, also once its report is put away.
 	if _smoking.get("day", 0) != main.run.day or not main.run.report.is_empty():
 		_smoking = {"day": main.run.day, "district": main.run.report.get("district", "")}
-	stage.city.smoke_over(_smoking.district)
+	stage.city.smoke_over(_smoking.district, main.run.damaged)
 	stage.moods = Mood.all(main.run)
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, main.run.works.keys())
 	var colours: Dictionary = {}
@@ -214,14 +209,14 @@ func _process(delta: float) -> void:
 	_floats.step(delta)
 	_keep_words_clear()
 	_over.queue_redraw()
-	_over.visible = stage.focus == NOBODY
+	_over.visible = stage.focus == NOBODY and _store == null
 
 
 ## Tells the labels what lies over the paddock now.
 func _keep_words_clear() -> void:
 	_labels.blocked.clear()
 	_labels.blocked.append(Rect2(_heading.position + _heading.plate().position, _heading.plate().size))
-	for panel: Control in [_raid, _wilds, _offer, _rampage, _bar]:
+	for panel: Control in [_raid, _wilds, _rampage, _bar]:
 		if panel.is_visible_in_tree():
 			_labels.blocked.append(panel.get_global_rect())
 	_labels.rising.clear()
@@ -252,27 +247,26 @@ func _rise(at: Vector2, text: String, colour: Color) -> void:
 	_floats.add(at, text, colour)
 
 
-func _fill_offer() -> void:
-	for child in _offer.get_children():
-		_offer.remove_child(child)
-		child.queue_free()
-	var wild: RefCounted = main.run.visitor
-	_offer.visible = wild != null
-	if wild == null:
-		return
-	var row: HBoxContainer = Style.ui.hbox(12)
-	_offer.add_child(row)
-	var text: Label = Style.ui.wrapped(Text.format("visitor_offer", {"species": wild.species(), "name": wild.genome.name, "days": main.run.visitor_days}), SMALL)
-	text.custom_minimum_size.x = 440
-	row.add_child(text)
-	buttons.welcome = Style.ui.button(Text.label("visitor_welcome"), _on_visitor.bind(true), true, SMALL)
-	buttons.welcome.disabled = main.run.room() == 0
-	if main.run.room() == 0:
-		text.text += " " + Text.label("visitor_no_room")
-	buttons.refuse = Style.ui.button(Text.label("visitor_refuse"), _on_visitor.bind(false), false, SMALL)
-	row.add_child(buttons.welcome)
-	row.add_child(buttons.refuse)
-	_offer.reset_size()
+func _open_store() -> void:
+	_store = Store.new(self)
+	for panel: Control in [_bar, _top, _heading, _over, card, machines]:
+		panel.hide()
+	add_child(_store)
+
+
+func close_store(bought: bool = false) -> void:
+	_store.queue_free()
+	_store = null
+	_bar.show()
+	_top.show()
+	_heading.show()
+	if stage.focus != NOBODY:
+		stage.overview()
+	if bought:
+		open_card(main.run.selected)
+		_done("following")
+	else:
+		_after.call_deferred("store")
 
 
 func _fill_bar() -> void:
@@ -283,6 +277,7 @@ func _fill_bar() -> void:
 	_bar_button("card", Text.label("play_hide_card" if card.visible else "play_card"), _toggle_card)
 	_bar_button("pair", Text.label("lab_breed"), _on_breed)
 	_bar_button("book", Text.label("book_open"), main.open_book)
+	_bar_button("store", Text.label("store_open"), _open_store)
 	_bar_button("machines", Text.label("play_machines"), _toggle_machines)
 	_bar_button("fight", Text.label("play_fight"), main.open_fight)
 	_bar_button("next", Text.label("play_next_day"), _on_next_day, true)
@@ -648,11 +643,6 @@ func _on_report_read() -> void:
 	_done("next")
 
 
-func _on_visitor(welcome: bool) -> void:
-	main.run.answer_visitor(welcome)
-	_done("next")
-
-
 ## A click on the paddock: opens that kaiju's card, or picks the mate being
 ## asked for. A training ground opens what can be bought for it, and the grass
 ## closes whatever is open.
@@ -785,7 +775,10 @@ func _release(at: Vector2) -> void:
 
 ## Back closes the card or the machines first; then it is main's.
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and card.visible:
+	if event.is_action_pressed("ui_cancel") and _store != null:
+		get_viewport().set_input_as_handled()
+		close_store()
+	elif event.is_action_pressed("ui_cancel") and card.visible:
 		get_viewport().set_input_as_handled()
 		close_card()
 	elif event.is_action_pressed("ui_cancel") and machines.visible:

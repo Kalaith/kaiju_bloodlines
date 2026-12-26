@@ -3,11 +3,12 @@
 ## Pitch
 
 A monster collector about raising kaiju and the generations that follow them.
-What you raise a kaiju to be shows on its body.
+What you raise a kaiju to be shows on its body. City Hall has hired your lab to
+protect the city from wild monsters and flatten a very specific list of buildings.
 
 ## Status
 
-Raising works: days pass, kaiju train, rampage and rest, grow up, evolve, breed
+Raising works: days pass, kaiju train, work demolition jobs and rest, grow up, evolve, breed
 and hatch, and teams of up to three fight a ladder of rivals. The paddock is
 limited, so kaiju retire, are exiled, fall guarding it or are lost in the wilds, and evolution goes on
 through endless realms. The generator's lab stays on the title screen as an unsaved sandbox.
@@ -35,8 +36,8 @@ through endless realms. The generator's lab stays on the title screen as an unsa
   parents. Half-siblings and cousins may, at no price. They are giant monsters; they will be fine.
 - A new game tells the player little. More is learned by raising kaiju, or by buying
   machines for the lab, but dangers are always shown.
-- The player runs a funded lab. The people who rebuild the city pay for the
-  rampages, because they need a reason to rebuild it.
+- Watch protects the city. At the City gate, demolition crews earn funding for
+  new equipment and baby kaiju. An unplanned attack never earns demolition pay.
 - The paddock stays homely. Lab machines may stand in it, but it never becomes
   a containment yard; the dog bed and the bone stay.
 
@@ -63,7 +64,7 @@ through endless realms. The generator's lab stays on the title screen as an unsa
 - **The city** (`city.gd`) has a look and a landmark for each district, and traffic.
   Every challenge is fought in one of them, taking turns. Hard blows and falls bring
   down buildings nearby. All landmarks stand beyond the paddock's gate, and the
-  district of last night's rampage smokes until the next morning.
+  district of last night's demolition smokes until the next morning.
 - **Blows** follow the arms: claws swipe, fists slam, scythes slash and pincers
   thrust, and every third blow is the tail or a bite. Each element has its own impact.
   Hard ones freeze for a moment and shake the camera, and a fall raises dust.
@@ -91,12 +92,12 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Each stat has a training ground in the paddock with room for two. Two equals
   there spar: both gain more and tire more. Beside one that has evolved
   further, the other learns and gains more still.
-- Any day, up to three can go on a rampage in one of three city districts
+- Any day, up to three can take a demolition job in one of three city districts
   instead (`data/rampages.json`, `rampage.gd`). Grounds are directed training
-  and rampages undirected: they give more growth, but only part of it in the
+  and demolition jobs less so: they give more growth, but only part of it in the
   district's stat, and it only fills free room. They tire far more, bring home
   the district's essence, and each kaiju is back at its place the next day.
-- The rebuilders pay for every kaiju sent, more for each form and realm it has but
+- The city pays for every kaiju sent, more for each form and realm it has but
   never for its strength. Fights and raids pay nothing. Districts trade off: Glass
   Towers pays most and grows least, the Foundry the other way round. The offer
   shows the pay of the whole party.
@@ -121,17 +122,19 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
 - Evolving is not the player's to press, and the game never says what it takes.
   Each night a grown kaiju trained enough for a form has a 5% chance
   (`evolve_chance`) to take it, or one of them at random if several are open.
-- Rampages, won fights and beaten raids bring essence home (see Essence).
+- Demolition jobs, won fights and beaten raids bring essence home (see Essence).
 - Two rested adults lay an egg that hatches in three days. Parent and child
-  cannot breed, nor can siblings. When no two in the paddock are far enough apart,
-  the next rampage is sure to bring a wild kaiju home. Eggs lie in a nest at the front of the paddock in the colours
+  cannot breed, nor can siblings. Eggs lie in a nest at the front of the paddock in the colours
   of the kaiju inside, rocking on their last day, and hatchlings walk out of it.
   Breeding starts from the bar (choose both parents) or a kaiju's own card.
 - The paddock is the home view and the interface: dragging a kaiju to a place
   gives it that job, and clicking it opens a card with everything else. Tired
   kaiju are sent to a giant bed in the middle, which has room for all. A rested kaiju with no job is flagged as idle.
-- Wild kaiju never join by themselves. One sometimes follows a rampage home and
-  waits three days for the player to welcome it or send it away.
+- **Kaiju Store.** The player can buy a baby even when no two kaiju can breed.
+  Three babies are offered each day for $12 each (`store` in `data/balance.json`).
+  Each is a new founder at zero growth. A purchase takes one free place and no time.
+  Eggs and absent kaiju keep their places. Stock follows the seed and day, and sold
+  places stay sold after a reload. No kaiju follow a demolition crew home.
 
 ## The morning after
 
@@ -152,12 +155,12 @@ Effects are in `data/parts.json`, what calls for what in `data/growth.json`; rul
 - Three gene slots that wild kaiju have empty and mutation never fills. They come from
   a form, a realm or a kaiju's own life, and are inherited like horns.
 - **Limbs:** second arms strike once more now and then, extra heads dodge more, and
-  extra legs take less damage and tire less on rampages. Legs grow behind the first
+  extra legs take less damage and tire less on demolition jobs. Legs grow behind the first
   pair, whatever the stance, and step one after another from the back. Asura,
   Fortress, Reaper and Hydra have them by nature and pass them on, but their own
   ability already covers them, so they do not count twice.
 - **Senses:** a third eye sees through dodging, antennae on watch feel a raid two days
-  sooner, and heat pits find more essence and wild kaiju on rampages.
+  sooner, and heat pits find more essence on demolition jobs.
 - **Quiet organs** share the slot with powers: a second heart heals slowly in a fight
   and rests faster, and an ember gland makes more of any essence met.
 - **Parts grow from living.** Once before it evolves and once in each form, a grown
@@ -179,7 +182,7 @@ Effects are in `data/parts.json`, what calls for what in `data/growth.json`; rul
 Rules in `life.gd`.
 
 - Each kaiju counts what it lives through: days on each ground, beside another and on
-  watch, rampages by district, fights and raids and how they ended, blows taken, and
+  watch, demolition jobs by district, fights and raids and how they ended, blows taken, and
   the most enemies it faced at once.
 - Whoever leaves keeps a whole page: parents, genes, final body and record. So the
   bloodline can be followed back to the first two.
@@ -192,7 +195,7 @@ the bar or a kaiju's card. It is worked out from the run each time and never sav
 
 - **Family:** one kaiju in the middle, up to four generations above it and its children
   below. Everyone is a button that puts them in the middle.
-- **Houses:** each wild kaiju that joined founded one. Its strength is its share of the
+- **Houses:** each starter and purchased baby founded one. Its strength is its share of the
   blood of all living. Exiles still out there and eggs keep a house alive; without
   either it is extinct, and the book says since when and who was last.
 - **Mutations** are named after whoever had them first and followed gene by gene through
@@ -212,7 +215,7 @@ Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.
 - Every kaiju is a blend of elements. It is born 75% the gene that shows and 25%
   the hidden one, or pure if both are the same.
 - Exposure pulls the blend: absorbing essence (one at a time, from its card),
-  training beside another kaiju, a rampage in a district, and being struck in a
+  training beside another kaiju, a demolition job in a district, and being struck in a
   fight or, twice as much, in a raid. Elements in its genes take more easily.
 - Once one element passes 65%, or two share it with neither that high, the blend
   points at something new and any night may turn the kaiju into it. If both genes
@@ -322,7 +325,7 @@ Rules in `knowledge.gd`.
 Numbers are in `data/raids.json`; rules in `leaving.gd` and `raid.gd`.
 
 - Kaiju and eggs together fill at most ten places (`paddock.places`). With none
-  free, nobody breeds and no wild kaiju can be welcomed.
+  free, nobody breeds and no baby can be bought.
 - **Retiring** is for final forms. The bloodline grows stronger for good, more
   so for a kaiju of a high realm: everyone born from then on is that much
   stronger.
@@ -380,12 +383,16 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
 - A guard brought down may die: less likely if the raid is beaten off. The risk
   is worked out from the real teams and shown before a kaiju is put there.
 - With nobody on watch, or a lost raid, the raiders take half of all essence and
-  an egg. They never touch the kaiju.
+  an egg. If nobody defended or every guard died, a district takes unexpected
+  damage too. A knocked-out guard who survives can still protect the city.
+  The damaged landmark leans and smokes through the following day, even after
+  reloading. Repairs cost the lab nothing. If a crew was working that night,
+  the damage hits a different district and the city pays for the assigned job.
 
 ## Insight
 
 - Insight is what a kaiju learns from living rather than training: standing
-  watch, far more from living through a raid, some from fights and rampages.
+  watch, far more from living through a raid, some from fights and demolition jobs.
 - Each point raises the nightly chance to evolve, up to a limit. Evolving
   spends it all. So guards evolve soonest and die soonest.
 
@@ -430,11 +437,11 @@ Rules in `legends.gd`, everything else in `data/legends.json`.
 
 | Legend | Ancestry | Environment | Experience | Ability |
 |---|---|---|---|---|
-| Cinder Phoenix | a parent or grandparent of Fire fell on watch | 5 rampages in the Foundry | Fire with wings, brought down in a raid and lived | rises once a fight with a fifth of its health |
-| Harbour King | an unbroken line of 3 of Water, itself included | 10 rampages in the Harbour | grew limbs by itself | strikes every enemy in its fight |
-| Old Worldroot | both parents retired, generation 4 or later | 20 days beside others, never rampaged | 60 days old, no fight or raid lost | heals all allies, wherever they fight |
+| Cinder Phoenix | a parent or grandparent of Fire fell on watch | 5 demolition jobs in the Foundry | Fire with wings, brought down in a raid and lived | rises once a fight with a fifth of its health |
+| Harbour King | an unbroken line of 3 of Water, itself included | 10 demolition jobs in the Harbour | grew limbs by itself | strikes every enemy in its fight |
+| Old Worldroot | both parents retired, generation 4 or later | 20 days beside others, never worked demolition | 60 days old, no fight or raid lost | heals all allies, wherever they fight |
 
-| Chimera | all seven elements among it and its ancestors | rampages in 5 different districts | 2 parts it grew by itself | strong against every element, weak against none |
+| Chimera | all seven elements among it and its ancestors | demolition jobs in 5 different districts | 2 parts it grew by itself | strong against every element, weak against none |
 | Last Heir | nobody else alive or in an egg has the blood of one of its founders, whose house once had 4 | 10 days on watch | 40 days old, 2 raids won | hits 15% harder and takes less while no ally stands |
 
 - A compound counts as both its elements. A parent in the meadow counts as retired.

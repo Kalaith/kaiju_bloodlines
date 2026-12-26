@@ -25,11 +25,10 @@ func check_the_paddock_fills_up():
 	_check("an egg takes it", run.breed(run.roster[0], run.roster[1]) and run.room() == 0)
 	_check("then nobody breeds", not run.breed(run.roster[2], run.roster[3]) and run.breeding_block(run.roster[2], run.roster[3]) == "paddock_full"
 		and run.parent_block(run.roster[2]) == "paddock_full")
-	run.visitor = run.roster[0].from_snapshot(run.roster[0].snapshot())
-	run.answer_visitor(true)
-	_check("nor is a visitor welcomed", run.visitor != null and run.roster.size() == 9)
+	run.funds = 100
+	_check("an egg reserves its place against a purchase", not run.buy_baby(0) and run.funds == 100)
 	_check("exile makes room", Leaving.exile(run, run.roster[4]) and run.room() == 1)
-	_check("for the visitor", run.roster.size() == 8)
+	_check("for a new baby", run.buy_baby(0) and run.roster.size() == 9)
 	return verdict()
 
 
@@ -127,6 +126,35 @@ func check_an_open_paddock_is_plundered():
 	_check("half the essence and an egg are gone", run.essence.fire == 3 and run.eggs.is_empty() and run.raid_report.lost == 4 and run.raid_report.egg, str(run.essence))
 	_check("nobody is hurt", run.roster.size() == 4 and run.gone.is_empty())
 	_check("raids get no harder for it", run.raid_rank == 0)
+	_check("unguarded city hit", run.damaged != "")
+	var loaded: RefCounted = Run.from_snapshot(run.snapshot())
+	_check("damage survives a reload", loaded.damaged == run.damaged)
+	loaded.next_day()
+	_check("repairs finish tomorrow", loaded.damaged == "")
+	return verdict()
+
+
+func check_only_a_lost_watch_leaves_the_city_exposed():
+	var deaths: int = 0
+	var survivors: int = 0
+	for i in range(48):
+		var run: RefCounted = _grown(700 + i, 4, 0.05)
+		run.day = run.raid_day
+		run.raid_rank = 12
+		run.set_job(run.roster[0], "watch")
+		run.join_party(run.roster[1])
+		run.next_day()
+		_check("a real defense", run.raid_report.battle != null and not run.report.is_empty())
+		if run.raid_report.won:
+			_check("victory protects the city", run.damaged == "")
+		elif run.raid_report.fallen.is_empty():
+			survivors += 1
+			_check("a knockout is not a death", run.damaged == "")
+		else:
+			deaths += 1
+			_check("another district was hit", run.damaged != "" and run.damaged != run.report.district)
+		_check("only planned demolition pays", run.funds == run.report.paid)
+	_check("both outcomes exercised", deaths > 0 and survivors > 0)
 	return verdict()
 
 
@@ -201,7 +229,6 @@ func check_raids_can_be_held():
 		var lost: int = 0
 		var fallen: int = 0
 		for i in range(100):
-			run.answer_visitor(true)
 			for kaiju: RefCounted in run.roster:
 				var job: String = Genes.STATS[kaiju.id % 4]
 				if Raid.is_seen(run) and run.set_job(kaiju, "watch"):

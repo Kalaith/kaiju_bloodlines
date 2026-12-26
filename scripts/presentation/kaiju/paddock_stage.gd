@@ -95,10 +95,10 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted]) -> void:
 	var most: float = 0.0
 	var crowd: Dictionary = {}
-	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return opened and one.growth == 0.0).map(func(one: RefCounted) -> int: return one.id)
+	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return opened and one.growth == 0.0 and not one.parents.is_empty()).map(func(one: RefCounted) -> int: return one.id)
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
-		var place: String = Grounds.CITY if one.id in party else (Grounds.WILD if one.id == 0 else (Grounds.MEADOW if one in elders else one.job))
+		var place: String = Grounds.CITY if one.id in party else (Grounds.MEADOW if one in elders else one.job)
 		crowd[place] = crowd.get(place, []) + [one.id]
 	_patch = PATCH * snappedf(most, 0.1)
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())

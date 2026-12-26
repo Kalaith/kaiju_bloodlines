@@ -33,10 +33,13 @@ func check_save_round_trip():
 	SaveGame.use_path(path)
 	var run: RefCounted = _played(11)
 	_check("an egg is waiting", run.eggs.size() == 1)
+	_check("buy a baby before saving", run.buy_baby(1))
+	run.damaged = "harbour"
 	_check("the game saves", SaveGame.save_run(run), SaveGame.last_error())
 	var loaded: RefCounted = SaveGame.load_run()
 	_check("the game loads", loaded != null, SaveGame.last_error())
 	if loaded != null:
+		_check("the purchase and repairs survive", loaded.store_baby(1) == null and loaded.damaged == "harbour" and loaded.current().growth == 0.0)
 		for one: RefCounted in [run, loaded]:
 			for i in range(5):
 				one.next_day()
@@ -61,6 +64,8 @@ func check_damaged_save_refused():
 			func(data: Dictionary) -> void: data.roster[1].job = "juggle",
 			func(data: Dictionary) -> void: data.roster = [],
 			func(data: Dictionary) -> void: data.selected = 99,
+			func(data: Dictionary) -> void: data.damaged = "nowhere",
+			func(data: Dictionary) -> void: data.erase("sold"),
 			func(data: Dictionary) -> void: data.party = [99],
 			func(data: Dictionary) -> void: data.district = 7,
 			func(data: Dictionary) -> void: data.eggs = [{"days": 2}]]:

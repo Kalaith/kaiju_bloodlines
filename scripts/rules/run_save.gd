@@ -1,6 +1,7 @@
 extends RefCounted
 ## A game as plain data for the save file, back again, and what is wrong with a
 ## damaged one. Anything new in run.gd belongs in all three.
+const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Det = preload("res://addons/hatchery/core/det.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -15,7 +16,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 	return {"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
-		"visitor": {} if run.visitor == null else run.visitor.snapshot(), "visitor_days": run.visitor_days, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
+		"sold": run.sold.duplicate(), "damaged": run.damaged, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
 		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile, "guard_order": run.guard_order.duplicate(),
 		"meadow": run.meadow.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "eggs": one.eggs, "rest": one.rest}),
 		"wilds": run.wilds.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back, "risk": one.risk}),
@@ -39,9 +40,9 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	for egg: Dictionary in data.eggs:
 		run.eggs.append({"genome": egg.genome.duplicate(true), "days": int(egg.days),
 			"parents": egg.parents.map(func(id: Variant) -> int: return int(id))})
-	if not data.get("visitor", {}).is_empty():
-		run.visitor = Kaiju.from_snapshot(data.visitor)
-		run.visitor_days = int(data.visitor_days)
+	run.damaged = data.damaged
+	for slot: Variant in data.sold:
+		run.sold.append(int(slot))
 	run.rank = int(data.get("rank", 0))
 	run.champions.assign(data.champions)
 	for id: Variant in data.party:
@@ -130,11 +131,17 @@ static func problems(data: Dictionary) -> Array[String]:
 				errors.append("save: an exile is damaged")
 			else:
 				errors.append_array(Kaiju.problems(one.get("kaiju")))
-	var wild: Variant = data.get("visitor", {})
-	if not wild is Dictionary or (not wild.is_empty() and not Genome._number(data.get("visitor_days"))):
-		errors.append("save: the visitor is damaged")
-	elif not wild.is_empty():
-		errors.append_array(Kaiju.problems(wild))
+	if not data.get("damaged") is String or (data.damaged != "" and not Rampage.data().districts.has(data.damaged)):
+		errors.append("save: unknown damaged district")
+	if not data.get("sold") is Array:
+		errors.append("save: missing store purchases")
+	else:
+		var slots: Array[int] = []
+		for slot: Variant in data.sold:
+			if not Genome._number(slot) or slot < 0 or slot >= Balance.integer("store.count") or int(slot) != slot or int(slot) in slots:
+				errors.append("save: invalid store purchase")
+				break
+			slots.append(int(slot))
 	for element: Variant in data.essence:
 		if not Genes.data().elements.has(element) or not Genome._number(data.essence[element]):
 			errors.append("save: the essence is damaged")

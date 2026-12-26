@@ -77,6 +77,8 @@ func _fill_stores(run: RefCounted) -> void:
 		lines.append(Text.format("play_eggs", {"count": run.eggs.size(), "days": soonest}))
 	for trip: Dictionary in run.wilds:
 		lines.append(Text.format("wilds_away", {"name": trip.kaiju.genome.name, "days": trip.back - run.day}))
+	if run.damaged != "" and run.raid_report.is_empty():
+		lines.append(Text.format("city_repairs", {"name": Run.Rampage.district(run.damaged).name}))
 	_stores.text = "\n".join(lines)
 
 
@@ -92,7 +94,8 @@ func _fill_warning(run: RefCounted) -> void:
 	var text: String = Text.label("raid_tonight") if days == 0 else Text.format("raid_soon", {"days": days})
 	if run.raid_exile != 0:
 		text += " " + Text.format("raid_exile", {"name": team[0].genome.name})
-	_warning.text = text + "\n" + "\n".join(who)
+	var danger: String = Text.label("raid_exposed" if Raid.guards(run).is_empty() else "raid_stakes")
+	_warning.text = text + "\n" + "\n".join(who) + "\n" + danger
 
 
 ## Only what is out of the ordinary; training floats over whoever did it.
@@ -100,6 +103,17 @@ func _fill_news(run: RefCounted) -> void:
 	for child in _news.get_children():
 		_news.remove_child(child)
 		child.queue_free()
+	# Keep the opening instructions available after a reload. The first job
+	# appears when the starters reach the gate's minimum size.
+	if run.day == 1 and run.news.is_empty():
+		_add_news(Text.label("news_start"))
+	elif run.party.is_empty() and not Raid.is_seen(run) and run.room() > 0 and run.is_all_kin():
+		_add_news(Text.label("city_kin"))
+	elif run.day > 1 and run.party.is_empty() and run.funds == 0:
+		var threshold: float = float(Run.Rampage.data().from_growth)
+		var growth: float = run.roster.map(func(one: RefCounted) -> float: return one.growth).max()
+		if growth >= threshold and growth - Run.Balance.number("growth_per_day") < threshold:
+			_add_news(Text.label("city_first_job"))
 	var lines: Array = run.news.filter(func(one: Dictionary) -> bool: return one.text not in Run.DAILY)
 	for i in range(mini(lines.size(), NEWS_LINES)):
 		_add_news(Text.format(lines[i].text, lines[i].args))
