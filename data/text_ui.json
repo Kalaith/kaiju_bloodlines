@@ -326,6 +326,7 @@
 		"news_turned": "{name} is {was} no longer. It has become a {species}.",
 		"news_held": "Something stirred in {name}, but its blood is {element} through and through.",
 		"news_hardened": "{name} no longer fears {element}.",
+		"drop_unchanged": "{name} stays assigned to {job}.",
 		"ground_full": "full",
 		"ground_tired": "too tired today",
 		"company_spar": "Sparring with {name}: both gain more and tire more.",

@@ -86,6 +86,10 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
 
 ## Raising
 
+- A rejected drop shows the destination, the reason and the kaiju's
+  unchanged assignment together. An available wilds trip shows its risk
+  while dragging and still asks for confirmation.
+
 - On tall About, Genes and Essence cards the name and bottom actions stay
   in place. Scroll the details with the wheel or Page Up and Page Down.
 

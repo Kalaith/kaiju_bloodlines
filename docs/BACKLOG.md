@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and menus
 
-- [ ] **U05 · Make a rejected drag explain itself.** Check a full ground,
-  exhausted worker, young guard and unsafe wilds trip in `play_screen.gd`.
-  Keep the reason next to the intended destination and clear of the pointer.
-  After release, the prior job must still be obvious. Retest click-away,
-  camera drag and a successful drop.
 - [ ] **U06 · Return to the right control.** Trace keyboard and controller
   focus through Store, Rename, Book, Lab, Pause and Settings. Check Esc and
   controller Back at every depth, including an open text field. Closing one

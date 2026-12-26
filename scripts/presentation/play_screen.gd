@@ -55,7 +55,7 @@ var _risk: float = -1.0
 var _over: Control
 var _top: VBoxContainer
 var _bar: PanelContainer
-var _hand: Label
+var _hand := preload("res://scripts/presentation/ui/drag_note.gd").new()
 var _floats := FloatText.new()
 var _labels: PaddockLabels
 ## Whether breeding was started from the bar, which keeps the card beside it.
@@ -124,10 +124,6 @@ func _ready() -> void:
 	add_child(card)
 	machines = LabPanel.new(self)
 	add_child(machines)
-	_hand = Style.shadowed(Style.ui.label("", 26, Style.palette.accent))
-	_hand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hand.size = Vector2(420, 40)
-	_hand.hide()
 	add_child(_hand)
 	if _morning == null:
 		refresh()
@@ -219,7 +215,7 @@ func _process(delta: float) -> void:
 func _keep_words_clear() -> void:
 	_labels.blocked.clear()
 	_labels.blocked.append(Rect2(_heading.position + _heading.plate().position, _heading.plate().size))
-	for panel: Control in [_raid, _wilds, _rampage, _bar]:
+	for panel: Control in [_raid, _wilds, _rampage, _bar, _hand]:
 		if panel.is_visible_in_tree():
 			_labels.blocked.append(panel.get_global_rect())
 	_labels.rising.clear()
@@ -427,6 +423,7 @@ func _mark_places() -> void:
 			colour = Style.palette.bad if block != "" else (Style.palette.accent if here else Style.palette.text)
 			words = _promise(carried, job)
 			stage.grounds.glow(job, colour if here else Color(colour, 1.0).darkened(0.45))
+		sign.visible = not (carried != null and job == _over_place and (job == WILDS or place_block(carried, job) != ""))
 		_labels.say(job, words)
 		sign.add_theme_color_override("font_color", colour)
 
@@ -470,9 +467,9 @@ func _promise_watch(kaiju: RefCounted) -> String:
 
 func _carry(at: Vector2) -> void:
 	_over_place = stage.place_at(at)
-	_hand.text = main.run.find(_held).genome.name
-	_hand.position = at - Vector2(210, 58)
-	_hand.show()
+	var one: RefCounted = main.run.find(_held)
+	var blocked: bool = _over_place != "" and place_block(one, _over_place) != ""
+	_hand.carry(at, Style.resident(one, main.run.living()), _promise(one, _over_place) if blocked or _over_place == WILDS else "", blocked)
 	_mark_places()
 
 
@@ -485,7 +482,10 @@ func _drop(at: Vector2) -> void:
 		return
 	var block: String = place_block(kaiju, place)
 	if block != "":
-		_rise(at, Text.label(block), Style.palette.bad)
+		var prior: String = CITY if kaiju.id in main.run.party else kaiju.job
+		_hand.rejected(at, _promise(kaiju, place), Style.resident(kaiju, main.run.living()), _place_name(prior))
+		_mark_places()
+		return
 	elif place == WILDS:
 		# Too grave for a slip of the hand: its card asks first.
 		open_card(kaiju.id)
