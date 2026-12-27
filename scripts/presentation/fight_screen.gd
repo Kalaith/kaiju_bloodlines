@@ -12,6 +12,7 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Champions = preload("res://scripts/rules/champions.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
+const CityHall = preload("res://scripts/rules/city_hall.gd")
 const ArenaStage = preload("res://scripts/presentation/kaiju/arena_stage.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
@@ -87,6 +88,7 @@ func _init(owner_main: Node, raid: Dictionary = {}, after: Callable = owner_main
 
 func _ready() -> void:
 	stage = ArenaStage.new()
+	stage.city.show_confidence(CityHall.look(main.run.confidence))
 	stage.lift = 0.03
 	add_child(stage)
 	stage.face_on()

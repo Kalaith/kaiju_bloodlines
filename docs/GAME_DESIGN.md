@@ -129,6 +129,12 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   25% more. A crew is paid as quoted, whatever the night does to confidence. The gate, the button
   under the funding and the job panel show it with what comes next; the morning report and
   Events give the night's reasons.
+- **The city lives by it** (`city_hall.look`, `kaiju/skyline.gd`). The same shops and building
+  lots go through five looks: below 15 boarded up with everyone driving away, below 35 every
+  other shop shut, then an ordinary day, from 60 cranes at work and from 80 a street party with
+  the strongest grown kaiju on a billboard. Lit windows and traffic follow, also behind fights
+  and demolitions. All of it stands lower than the landmarks and clear of a boss's sign, and a
+  boss on its way still empties the streets.
 - Funding buys **machines** (`data/machines.json`, `machines.gd`), from the Lab
   button or by clicking a training ground. Each ground has one, which halves how much
   training there tires for good: about seven days in a row rather than three. The

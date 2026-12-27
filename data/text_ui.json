@@ -469,6 +469,7 @@
 		"hall_premium": "Premium contracts are open.",
 		"hall_next_bonus": "At {from}, all demolition pays {share} more.",
 		"hall_all": "Premium contracts are open and all demolition pays {share} more.",
+		"hall_star": "Now with\nfewer craters",
 		"hall_close": "Close City Hall",
 		"hall_night": "City Confidence {before} → {after} ({why})",
 		"hall_contract": "contract {by}",

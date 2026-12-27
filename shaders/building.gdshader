@@ -1,6 +1,8 @@
 shader_type spatial;
 // Buildings with lit windows. COLOR is the wall. INSTANCE_CUSTOM: x picks which
 // windows are lit, y is 1 for parts without any, z is 1 for round ones.
+// How many of its windows are lit.
+uniform float lit_share = 0.34;
 varying vec3 size;
 varying vec3 local;
 // Flat, as the hash below would blow up any interpolation error into flickering static.
@@ -31,7 +33,7 @@ void fragment() {
 	// Panes smaller than a pixel would sparkle as the camera moves.
 	float near = 1.0 - smoothstep(0.2, 0.5, max(fwidth(grid.x), fwidth(grid.y)));
 	float window = step(slim, f.x) * step(f.x, 1.0 - slim) * step(0.3, f.y) * step(f.y, 0.75) * step(abs(face.y), 0.5) * (1.0 - pick.y);
-	float lit = step(0.66, hash(id + pick.x * 91.0 + round(face.xz) * (1.0 - pick.z) * 7.0));
+	float lit = step(1.0 - lit_share, hash(id + pick.x * 91.0 + round(face.xz) * (1.0 - pick.z) * 7.0));
 	vec3 colour = COLOR.rgb * mix(0.55, 0.8, clamp(local.y + 0.5, 0.0, 1.0));
 	// A ledge under the roof, and gravel on top.
 	colour *= 1.0 + 0.35 * step(size.y * 0.5 - 0.035, local.y) * step(abs(face.y), 0.5) * (1.0 - pick.y);

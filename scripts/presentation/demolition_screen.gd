@@ -5,6 +5,7 @@ extends Control
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
+const CityHall = preload("res://scripts/rules/city_hall.gd")
 const DemolitionStage = preload("res://scripts/presentation/kaiju/demolition/demolition_stage.gd")
 const BAR: float = 96.0
 
@@ -21,6 +22,7 @@ func _init(owner_main: Node, report: Dictionary, after: Callable) -> void:
 	name = "DemolitionScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage = DemolitionStage.new(report.district, report.crew)
+	stage.city.show_confidence(CityHall.look(main.run.confidence))
 	stage.over.connect(leave)
 	add_child(stage)
 	for low: bool in [false, true]:

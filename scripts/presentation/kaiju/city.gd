@@ -34,6 +34,14 @@ var _smoking: String = ""
 var _dust: Array[CPUParticles3D] = []
 var _next_dust: int = 0
 var _traffic: MultiMesh
+var _walls: Array[ShaderMaterial] = []
+## What the city lives like (see city_hall.look), and the share of cars that dare
+## to be out.
+var _look: int = 2
+var _dares: float = 1.0
+## Lit windows and traffic, by look.
+const LIT: Array[float] = [0.05, 0.18, 0.34, 0.42, 0.58]
+const BUSY: Array[float] = [0.04, 0.3, 0.8, 0.9, 1.0]
 
 
 func _init(free: Callable) -> void:
@@ -54,6 +62,7 @@ func build(district: String = "") -> void:
 	_houses.clear()
 	_falling.clear()
 	_marks.clear()
+	_walls.clear()
 	var look: Dictionary = LOOKS.get(district, PLAIN)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4 + LOOKS.keys().find(district)
@@ -69,13 +78,12 @@ func build(district: String = "") -> void:
 				_add_house(lots, look, block + Vector3((i % 2 - 0.5) * 1.15, 0, (i / 2 - 0.5) * 1.15), rng)
 	_many = {"box": _raise(BoxMesh.new(), lots.box), "roof": _raise(PrismMesh.new(), lots.roof), "tube": _raise(_tube(), lots.tube), "vault": _raise(_vault(), lots.vault)}
 	_add_traffic(rng)
+	_liven()
 
 
 ## One landmark, this big, on ground cleared for it.
 func add_landmark(id: String, at: Vector3, size: float) -> void:
-	for house in _houses:
-		if house.at.distance_to(at) < 2.1 * size:
-			_hide(house)
+	clear(at, 2.1 * size)
 	var mark := Node3D.new()
 	mark.position = at
 	mark.scale = Vector3.ONE * size
@@ -84,6 +92,19 @@ func add_landmark(id: String, at: Vector3, size: float) -> void:
 	var whole := MeshInstance3D.new()
 	whole.mesh = Landmarks.mesh(id)
 	mark.add_child(whole)
+
+
+## Nothing stands within this of a spot.
+func clear(at: Vector3, reach: float) -> void:
+	for house in _houses:
+		if house.at.distance_to(at) < reach:
+			_hide(house)
+
+
+## How much the city trusts the lab shows in its windows and on its streets.
+func show_confidence(look: int) -> void:
+	_look = look
+	_liven()
 
 
 ## Last night's job leaves a low cloud of dust over its district for the day.
@@ -224,6 +245,7 @@ func _add_house(lots: Dictionary, look: Dictionary, at: Vector3, rng: RandomNumb
 func _raise(mesh: PrimitiveMesh, lots: Array) -> MultiMesh:
 	var walls := ShaderMaterial.new()
 	walls.shader = BUILDING
+	_walls.append(walls)
 	mesh.material = walls
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
@@ -272,7 +294,7 @@ func _add_traffic(rng: RandomNumberGenerator) -> void:
 				while to < REACH and not _on_square(line, to, along):
 					to += 1
 				if to - from >= 3:
-					for i in range(rng.randi_range(1, 4)):
+					for i in range(rng.randi_range(1, 5)):
 						var side: float = 1.0 if rng.randf() < 0.5 else -1.0
 						var start := Vector3((line + 0.5) * BLOCK + 0.12 * side, 0.05, (from if side > 0.0 else to) * BLOCK)
 						var way := Basis() if side > 0.0 else Basis(Vector3.UP, PI)
@@ -310,9 +332,16 @@ func _add_traffic(rng: RandomNumberGenerator) -> void:
 	_traffic = many
 
 
-## Leaves this share of the usual traffic on the streets.
+## Leaves at most this share of all traffic on the streets.
 func thin_traffic(share: float) -> void:
-	_traffic.visible_instance_count = roundi(_traffic.instance_count * share)
+	_dares = share
+	_liven()
+
+
+func _liven() -> void:
+	_traffic.visible_instance_count = roundi(_traffic.instance_count * minf(BUSY[_look], _dares))
+	for wall: ShaderMaterial in _walls:
+		wall.set_shader_parameter("lit_share", LIT[_look])
 
 
 func _on_square(line: int, step: int, along: bool) -> bool:

@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and city polish
 
-- [ ] Once City Confidence is tracked, show it in the skyline. Progress from
-  shuttered shops and evacuations through sparse traffic, normal bustle,
-  construction and finally celebrations with a named kaiju on a billboard.
-  Drive the same district up and down through all five looks. Keep raid
-  damage, demolition dust and approaching boss warnings legible throughout.
 - [ ] Let Pip offer hints when the player stalls. Look towards unused training
   grounds, explain repeated rejected drops, flag an unguarded first raid
   and draw attention to an affordable Lab upgrade. Check that success

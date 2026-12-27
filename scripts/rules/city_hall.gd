@@ -56,6 +56,21 @@ static func next_reward(confidence: int) -> int:
 	return 0 if has_bonus(confidence) else int(data().bonus.from)
 
 
+## How the city lives with this much of it: 0 shuttered, 1 quiet, 2 ordinary,
+## 3 building and 4 celebrating.
+static func look(confidence: int) -> int:
+	return data().looks.filter(func(from: float) -> bool: return confidence >= from).size()
+
+
+## Whom a grateful city puts on its billboard: the strongest grown one, or null.
+static func star(run: RefCounted) -> RefCounted:
+	var best: RefCounted = null
+	for kaiju: RefCounted in run.roster:
+		if kaiju.is_adult() and (best == null or kaiju.strength() > best.strength()):
+			best = kaiju
+	return best
+
+
 static func is_valid(confidence: Variant) -> bool:
 	return (confidence is int or confidence is float) and confidence == int(confidence) and confidence >= 0 and confidence <= int(data().most)
 
@@ -65,13 +80,17 @@ static func problems() -> Array[String]:
 	if not parsed is Dictionary:
 		return ["city_hall.json is not a JSON object"]
 	var errors: Array[String] = []
-	for key: String in ["start", "most", "contract", "premium", "bonus", "raid", "boss"]:
+	for key: String in ["start", "most", "contract", "looks", "premium", "bonus", "raid", "boss"]:
 		if not parsed.has(key):
 			errors.append("city_hall.json: %s is missing" % key)
 	for kind: String in ["raid", "boss"]:
 		for end: String in ["won", "lost", "open"]:
 			if not parsed.get(kind, {}).has(end):
 				errors.append("city_hall.json: %s has no %s" % [kind, end])
+	if errors.is_empty():
+		var looks: Array = parsed.looks
+		if looks.size() != 4 or range(1, looks.size()).any(func(i: int) -> bool: return looks[i] <= looks[i - 1]) or int(parsed.start) < int(looks[1]) or int(parsed.start) >= int(looks[2]):
+			errors.append("city_hall.json: looks are four rising limits, and the start is an ordinary day")
 	if errors.is_empty() and (int(parsed.premium.from) >= int(parsed.bonus.from) or float(parsed.premium.pay) <= 1.0 or float(parsed.bonus.pay) <= 1.0):
 		errors.append("city_hall.json: the premium contract comes before the bonus, and both pay more")
 	return errors

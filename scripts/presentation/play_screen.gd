@@ -14,6 +14,7 @@ const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd"
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
 const Campaign = preload("res://scripts/rules/campaign.gd")
 const Boss = preload("res://scripts/rules/boss.gd")
+const CityHall = preload("res://scripts/rules/city_hall.gd")
 const CampaignEnd = preload("res://scripts/presentation/ui/campaign_end.gd")
 const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const GuardWarning = preload("res://scripts/presentation/ui/guard_warning.gd")
@@ -181,6 +182,8 @@ func show_paddock() -> void:
 	stage.daylight.show_mood("danger" if main.run.raid_day - main.run.day <= 1 else ("morning" if main.run.day % 2 == 1 else "evening"))
 	# Dust hangs there until the next morning, also once its report is put away.
 	stage.city.smoke_over(main.run.worked, main.run.damaged)
+	stage.city.show_confidence(CityHall.look(main.run.confidence))
+	stage.skyline.show_look(CityHall.look(main.run.confidence), CityHall.star(main.run), main.portraits)
 	stage.show_boss(Boss.nearing(main.run))
 	stage.moods = Mood.all(main.run)
 	stage.needs = Mood.needs(main.run)

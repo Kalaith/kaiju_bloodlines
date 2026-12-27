@@ -3,6 +3,7 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## acting that out. The camera takes in everyone, or goes close to one.
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
 const Omens = preload("res://scripts/presentation/kaiju/omens.gd")
+const Skyline = preload("res://scripts/presentation/kaiju/skyline.gd")
 const Nest = preload("res://scripts/presentation/kaiju/nest.gd")
 const CLEARING: float = 24.0
 const WALKING_JOBS: Array[String] = ["reflex", "endurance"]
@@ -35,6 +36,7 @@ var _patch: float = 4.0
 var grounds: Grounds
 var nest: Nest
 var omens: Omens
+var skyline: Skyline
 ## A boss comes tonight: whoever is awake keeps an eye on where from.
 var uneasy: bool = false
 ## Whether the newly hatched come out of the nest, not already at their place.
@@ -62,10 +64,14 @@ func _init() -> void:
 	add_child(nest)
 	omens = Omens.new()
 	add_child(omens)
+	skyline = Skyline.new()
+	add_child(skyline)
 	# All districts are in sight beyond the gate.
 	for i in range(City.LOOKS.size()):
 		var along: float = i - (City.LOOKS.size() - 1) * 0.5
 		city.add_landmark(City.LOOKS.keys()[i], Vector3(along * 7.4, 0, -28.0 + absf(along) * 1.2), 1.5)
+	for lot: Vector3 in Skyline.LOTS:
+		city.clear(lot, 1.7)
 	overview()
 
 

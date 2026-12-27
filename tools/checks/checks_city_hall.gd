@@ -131,3 +131,21 @@ func check_a_lab_can_rebuild_from_nothing():
 		run.next_day()
 	_check("trust and money come back", run.confidence == 60 and run.funds > 300 and run.offers().size() == 4, "%d, %d" % [run.confidence, run.funds])
 	return verdict()
+
+
+func check_the_city_wears_its_confidence():
+	var run: RefCounted = Run.new_game(9)
+	_check("a new city has an ordinary day", CityHall.look(run.confidence) == 2)
+	var seen: Array = range(0, 101).map(func(value: int) -> int: return CityHall.look(value))
+	_check("five looks, never back down on the way up", seen[0] == 0 and seen[100] == 4 and range(1, 101).all(func(i: int) -> bool: return seen[i] - seen[i - 1] in [0, 1]), str(seen))
+	_check("cranes come with premium work, the party with the bonus", CityHall.look(int(CityHall.data().premium.from)) == 3 and CityHall.look(int(CityHall.data().bonus.from)) == 4)
+	for kaiju: RefCounted in run.roster:
+		kaiju.growth = 0.4
+	_check("no baby on the billboard", CityHall.star(run) == null)
+	run.roster[0].growth = 1.0
+	run.roster[1].growth = 1.0
+	run.roster[0].raised.power = 0.2
+	run.roster[1].raised.power = 0.9
+	run.roster[1].blood = 9.0
+	_check("the strongest is", CityHall.star(run) == run.roster[1])
+	return verdict()

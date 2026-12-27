@@ -2,6 +2,7 @@
 	"start": 50,
 	"most": 100,
 	"contract": 1,
+	"looks": [15, 35, 60, 80],
 	"premium": {"from": 60, "pay": 1.6},
 	"bonus": {"from": 80, "pay": 1.25},
 	"raid": {"won": 5, "lost": -10, "open": -15},
