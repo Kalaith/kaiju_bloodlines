@@ -120,7 +120,7 @@ func check_guards_meet_whom_they_are_told_to():
 func check_raid_messages_separate_guard_city_and_paddock_outcomes():
 	var run: RefCounted = _grown(6, 4)
 	run.day = run.raid_day
-	run._raid(Raid.guards(run))
+	run.RaidNight.pass_by(run, Raid.guards(run))
 	var report: Dictionary = run.raid_report
 	_check("unwatched", RaidPanel.guard_lines(report).is_empty() and run.damaged != "")
 	_check("empty paddock", RaidPanel.loot_line(report).contains("Nothing was stolen"))

@@ -14,6 +14,7 @@ const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const RaidNight = preload("res://scripts/rules/raid_night.gd")
 const Facilities = preload("res://scripts/rules/facilities.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
@@ -507,7 +508,7 @@ func next_day() -> void:
 			_spend_day(roster[i], together[i])
 	Facilities.finish_day(self)
 	_rampage()
-	_raid(watching)
+	RaidNight.pass_by(self, watching)
 	for kaiju in roster:
 		_grow_up(kaiju)
 		_perhaps_turn(kaiju)
@@ -710,75 +711,6 @@ func raiders() -> Array[RefCounted]:
 		_raiders = Raid.raiders(self)
 		_raiders_key = key
 	return _raiders
-
-
-## The night of a raid: whoever stands watch fights it, and may die of it.
-func _raid(guards: Array[RefCounted]) -> void:
-	raid_report = {}
-	damaged = ""
-	if day != raid_day:
-		return
-	var against: Array[RefCounted] = raiders()
-	raid_report = {"battle": null, "guards": guards, "raiders": against, "won": false, "element": Genes.makeup(against[0].element())[0], "amount": 0,
-		"lost": 0, "egg": false, "fallen": [], "beaten": "", "worth": 0.0}
-	if not guards.is_empty():
-		var battle: RefCounted = Battle.between(guards, against, rng.randi(), Raid.held_up(self))
-		raid_report.battle = battle
-		Knowledge.watch(self, guards + against)
-		raid_report.won = battle.won
-		# As they went in, to watch it again.
-		raid_report.guards = guards.map(func(kaiju: RefCounted) -> RefCounted: return kaiju.from_snapshot(kaiju.snapshot()))
-		for i in range(guards.size()):
-			_expose_to_foes(guards[i], battle, i, Balance.number("essence.from.raid"))
-			Life.after_battle(guards[i], battle, i, true)
-			_after_raid(guards[i], battle.fighters[i].health <= 0.0, battle.won)
-	if raid_report.won:
-		_win_raid(against[0])
-	else:
-		_plunder()
-		# Survivors can still turn the raiders aside from the city.
-		if raid_report.fallen.size() == guards.size():
-			var districts: Array = Rampage.data().districts.keys()
-			districts.erase(report.get("district", ""))
-			damaged = districts[hash([seed_value, day, "damage"]) % districts.size()]
-		for exile in exiles:
-			if exile.kaiju.id == raid_exile:
-				exile.back = day + 1
-	Raid.plan(self)
-
-
-func _after_raid(kaiju: RefCounted, down: bool, won: bool) -> void:
-	var rules: Dictionary = Raid.data()
-	kaiju.fatigue = mini(kaiju.fatigue + Balance.integer("fatigue.watch"), 100)
-	kaiju.learn(float(rules.insight.raid))
-	var dies: bool = rng.randf() < float(rules.death_won if won else rules.death_lost)
-	if down and dies and Leaving.block(self) == "":
-		raid_report.fallen.append(kaiju.id)
-		Leaving.fall(self, kaiju)
-
-
-func _win_raid(leader: RefCounted) -> void:
-	raid_rank += 1
-	raid_report.amount = int(Raid.data().win_essence)
-	essence[raid_report.element] = essence.get(raid_report.element, 0) + raid_report.amount
-	for i in range(exiles.size()):
-		if exiles[i].kaiju.id == raid_exile:
-			exiles.remove_at(i)
-			raid_report.beaten = leader.genome.name
-			raid_report.worth = float(Raid.data().exile.beaten) * (1 + leader.realm)
-			bloodline *= 1.0 + raid_report.worth
-			break
-
-
-## Nobody stopped them: part of all essence is gone, and an egg.
-func _plunder() -> void:
-	for element: String in essence:
-		var taken: int = ceili(essence[element] * float(Raid.data().loot))
-		essence[element] -= taken
-		raid_report.lost += taken
-	if not eggs.is_empty():
-		eggs.remove_at(rng.randi_range(0, eggs.size() - 1))
-		raid_report.egg = true
 
 
 # --- the save (see run_save.gd) ---
