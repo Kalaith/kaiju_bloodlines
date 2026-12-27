@@ -5,6 +5,6 @@
   "godot_version": "4.7.2",
   "executable": "KaijuBloodlines.exe",
   "targets": ["web", "windows"],
-  "itch_target": "kalaith/kaiju-bloodlines",
+  "itch_target": "webhatchery/kaiju-bloodlines",
   "itch_channels": { "html5": "html5", "windows": "windows" }
 }
