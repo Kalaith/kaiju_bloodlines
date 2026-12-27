@@ -58,9 +58,27 @@ static func _hardened(kaiju: RefCounted, run: RefCounted) -> RefCounted:
 
 
 ## Which rung of the rivals' ladder the next raiders are on. They climb slower
-## than challengers, as nobody chooses when to meet them.
+## than challengers, as nobody chooses when to meet them, but never fall behind
+## the calendar. It follows from the night they come and the raids beaten, both
+## settled when the last raid ended, so raiders in sight never change.
 static func level(run: RefCounted) -> int:
-	return floori(run.raid_rank * float(data().pace))
+	return maxi(floori(run.raid_rank * float(data().pace)), least_level(run.raid_day))
+
+
+## The least the calendar asks for on a night, however few raids were beaten.
+static func least_level(day: int) -> int:
+	var band: Dictionary = threat(day)
+	return int(band.level) + maxi(day - int(band.from), 0) / int(band.every)
+
+
+## The stretch of the calendar a day is in: {from, name, level, every (days until
+## the level rises by one)}. The last never ends.
+static func threat(day: int) -> Dictionary:
+	var found: Dictionary = data().threat[0]
+	for band: Dictionary in data().threat:
+		if day >= int(band.from):
+			found = band
+	return found
 
 
 ## Those in the next raid, an exile first.
@@ -149,10 +167,28 @@ static func problems() -> Array[String]:
 	if not parsed is Dictionary:
 		return ["raids.json is not a JSON object"]
 	var errors: Array[String] = []
-	for key: String in ["places", "first_day", "every", "warning", "pace", "death_won", "death_lost", "never_below", "loot", "win_essence",
+	for key: String in ["places", "first_day", "every", "warning", "pace", "threat", "death_won", "death_lost", "never_below", "loot", "win_essence",
 			"insight", "grief", "retire", "exile"]:
 		if not parsed.has(key):
 			errors.append("raids.json: %s is missing" % key)
 	if errors.is_empty() and int(parsed.never_below) < 1:
 		errors.append("raids.json: never_below must leave someone")
+	errors.append_array(_threat_problems(parsed.get("threat")))
+	return errors
+
+
+static func _threat_problems(bands: Variant) -> Array[String]:
+	if not bands is Array or bands.is_empty():
+		return ["raids.json: threat has no bands"]
+	var errors: Array[String] = []
+	for i in range(bands.size()):
+		for key: String in ["from", "name", "level", "every"]:
+			if not bands[i].has(key):
+				return ["raids.json: threat band %d has no %s" % [i, key]]
+		if int(bands[i].every) < 1:
+			return ["raids.json: threat band %d never rises" % i]
+		if i > 0:
+			var last: Dictionary = bands[i - 1]
+			if int(bands[i].from) <= int(last.from) or int(bands[i].level) < int(last.level) + (int(bands[i].from) - 1 - int(last.from)) / int(last.every):
+				errors.append("raids.json: threat band %d comes too early or is weaker than the last" % i)
 	return errors

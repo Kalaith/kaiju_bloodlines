@@ -4,6 +4,14 @@
 	"every": [6, 9],
 	"warning": 3,
 	"pace": 0.6,
+	"threat": [
+		{"from": 1, "name": "Wild kaiju", "level": 0, "every": 30},
+		{"from": 31, "name": "Evolved packs", "level": 2, "every": 15},
+		{"from": 61, "name": "Apex predators", "level": 6, "every": 20},
+		{"from": 101, "name": "Ancient kaiju", "level": 9, "every": 25},
+		{"from": 151, "name": "Cataclysm", "level": 12, "every": 25},
+		{"from": 201, "name": "Beyond the Cataclysm", "level": 15, "every": 15}
+	],
 	"death_won": 0.15,
 	"death_lost": 0.3,
 	"never_below": 2,

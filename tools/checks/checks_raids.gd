@@ -279,3 +279,54 @@ func check_raids_can_be_held():
 		_check("but it gets hard", lost >= 1 or fallen >= 1, told[-1])
 	print("    100 days on watch: " + "; ".join(told))
 	return verdict()
+
+
+## The calendar keeps the raiders climbing for someone who only loses, and whoever
+## wins faster than it still meets what was earned.
+func check_the_calendar_keeps_raiders_climbing():
+	var run: RefCounted = _grown(8, 6)
+	_check("the first raid is still on day 18", run.raid_day >= 18 and Raid.least_level(18) == 0)
+	var bands: Array = Raid.data().threat
+	for i in range(1, bands.size()):
+		var from: int = int(bands[i].from)
+		_check("a new threat on day %d" % from, Raid.threat(from).name == bands[i].name and Raid.threat(from - 1).name == bands[i - 1].name)
+		run.raid_day = from
+		_check("raiders of day %d" % from, Raid.level(run) == int(bands[i].level))
+		run.raid_day = from - 1
+		_check("not a day sooner", Raid.level(run) <= int(bands[i].level) and Raid.level(run) >= int(bands[i - 1].level))
+	var last: int = 0
+	for day in range(1, 401):
+		_check("never down, day %d" % day, Raid.least_level(day) >= last)
+		last = Raid.least_level(day)
+	_check("day 201 is no ceiling", Raid.least_level(400) > Raid.least_level(300) and Raid.least_level(300) > Raid.least_level(201))
+	run.raid_day = 40
+	run.raid_rank = 20
+	_check("an earned rank counts for more", Raid.level(run) == 12)
+	# Nobody ever stands watch.
+	var losing: RefCounted = _grown(8, 6)
+	var levels: Array[int] = []
+	while losing.day <= 210:
+		if losing.day == losing.raid_day:
+			levels.append(Raid.level(losing))
+		losing.next_day()
+	_check("losses leave the rank alone", losing.raid_rank == 0)
+	_check("but not the raiders", levels[0] == 0 and levels[-1] >= 12 and range(1, levels.size()).all(func(i: int) -> bool: return levels[i] >= levels[i - 1]), str(levels))
+	return verdict()
+
+
+func check_announced_raiders_do_not_change():
+	var told: Callable = func(run: RefCounted) -> Array: return run.raiders().map(func(one: RefCounted) -> Dictionary: return one.snapshot())
+	var run: RefCounted = _grown(12, 5)
+	Leaving.exile(run, run.roster[4])
+	for i in range(75):
+		run.next_day()
+		if not Raid.is_seen(run):
+			continue
+		var seen: Array = told.call(run)
+		var loaded: RefCounted = Run.from_snapshot(run.snapshot())
+		_check("the same after a reload, day %d" % run.day, told.call(loaded) == seen and loaded.raid_day == run.raid_day)
+		run.funds += 500
+		run.roster[0].blood += 1.0
+		run._raiders_key = []
+		_check("however rich or strong the lab, day %d" % run.day, told.call(run) == seen)
+	return verdict()

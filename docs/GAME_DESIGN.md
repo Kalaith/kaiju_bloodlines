@@ -514,8 +514,9 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
 - While a raid is in sight, a panel shows which guard meets which raider, who is strong
   against whom, and each guard's risk. Clicking two guards swaps them, as in a challenge.
   The order is saved; someone new on watch goes last.
-- Currently only wins advance raid rank. The planned campaign below adds a
-  minimum difficulty that rises with the day.
+- Only wins advance raid rank. A calendar minimum (`threat` in `raids.json`) rises with
+  the night of the raid, and raiders come at whichever is higher. Both are settled when
+  the last raid ends, so raiders in sight never change.
 - A guard brought down may die: less likely if the raid is beaten off. The risk
   is worked out from the real teams and shown before a kaiju is put there.
 - Pressing Next day on the night of a raid with nobody fit on watch asks first: go back

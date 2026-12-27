@@ -19,9 +19,6 @@ without migration and check that an old or malformed save cannot crash Continue.
 
 ### Threat and City Confidence
 
-- [ ] Add the calendar minimum to ordinary raids in `raid.gd`. Check both
-  sides of each threat boundary, repeated losses, a higher earned rank and
-  day 201 onward. Preserve day 18 and freeze announced teams across reloads.
 - [ ] Track and save City Confidence in `run.gd` and `run_save.gd`. Test
   starting at 50, one contract point per crew, ordinary results +5/−10/−15,
   boss results +25/−30 and combined nights at both limits. Replaying a
