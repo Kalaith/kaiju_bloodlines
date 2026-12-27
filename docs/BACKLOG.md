@@ -21,9 +21,6 @@ without migration and check that an old or malformed save cannot crash Continue.
 
 ### Boss nights
 
-- [ ] Schedule named attacks every 50 days in `raid.gd`. Test days 50, 100,
-  150, 200 and 250, a coinciding raid, a waiting exile and the next ordinary
-  raid. Verify one battle per night and the same attackers after reloading.
 - [ ] Author and name the first three bosses and the World Eater. Give each
   its own appearance, tactics and weakness. Capture all four and demonstrate
   two winning team compositions per boss without requiring a rare evolution.

@@ -1,0 +1,111 @@
+{
+	"every": 50,
+	"warning": 15,
+	"rematch_after": 25,
+	"essence": 9,
+	"goal": "world_eater",
+	"order": ["smokestack", "whiteout", "conductor"],
+	"endless": ["undertow", "harvest", "winter"],
+	"endless_step": 1.5,
+	"bosses": {
+		"smokestack": {
+			"name": "Old Smokestack", "title": "Walking Furnace",
+			"sighting": "The Foundry says one of its chimneys got up and left.",
+			"danger": "It hits hard and shrugs off blows from most elements.",
+			"weakness": "Water and Void crack its furnace. They do far more damage to it.",
+			"beaten": "It has gone cold. The Foundry would like its chimney back.",
+			"element": "fire", "form": "ravager", "hide": 0, "realm": 0, "size": 1.75,
+			"shape": {"pitch": 58, "plant": 1, "torso": 1.35, "chest": 0.95, "hips": 0.5, "neck": 0.18, "head": 0.8, "arm": 2.0, "arm_girth": 0.4, "leg": 0.75, "leg_girth": 0.34, "tail": 0.7, "tail_girth": 0.26},
+			"parts": {"head": "hammer", "horns": "none", "arms": "fists", "back": "spikes", "tail": "club", "organ": "breath", "limbs": "none", "pattern": "scales"},
+			"stats": {"power": 75, "guard": 70, "reflex": 25, "endurance": 80}, "might": 1.6,
+			"trait": {"taken": 0.78, "frail": 0.75},
+			"names": {"frail": "Cracked furnace"}
+		},
+		"whiteout": {
+			"name": "Whiteout", "title": "Walking Avalanche",
+			"sighting": "Snow is falling on one side of the Reservoir. That side has legs.",
+			"danger": "Its first blows are crushing.",
+			"weakness": "It tires. Every blow is weaker than the last, so outlast it with Endurance, Guard or healing.",
+			"beaten": "It has melted into the Reservoir. The water is very cold today.",
+			"element": "ice", "form": "bastion", "hide": 1, "realm": 1, "size": 1.75,
+			"shape": {"pitch": 6, "plant": 1, "torso": 2.1, "chest": 0.85, "hips": 0.8, "neck": 0.55, "head": 1.25, "arm": 0.95, "arm_girth": 0.36, "leg": 0.9, "leg_girth": 0.38, "tail": 1.9, "tail_girth": 0.42},
+			"parts": {"head": "maw", "horns": "nose", "arms": "claws", "back": "crystals", "tail": "thagomizer", "organ": "none", "limbs": "legs", "pattern": "bands"},
+			"stats": {"power": 130, "guard": 80, "reflex": 40, "endurance": 150}, "might": 2.25,
+			"trait": {"dealt": 1.5, "tire": 0.022},
+			"names": {"tire": "Running out of snow"}
+		},
+		"conductor": {
+			"name": "The Conductor", "title": "Storm in Three Parts",
+			"sighting": "Every power line in the city is humming the same tune.",
+			"danger": "It never comes alone, and no single guard can stand against it for long.",
+			"weakness": "It cannot face two at once. Let your sturdiest guard meet it while the others beat its players and join in.",
+			"beaten": "The tune has stopped. Nobody clapped.",
+			"element": "electric", "form": "strider", "hide": 1, "realm": 2, "size": 1.8,
+			"shape": {"pitch": 72, "plant": 0, "torso": 1.5, "chest": 0.5, "hips": 0.36, "neck": 1.2, "head": 0.75, "arm": 2.2, "arm_girth": 0.14, "leg": 2.0, "leg_girth": 0.22, "tail": 2.6, "tail_girth": 0.18},
+			"parts": {"head": "beak", "horns": "antlers", "arms": "scythes", "back": "sail", "tail": "whip", "organ": "bolt", "limbs": "arms", "pattern": "stripes"},
+			"stats": {"power": 130, "guard": 85, "reflex": 90, "endurance": 130}, "might": 2.2,
+			"trait": {"flanked": 0.8},
+			"names": {"flanked": "Open flank"},
+			"escorts": [
+				{"name": "Upbeat", "element": "electric", "form": "strider", "hide": 0, "stats": {"power": 90, "guard": 50, "reflex": 90, "endurance": 70}, "might": 1.3, "parts": {"head": "beak", "horns": "brow", "tail": "whip"}},
+				{"name": "Downbeat", "element": "nature", "form": "bastion", "hide": 2, "stats": {"power": 75, "guard": 95, "reflex": 40, "endurance": 95}, "might": 1.3, "parts": {"head": "hammer", "horns": "ram", "tail": "club"}}
+			]
+		},
+		"world_eater": {
+			"name": "World Eater", "title": "End of the City",
+			"sighting": "The horizon is closer than it was yesterday.",
+			"danger": "It strikes every guard at once, and heals whenever one falls.",
+			"weakness": "Keep everyone standing and it goes hungry. Below half health its shell splits and it takes far more damage.",
+			"beaten": "The horizon is back where it belongs.",
+			"element": "void", "form": "colossus", "hide": 1, "realm": 4, "size": 2.3,
+			"shape": {"pitch": 66, "plant": 0, "torso": 1.8, "chest": 1.15, "hips": 0.95, "neck": 0.4, "head": 1.5, "arm": 1.7, "arm_girth": 0.36, "leg": 0.95, "leg_girth": 0.5, "tail": 2.4, "tail_girth": 0.55},
+			"parts": {"head": "maw", "horns": "crown", "arms": "pincers", "back": "crystals", "tail": "blade", "organ": "pull", "limbs": "arms", "senses": "eye", "pattern": "spots"},
+			"stats": {"power": 150, "guard": 110, "reflex": 60, "endurance": 200}, "might": 5.4,
+			"trait": {"all": 1, "dealt": 0.75, "feed": 0.12, "crack": 0.45},
+			"names": {"feed": "Feeding", "crack": "Split shell"}
+		},
+		"undertow": {
+			"name": "The Undertow", "title": "Tide That Walks",
+			"sighting": "The Harbour is empty. All of it, water included.",
+			"danger": "It drags two hunters along, and hits harder than the World Eater did.",
+			"weakness": "It cannot face two at once. Hold it with one guard and send the others round.",
+			"beaten": "The Harbour is full again, and slightly higher.",
+			"element": "water", "form": "colossus", "hide": 2, "realm": 5, "size": 1.95,
+			"shape": {"pitch": 18, "plant": 1, "torso": 2.0, "chest": 0.8, "hips": 0.6, "neck": 1.6, "head": 1.15, "arm": 0.9, "arm_girth": 0.26, "leg": 0.8, "leg_girth": 0.3, "tail": 3.2, "tail_girth": 0.4},
+			"parts": {"head": "maw", "horns": "crown", "arms": "pincers", "back": "sail", "tail": "blade", "organ": "wave", "limbs": "none", "pattern": "bands"},
+			"stats": {"power": 170, "guard": 110, "reflex": 80, "endurance": 180}, "might": 7,
+			"trait": {"flanked": 0.8},
+			"names": {"flanked": "Open flank"},
+			"escorts": [
+				{"name": "Ebb", "element": "water", "form": "strider", "hide": 1, "stats": {"power": 120, "guard": 70, "reflex": 110, "endurance": 100}, "might": 4.5, "parts": {"head": "beak", "horns": "none", "tail": "whip"}},
+				{"name": "Flow", "element": "ice", "form": "bastion", "hide": 0, "stats": {"power": 100, "guard": 120, "reflex": 60, "endurance": 130}, "might": 4.5, "parts": {"head": "hammer", "horns": "ram", "tail": "club"}}
+			]
+		},
+		"harvest": {
+			"name": "Red Harvest", "title": "Reaper of Gardens",
+			"sighting": "Every tree in the city lost its leaves overnight. Something is raking them.",
+			"danger": "It cuts at every guard at once and heals when one falls.",
+			"weakness": "Fire and Ice are no help here. Electric and Void wither it, and below half health it splits open.",
+			"beaten": "The leaves are back, though not on the same trees.",
+			"element": "poison", "form": "strider", "hide": 0, "realm": 6, "size": 1.9,
+			"shape": {"pitch": 60, "plant": 0, "torso": 1.6, "chest": 0.7, "hips": 0.5, "neck": 0.7, "head": 1.0, "arm": 2.4, "arm_girth": 0.2, "leg": 1.5, "leg_girth": 0.28, "tail": 1.6, "tail_girth": 0.24},
+			"parts": {"head": "mandible", "horns": "ram", "arms": "scythes", "back": "wings", "tail": "blade", "organ": "spit", "limbs": "legs", "pattern": "spots"},
+			"stats": {"power": 170, "guard": 100, "reflex": 100, "endurance": 210}, "might": 8,
+			"trait": {"all": 1, "dealt": 0.75, "feed": 0.12, "crack": 0.4, "frail": 0.4},
+			"names": {"feed": "Feeding", "crack": "Split husk", "frail": "Withering"}
+		},
+		"winter": {
+			"name": "The Long Winter", "title": "Season Without End",
+			"sighting": "It is snowing in July. It is coming from the north, on foot.",
+			"danger": "Its first blows would level a district.",
+			"weakness": "It tires. Every blow is weaker than the last, so outlast it with Endurance, Guard or healing.",
+			"beaten": "Spring came at once, and all at the same time.",
+			"element": "ice", "form": "bastion", "hide": 2, "realm": 7, "size": 2.0,
+			"shape": {"pitch": 40, "plant": 1, "torso": 1.7, "chest": 1.1, "hips": 0.7, "neck": 0.3, "head": 1.0, "arm": 1.8, "arm_girth": 0.42, "leg": 0.9, "leg_girth": 0.4, "tail": 1.2, "tail_girth": 0.34},
+			"parts": {"head": "saurian", "horns": "antlers", "arms": "fists", "back": "shell", "tail": "club", "organ": "armour", "limbs": "arms", "pattern": "scales"},
+			"stats": {"power": 200, "guard": 130, "reflex": 60, "endurance": 220}, "might": 7.5,
+			"trait": {"dealt": 1.5, "tire": 0.022},
+			"names": {"tire": "Thawing"}
+		}
+	}
+}

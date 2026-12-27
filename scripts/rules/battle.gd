@@ -5,6 +5,7 @@ extends RefCounted
 ## one where its side is doing worst. `log` tells it in order for the screen.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
@@ -17,7 +18,12 @@ const TRAITS: Dictionary = {"rage": 1.0, "taken": 1.0, "haste": 1.0, "health": 1
 	"shield": 0.0, "thorns": 0.0, "dodge": 0.0, "finish": 1.0, "all": 0.0, "dealt": 1.0, "scare": 1.0,
 	"sure": 0.0, "mend": 0.0, "survive": 0.0, "rise": 0.0, "tend": 0.0,
 	"twin": 0.0, "lasting": 0.0, "deep": 0.0, "kindle": 0.0, "dive": 0.0, "brand": 0.0, "cover": 1.0,
-	"every": 0.0, "alone": 0.0}
+	"every": 0.0, "alone": 0.0,
+	# The bosses': weak to what beats it, tiring by the second, bad with two enemies, healed
+	# by whoever it brings down, and split open below half health.
+	"frail": 0.0, "tire": 0.0, "flanked": 0.0, "feed": 0.0, "crack": 0.0}
+## However long a fight lasts, a tiring kaiju keeps this much of its blows.
+const LEAST_BLOW: float = 0.3
 ## These multiply when a kaiju has passed through several forms; the rest add.
 const FACTORS: Array[String] = ["rage", "taken", "haste", "health", "finish", "dealt", "scare", "cover"]
 
@@ -129,7 +135,7 @@ func _enter(team: Array, side: int, other_size: int, share: float = 1.0) -> void
 static func traits_of(kaiju: RefCounted) -> Dictionary:
 	var total: Dictionary = TRAITS.duplicate()
 	for trait_data: Dictionary in kaiju.forms.map(func(form: String) -> Dictionary: return data().traits[form]) \
-			+ kaiju.gifts.map(func(gift: String) -> Dictionary: return Realm.data().gifts[gift]) + Parts.traits(kaiju.working()) + Legends.traits(kaiju):
+			+ kaiju.gifts.map(func(gift: String) -> Dictionary: return Realm.data().gifts[gift]) + Parts.traits(kaiju.working()) + Legends.traits(kaiju) + [Boss.traits(kaiju)]:
 		for key: String in trait_data:
 			if key in FACTORS:
 				total[key] *= float(trait_data[key])
@@ -150,6 +156,8 @@ static func _size(trait_data: Dictionary, key: String) -> float:
 ## The name of what gives a kaiju most of a trait: a part of its body, a form, a
 ## gift or what it has of a legend. "" when nothing does.
 static func source_of(kaiju: RefCounted, key: String) -> String:
+	if kaiju.boss != "" and Boss.one(kaiju.boss).names.has(key):
+		return Boss.one(kaiju.boss).names[key]
 	var named: Array[Dictionary] = []
 	var parts: Dictionary = kaiju.working()
 	for slot: String in parts:
@@ -291,6 +299,7 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 		amount *= one.traits.finish
 		if not special:
 			_tell_trait(by, "finish", one.traits.finish)
+	amount *= _boss_share(by, to, strong)
 	for ally in standing(foe.side):
 		if ally != to:
 			amount *= fighters[ally].traits.cover
@@ -311,6 +320,21 @@ func strike(by: int, to: int, worth: float = 1.0, special: bool = false) -> floa
 	if foe.traits.thorns > 0.0 and not special:
 		hurt("thorns", to, by, amount * foe.traits.thorns, 0)
 	return amount
+
+
+## What the bosses' own traits make of a blow: its giver's, then its taker's.
+func _boss_share(by: int, to: int, strong: float) -> float:
+	var one: Dictionary = fighters[by]
+	var foe: Dictionary = fighters[to]
+	var share: float = maxf(1.0 - one.traits.tire * time, LEAST_BLOW) if one.traits.tire > 0.0 else 1.0
+	if one.traits.tire > 0.0 and share < 0.7:
+		_tell_trait(by, "tire", 1.0 / share)
+	for case: Array in [["frail", maxf(strong, 0.0)], ["crack", 1.0 if foe.health < foe.most * 0.5 else 0.0],
+			["flanked", 1.0 if standing(one.side, foe.lane).filter(func(i: int) -> bool: return time >= fighters[i].here).size() > 1 else 0.0]]:
+		var more: float = 1.0 + foe.traits[case[0]] * case[1]
+		_tell_trait(to, case[0], more)
+		share *= more
+	return share
 
 
 ## Logs what makes the coming blow this many times as hard, if that is much.
@@ -353,6 +377,9 @@ func hurt(kind: String, by: int, to: int, amount: float, strong: int, special: b
 		log.append({"t": time, "kind": "rise", "who": to, "left": foe.health})
 	if foe.health <= 0.0:
 		log.append({"t": time, "kind": "down", "who": to})
+		if fighters[by].traits.feed > 0.0 and fighters[by].side != foe.side:
+			_tell_trait(by, "feed", INF)
+			heal(by, fighters[by].most * fighters[by].traits.feed)
 
 
 ## Anyone with no enemy left in its fight goes to the one that needs it most.

@@ -259,14 +259,14 @@ func check_raids_can_be_held():
 		for i in range(100):
 			for kaiju: RefCounted in run.roster:
 				var job: String = Genes.STATS[kaiju.id % 4]
-				if Raid.is_seen(run) and run.set_job(kaiju, "watch"):
+				if Raid.is_near(run) and run.set_job(kaiju, "watch"):
 					continue
 				if kaiju.fatigue > 60 or not run.set_job(kaiju, job):
 					run.set_job(kaiju, "rest")
 			if run.eggs.is_empty() and run.roster.size() < 8:
 				for a: RefCounted in run.roster:
 					var free: Array = run.roster.filter(func(b: RefCounted) -> bool: return run.breeding_block(a, b) == "")
-					if not free.is_empty() and not Raid.is_seen(run):
+					if not free.is_empty() and not Raid.is_near(run):
 						run.breed(a, free[0])
 						break
 			run.next_day()

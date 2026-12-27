@@ -9,6 +9,7 @@ const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Champions = preload("res://scripts/rules/champions.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const CityHall = preload("res://scripts/rules/city_hall.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
@@ -20,6 +21,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
 		"sold": run.sold.duplicate(), "damaged": run.damaged, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
 		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile, "guard_order": run.guard_order.duplicate(),
+		"boss_log": run.boss_log.duplicate(true), "rematch": run.rematch, "saved_on": run.saved_on,
 		"meadow": run.meadow.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "eggs": one.eggs, "rest": one.rest}),
 		"wilds": run.wilds.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back, "risk": one.risk}),
 		"exiles": run.exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
@@ -67,6 +69,10 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.raid_day = int(data.raid_day)
 	run.raid_rank = int(data.raid_rank)
 	run.raid_exile = int(data.raid_exile)
+	for row: Dictionary in data.boss_log:
+		run.boss_log.append({"id": row.id, "day": int(row.day), "won": row.won})
+	run.rematch = int(data.rematch)
+	run.saved_on = int(data.saved_on)
 	for id: Variant in data.guard_order:
 		run.guard_order.append(int(id))
 	Det.load_state(run.rng, data.rng)
@@ -75,7 +81,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 
 static func problems(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	for key: String in ["day", "selected", "next_id", "seed", "bloodline", "raid_day", "raid_rank", "raid_exile", "funds"]:
+	for key: String in ["day", "selected", "next_id", "seed", "bloodline", "raid_day", "raid_rank", "raid_exile", "funds", "rematch", "saved_on"]:
 		if not Genome._number(data.get(key)):
 			errors.append("save: %s is damaged" % key)
 	if not Genome._number(data.get("rank", 0)) or data.get("rank", 0) < 0:
@@ -143,6 +149,8 @@ static func problems(data: Dictionary) -> Array[String]:
 		errors.append("save: those in the wilds are damaged")
 	if not data.get("guard_order") is Array or not data.guard_order.all(Genome._number):
 		errors.append("save: the order of the guards is damaged")
+	if not Boss.is_sound(data.get("boss_log")):
+		errors.append("save: the boss nights are damaged")
 	if not data.get("exiles") is Array:
 		errors.append("save: the exiles are damaged")
 	else:

@@ -178,7 +178,7 @@ func _play_day(run: RefCounted) -> void:
 	for kaiju in strongest:
 		# The edge is crossed by living, not by training.
 		var waits: bool = kaiju.is_at_the_edge() and not kaiju.can_ascend()
-		if kaiju.fatigue > 60 or not ((Raid.is_seen(run) or waits) and run.set_job(kaiju, "watch")):
+		if kaiju.fatigue > 60 or not ((Raid.is_near(run) or waits) and run.set_job(kaiju, "watch")):
 			free.append(kaiju)
 	for kaiju in free:
 		if kaiju.fatigue <= 60:
@@ -187,7 +187,7 @@ func _play_day(run: RefCounted) -> void:
 			for stat: String in missing + Genes.STATS:
 				if kaiju.raised[stat] < 1.0 and run.set_job(kaiju, stat):
 					break
-	if run.day % 4 == 0 and not Raid.is_seen(run):
+	if run.day % 4 == 0 and not Raid.is_near(run):
 		var team: Array[int] = run.suggested_team()
 		if not team.is_empty():
 			run.fight(team)

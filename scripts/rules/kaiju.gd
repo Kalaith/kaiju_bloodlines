@@ -6,6 +6,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Growth = preload("res://scripts/rules/growth.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Life = preload("res://scripts/rules/life.gd")
@@ -53,6 +54,8 @@ var known: Array[String] = []
 var grown: Array[Dictionary] = []
 ## The legend it became, or "" (see legends.gd).
 var legend: String = ""
+## The named boss it is, or "" (see boss.gd). Never one of the paddock, never saved.
+var boss: String = ""
 ## Whether its second organ has woken.
 var woken: bool = false
 ## What it has lived through (see life.gd).
@@ -251,6 +254,8 @@ func learn(much: float) -> void:
 
 ## What it is now: "Poison Hydra", or "Ice Stalker" before it evolves.
 func species() -> String:
+	if boss != "":
+		return Boss.one(boss).title
 	var body: String = genome.frame_name() if form() == "" else String(Genes.form(form()).name)
 	var kin: String = Legends.species_of(genome)
 	if legend != "":
@@ -307,6 +312,8 @@ func parts() -> Dictionary:
 
 ## How big it stands in the end, before realms.
 func stature() -> float:
+	if boss != "":
+		return Boss.one(boss).size
 	if legend != "":
 		return Legends.one(legend).size
 	return 1.0 if form() == "" else float(Genes.form(form()).size)

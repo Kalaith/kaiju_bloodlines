@@ -11,7 +11,7 @@ $godot = 'C:\Program Files\Godot\Godot_v4.7.2-stable_win64_console.exe'
 $project = Split-Path -Parent $PSScriptRoot
 if (-not $Modules) { $Modules = Get-ChildItem "$PSScriptRoot\checks\checks_*.gd" | ForEach-Object { $_.BaseName -replace '^checks_', '' } }
 # The long modules run one process per check, and first.
-$long = 'fights', 'parts', 'realms', 'champions', 'growth', 'powers', 'raids', 'legends'
+$long = 'fights', 'parts', 'realms', 'champions', 'growth', 'powers', 'raids', 'bosses', 'legends'
 $jobs = @(foreach ($name in $Modules | Where-Object { $_ -in $long }) {
     Select-String -Path "$PSScriptRoot\checks\checks_$name.gd" -Pattern '^func (check_\w+)' | ForEach-Object { "$name $($_.Matches[0].Groups[1].Value)" }
 }) + @($Modules | Where-Object { $_ -notin $long })

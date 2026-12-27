@@ -5,6 +5,7 @@ extends RefCounted
 ## Rules code: no scene tree, no Time and no global randomness.
 const Balance = preload("res://addons/hatchery/core/balance.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
@@ -19,7 +20,8 @@ static func pass_by(run: RefCounted, guards: Array[RefCounted]) -> void:
 	if run.day != run.raid_day:
 		return
 	var against: Array[RefCounted] = run.raiders()
-	var report: Dictionary = {"battle": null, "guards": guards, "raiders": against, "won": false, "element": Genes.makeup(against[0].element())[0], "amount": 0,
+	var boss: String = Boss.on(run, run.day)
+	var report: Dictionary = {"boss": boss, "battle": null, "guards": guards, "raiders": against, "won": false, "element": Genes.makeup(against[0].element())[0], "amount": 0,
 		"lost": 0, "egg": false, "fallen": [], "beaten": "", "worth": 0.0}
 	run.raid_report = report
 	if not guards.is_empty():
@@ -36,6 +38,8 @@ static func pass_by(run: RefCounted, guards: Array[RefCounted]) -> void:
 		for exile: Dictionary in run.exiles:
 			if exile.kaiju.id == run.raid_exile:
 				exile.back = run.day + 1
+	if boss != "":
+		Boss.settle(run, boss, report.won)
 	Raid.plan(run)
 
 
@@ -50,6 +54,8 @@ static func _fight(run: RefCounted, guards: Array[RefCounted], against: Array[Re
 	for i in range(guards.size()):
 		run._expose_to_foes(guards[i], battle, i, Balance.number("essence.from.raid"))
 		Life.after_battle(guards[i], battle, i, true)
+		if report.boss != "" and battle.won:
+			Life.count(guards[i], Life.BOSSES_WON)
 		_after(run, guards[i], battle.fighters[i].health <= 0.0, battle.won)
 
 
@@ -65,8 +71,10 @@ static func _after(run: RefCounted, kaiju: RefCounted, down: bool, won: bool) ->
 
 static func _win(run: RefCounted, leader: RefCounted) -> void:
 	var report: Dictionary = run.raid_report
-	run.raid_rank += 1
-	report.amount = int(Raid.data().win_essence)
+	# The ladder of ordinary raids is climbed by them alone.
+	if report.boss == "":
+		run.raid_rank += 1
+	report.amount = int(Raid.data().win_essence if report.boss == "" else Boss.data().essence)
 	run.essence[report.element] = run.essence.get(report.element, 0) + report.amount
 	for i in range(run.exiles.size()):
 		if run.exiles[i].kaiju.id == run.raid_exile:

@@ -6,6 +6,7 @@ extends RefCounted
 const Genes = preload("res://scripts/rules/genes.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Rivals = preload("res://scripts/rules/rivals.gd")
@@ -25,11 +26,17 @@ static func data() -> Dictionary:
 
 
 ## Settles when the next raid comes and which exile leads it, who has grown
-## since it was sent away.
+## since it was sent away. A boss night is kept free: a raid that would fall on it
+## or after it gives way, and any exile waits. So `raid_day` is always the next night
+## anyone attacks, and one battle at most.
 static func plan(run: RefCounted) -> void:
 	var every: Array = data().every
 	run.raid_day = maxi(run.day + run.rng.randi_range(int(every[0]), int(every[1])), int(data().first_day))
 	run.raid_exile = 0
+	var boss: int = Boss.night_after(run, run.day)
+	if run.raid_day >= boss:
+		run.raid_day = boss
+		return
 	for exile: Dictionary in run.exiles:
 		if exile.back <= run.raid_day:
 			exile.kaiju = _hardened(exile.kaiju, run)
@@ -81,8 +88,10 @@ static func threat(day: int) -> Dictionary:
 	return found
 
 
-## Those in the next raid, an exile first.
+## Those who attack next: a boss with its company, or raiders with an exile first.
 static func raiders(run: RefCounted) -> Array[RefCounted]:
+	if Boss.on(run, run.raid_day) != "":
+		return Boss.team(run, run.raid_day)
 	var team: Array[RefCounted] = Rivals.team(hash([run.seed_value, "raid", run.raid_rank]), level(run))
 	for exile: Dictionary in run.exiles:
 		if exile.kaiju.id == run.raid_exile:
@@ -90,8 +99,13 @@ static func raiders(run: RefCounted) -> Array[RefCounted]:
 	return team
 
 
-## Whether the player can see it coming yet.
+## Whether the player can see the next attack coming yet: a boss from far off.
 static func is_seen(run: RefCounted) -> bool:
+	return is_near(run) or (Boss.on(run, run.raid_day) != "" and Boss.is_seen(run))
+
+
+## Whether it is close enough to set guards for.
+static func is_near(run: RefCounted) -> bool:
 	return run.raid_day - run.day <= warning(run)
 
 
@@ -137,23 +151,22 @@ static func held_up(run: RefCounted) -> float:
 
 
 ## How likely `kaiju` is to die in the raid now in sight, 0 to 1, with everyone
-## else on watch beside it.
-static func risk(run: RefCounted, kaiju: RefCounted) -> float:
+## else on watch beside it. `against` is someone else than those who come next.
+static func risk(run: RefCounted, kaiju: RefCounted, against: Array[RefCounted] = run.raiders()) -> float:
 	var beside: Array[RefCounted] = guards(run)
 	if kaiju not in beside:
 		beside.append(kaiju)
 		beside = in_order(run, beside)
-	return risks(run, beside)[beside.find(kaiju)]
+	return risks(run, beside, against)[beside.find(kaiju)]
 
 
 ## The same for each of these, standing watch together in this order.
-static func risks(run: RefCounted, beside: Array[RefCounted]) -> Array[float]:
+static func risks(run: RefCounted, beside: Array[RefCounted], against: Array[RefCounted] = run.raiders()) -> Array[float]:
 	var found: Array[float] = []
 	found.resize(beside.size())
 	found.fill(0.0)
 	if run.roster.size() <= int(data().never_below):
 		return found
-	var against: Array[RefCounted] = run.raiders()
 	for i in range(TRIALS):
 		var battle: RefCounted = Battle.between(beside, against, i * 101 + 7, held_up(run))
 		for at in range(beside.size()):

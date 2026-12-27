@@ -12,6 +12,8 @@ const FIGHTS: String = "fights"
 const FIGHTS_WON: String = "fights_won"
 const RAIDS: String = "raids"
 const RAIDS_WON: String = "raids_won"
+## Named bosses it helped to beat, also counted among the raids.
+const BOSSES_WON: String = "bosses_won"
 ## Times it was brought down and lived, in fights and in raids.
 const DOWNS: String = "downs"
 const RAID_DOWNS: String = "raid_downs"

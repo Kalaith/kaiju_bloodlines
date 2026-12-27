@@ -14,6 +14,7 @@ const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const CityHall = preload("res://scripts/rules/city_hall.gd")
 const RaidNight = preload("res://scripts/rules/raid_night.gd")
 const Facilities = preload("res://scripts/rules/facilities.gd")
@@ -88,9 +89,16 @@ var wilds_report: Array[Dictionary] = []
 var raid_day: int = 0
 var raid_rank: int = 0
 var raid_exile: int = 0
+## Every boss night so far: {id, day, won} (see boss.gd).
+var boss_log: Array[Dictionary] = []
+## The night of another try at the World Eater that was taken, minus the night of
+## one that was turned down, or 0.
+var rematch: int = 0
+## The day the World Eater was beaten, or 0.
+var saved_on: int = 0
 ## Ids of guards in the order they meet the raiders, as the player chose.
 var guard_order: Array[int] = []
-## Last night's raid: {battle (null when nobody stood watch), guards, raiders,
+## Last night's raid: {boss (its id or ""), battle (null when nobody stood watch), guards, raiders,
 ## won, element, amount, lost (essence), egg (taken), fallen (names), beaten
 ## (an exile's name or ""), worth}, or empty. Not saved, like the news.
 var raid_report: Dictionary = {}
@@ -727,7 +735,7 @@ func _rampage() -> void:
 # --- raids ---
 
 func raiders() -> Array[RefCounted]:
-	var key: Array = [raid_rank, raid_exile, raid_day]
+	var key: Array = [raid_rank, raid_exile, raid_day, Boss.on(self, raid_day)]
 	if _raiders_key != key:
 		_raiders = Raid.raiders(self)
 		_raiders_key = key
