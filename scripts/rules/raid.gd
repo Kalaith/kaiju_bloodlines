@@ -99,12 +99,8 @@ static func raiders(run: RefCounted) -> Array[RefCounted]:
 	return team
 
 
-## Whether the player can see the next attack coming yet: a boss from far off.
-static func is_seen(run: RefCounted) -> bool:
-	return is_near(run) or (Boss.on(run, run.raid_day) != "" and Boss.is_seen(run))
-
-
-## Whether it is close enough to set guards for.
+## Whether the next attack is in sight and guards should be set. A boss is reported
+## long before that (see boss.gd).
 static func is_near(run: RefCounted) -> bool:
 	return run.raid_day - run.day <= warning(run)
 

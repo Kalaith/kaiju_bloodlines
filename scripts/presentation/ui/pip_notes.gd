@@ -2,6 +2,7 @@ extends ColorRect
 ## The morning log and the assistant's explanations share a read-only viewer.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Assistant = preload("res://scripts/rules/assistant.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
@@ -85,6 +86,15 @@ func _explain(screen: Control, target: int) -> void:
 			"pip_unguarded", "pip_no_guard", "pip_raid":
 				_line(Text.format(brief.text, brief.args), true)
 				_line(Text.label("pip_guard_reason" if brief.text != "pip_raid" else "pip_match"))
+				return
+			"pip_boss_seen", "pip_boss_days", "pip_boss_tomorrow", "pip_boss_night":
+				var boss: Dictionary = Boss.one(Boss.on(run, Boss.next_night(run)))
+				_line(Text.format(brief.text, brief.args), true)
+				_line(boss.danger)
+				_line(boss.weakness)
+				return
+			"pip_boss_again":
+				_line(Text.label("boss_free"))
 				return
 			"pip_wound":
 				_line(Text.label("pip_health"))

@@ -44,6 +44,10 @@ static func raid_warning(days: int) -> String:
 	return label("raid_tonight") if days <= 0 else format("raid_soon", {"when": due(days)})
 
 
+static func boss_warning(name: String, days: int) -> String:
+	return format("boss_tonight", {"name": name}) if days <= 0 else format("boss_soon", {"name": name, "when": due(days)})
+
+
 ## Missing or malformed catalog files and keys defined twice.
 static func problems() -> Array[String]:
 	return catalog.problems()

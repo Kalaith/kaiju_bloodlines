@@ -21,26 +21,8 @@ without migration and check that an old or malformed save cannot crash Continue.
 
 ### Boss nights
 
-- [ ] Resolve bosses through Watch. Check guard order, fatigue, risk preview,
-  empty Watch confirmation, casualties, plunder, confidence, replay and life
-  records. Verify ordinary raid rank stays unchanged on a boss win or loss.
-- [ ] Show the day 200 goal from day one. Add Pip's 15-day warning, inspection
-  and countdown. Capture day 35, overlapping ordinary and boss warnings,
-  folded briefing and attack night. Verify keyboard and mouse access.
-
 ### Victory, recovery and endless play
 
-- [ ] Allow day 200 after earlier losses. After defeat offer a day 225 rematch,
-  then repeat on the same 50-day cycle until victory. Test accepting, declining
-  and reloading before the warning. Declining costs nothing. Keep the World
-  Eater at its original strength and cancel pending retries on victory.
-- [ ] Record the first World Eater win and show a campaign summary after
-  the morning report. Verify family lines, generations, losses, legends and
-  boss wins against the book and records. Check Continue and reload preserve
-  the paddock and never repeat the celebration.
-- [ ] Extend the named boss roster into endless play. Test victories on days
-  200 and 225 both lead to a stronger day 250 boss, then day 300. Check
-  ordinary threat growth, breeding and realm breakthroughs continue.
 - [ ] Compare fixed-seed runs through day 250 using a Lab rush, continuous
   training and a mixed strategy. Record spending, forms, realms, confidence,
   losses and boss results. Tune the curve so skipping training has a cost

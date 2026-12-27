@@ -2,6 +2,7 @@ extends RefCounted
 ## Pip only reads public facts. No rolls, predictions or changes to the run.
 const Run = preload("res://scripts/rules/run.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Attune = preload("res://scripts/rules/attune.gd")
@@ -26,20 +27,27 @@ static func lesson(run: RefCounted) -> Dictionary:
 
 
 static func briefing(run: RefCounted) -> Dictionary:
-	if Raid.is_seen(run):
+	if Raid.is_near(run):
 		if Raid.guards(run).is_empty():
 			for adult: RefCounted in run.roster:
 				if adult.is_adult() and adult.id not in run.party and not run.too_tired(adult, Raid.WATCH) and run.ground_block(adult, Raid.WATCH) == "":
 					return _line("pip_unguarded", {"name": adult.genome.name}, adult.id, "worried")
 			return _line("pip_no_guard", {}, 0, "worried")
 		if run.day == run.raid_day:
-			return _line("pip_raid", {}, 0, "worried")
+			var who: String = Boss.on(run, run.day)
+			return _line("pip_raid", {}, 0, "worried") if who == "" else _line("pip_boss_night", {"name": Boss.one(who).name}, 0, "worried")
 	var fallen: Array = run.raid_report.get("fallen", [])
 	if not fallen.is_empty():
 		return _line("raid_fallen", {"name": run.name_of(fallen[0])}, 0, "worried")
 	for trip: Dictionary in run.wilds_report:
 		if trip.end == "lost":
 			return _line("wilds_lost", trip, 0, "worried")
+	var boss: int = Boss.next_night(run)
+	var told: Dictionary = {"name": Boss.one(Boss.on(run, boss)).name, "days": boss - run.day}
+	if boss - run.day == int(Boss.data().warning):
+		return _line("pip_boss_seen", told, 0, "worried")
+	if Boss.offer(run) != 0 and run.day == Boss.offer(run) - int(Boss.data().warning):
+		return _line("pip_boss_again", {}, 0, "worried")
 	if not run.wilds_report.is_empty():
 		var trip: Dictionary = run.wilds_report[0]
 		return _line("wilds_" + trip.end, trip, trip.id, "happy")
@@ -66,8 +74,15 @@ static func briefing(run: RefCounted) -> Dictionary:
 		var guide: Dictionary = lesson(run)
 		if not guide.is_empty():
 			return guide
-		if run.party.is_empty() and not Raid.is_seen(run) and run.room() > 0 and run.is_all_kin():
+		if run.party.is_empty() and not Raid.is_near(run) and run.room() > 0 and run.is_all_kin():
 			return _line("city_kin")
+	if best.is_empty() or priority >= 5:
+		if not run.raid_report.is_empty() and not run.raid_report.won:
+			return _line("pip_raided", {}, 0, "worried")
+		if run.raid_report.get("boss", "") != "":
+			return _line("pip_boss_won", {"name": Boss.one(run.raid_report.boss).name}, 0, "happy")
+		if Boss.is_seen(run):
+			return _line("pip_boss_days" if boss - run.day > 1 else "pip_boss_tomorrow", told, 0, "worried")
 	if best.is_empty():
 		return _line("pip_quiet")
 	var mood: String = "worried" if priority <= 2 else "calm"

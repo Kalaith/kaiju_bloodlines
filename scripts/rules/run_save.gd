@@ -21,7 +21,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
 		"sold": run.sold.duplicate(), "damaged": run.damaged, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
 		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile, "guard_order": run.guard_order.duplicate(),
-		"boss_log": run.boss_log.duplicate(true), "rematch": run.rematch, "saved_on": run.saved_on,
+		"boss_log": run.boss_log.duplicate(true), "rematch": run.rematch, "saved_on": run.saved_on, "cheered": run.cheered,
 		"meadow": run.meadow.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "eggs": one.eggs, "rest": one.rest}),
 		"wilds": run.wilds.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back, "risk": one.risk}),
 		"exiles": run.exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
@@ -73,6 +73,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 		run.boss_log.append({"id": row.id, "day": int(row.day), "won": row.won})
 	run.rematch = int(data.rematch)
 	run.saved_on = int(data.saved_on)
+	run.cheered = data.cheered
 	for id: Variant in data.guard_order:
 		run.guard_order.append(int(id))
 	Det.load_state(run.rng, data.rng)
@@ -149,7 +150,7 @@ static func problems(data: Dictionary) -> Array[String]:
 		errors.append("save: those in the wilds are damaged")
 	if not data.get("guard_order") is Array or not data.guard_order.all(Genome._number):
 		errors.append("save: the order of the guards is damaged")
-	if not Boss.is_sound(data.get("boss_log")):
+	if not Boss.is_sound(data.get("boss_log")) or not data.get("cheered") is bool:
 		errors.append("save: the boss nights are damaged")
 	if not data.get("exiles") is Array:
 		errors.append("save: the exiles are damaged")

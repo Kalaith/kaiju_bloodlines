@@ -4,6 +4,7 @@ extends ColorRect
 ## choice, so it has the focus, and Esc or B does the same.
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Confirm = preload("res://addons/hatchery/ui/confirm.gd")
 
@@ -31,7 +32,7 @@ func _init(screen: Control, go_ahead: Callable) -> void:
 	title.add_theme_color_override("font_color", Style.palette.bad)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_confirm.add_child(title)
-	var words: Label = Style.ui.wrapped(Text.label("raid_unguarded"), 24)
+	var words: Label = Style.ui.wrapped(_question(screen.main.run), 24)
 	words.custom_minimum_size.x = WIDE
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_confirm.add_child(words)
@@ -60,6 +61,11 @@ func _init(screen: Control, go_ahead: Callable) -> void:
 	_confirm.confirmed.connect(func() -> void:
 		leave.call()
 		go_ahead.call())
+
+
+static func _question(run: RefCounted) -> String:
+	var boss: String = Boss.on(run, run.day)
+	return Text.label("raid_unguarded") if boss == "" else Text.format("boss_unguarded", {"name": Boss.one(boss).name})
 
 
 func ask(opener: Control) -> void:

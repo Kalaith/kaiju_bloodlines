@@ -68,6 +68,14 @@ static func next_night(run: RefCounted) -> int:
 	return night_after(run, run.day - 1)
 
 
+## The next night the World Eater comes, or 0 once it is beaten.
+static func goal_night(run: RefCounted) -> int:
+	if run.saved_on != 0:
+		return 0
+	var next: int = next_night(run)
+	return next if on(run, next) == data().goal else goal_day()
+
+
 ## Whether its attack was reported yet.
 static func is_seen(run: RefCounted) -> bool:
 	return next_night(run) - run.day <= int(data().warning)

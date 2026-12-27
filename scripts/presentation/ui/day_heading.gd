@@ -5,6 +5,8 @@ const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
+const BossPanel = preload("res://scripts/presentation/ui/boss_panel.gd")
 const Run = preload("res://scripts/rules/run.gd")
 
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
@@ -21,6 +23,10 @@ var _essence: HBoxContainer
 var _warning: Label
 ## City Confidence; opens City Hall.
 var _hall: Button
+## The day the World Eater comes; opens what is known of it.
+var _goal: Button
+## A boss on its way, or another try at the World Eater on offer.
+var _boss: Button
 var _hint_title: Label
 var _hint_steps: Label
 var _portrait := Portrait.new()
@@ -52,7 +58,15 @@ func _init() -> void:
 	_hall = Style.ui.button("", func() -> void: get_parent().toggle_hall(), false, 19)
 	_hall.custom_minimum_size.y = 40
 	_hall.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	for part: Control in [_title, _stores, _essence, _hall, _warning]:
+	_goal = Style.ui.button("", func() -> void: _tell_of(_goal, Boss.goal_night(get_parent().main.run)), false, 19)
+	_boss = Style.ui.button("", func() -> void: _tell_of(_boss, _boss_night(get_parent().main.run)), true, 20)
+	for button: Button in [_goal, _boss]:
+		button.custom_minimum_size.y = 40
+		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var campaign: HBoxContainer = Style.ui.hbox(8)
+	campaign.add_child(_hall)
+	campaign.add_child(_goal)
+	for part: Control in [_title, _stores, _essence, campaign, _boss, _warning]:
 		add_child(part)
 	var row: HBoxContainer = Style.ui.hbox(6)
 	row.custom_minimum_size.x = 480
@@ -96,6 +110,7 @@ func fill(run: RefCounted) -> void:
 	_title.text = Text.format("play_today", {"day": run.day})
 	_fill_stores(run)
 	_hall.text = Text.format("hall_open", {"value": run.confidence})
+	_fill_bosses(run)
 	_fill_warning(run)
 	_fill_briefing(run)
 
@@ -126,16 +141,47 @@ func _fill_stores(run: RefCounted) -> void:
 	_stores.text = "\n".join(lines)
 
 
+## The World Eater's day from the start, and whoever else is on the way.
+func _fill_bosses(run: RefCounted) -> void:
+	var goal: int = Boss.goal_night(run)
+	_goal.visible = goal != 0
+	if _goal.visible:
+		_goal.text = Text.format("boss_deadline", {"name": Boss.one(Boss.data().goal).name, "day": goal, "when": Text.due(goal - run.day)})
+	_goal.add_theme_color_override("font_color", Style.palette.bad if goal != 0 and goal - run.day <= int(Boss.data().warning) else Style.palette.text)
+	var night: int = _boss_night(run)
+	_boss.visible = night != 0
+	if not _boss.visible:
+		return
+	if Boss.offer(run) == night:
+		_boss.text = Text.format("boss_offer", {"day": night})
+	else:
+		_boss.text = Text.format("boss_coming", {"name": Boss.one(Boss.on(run, night)).name, "day": night, "when": Text.due(night - run.day)})
+
+
+## The night behind the boss button, or 0 when there is nothing to tell. The World
+## Eater has its own.
+static func _boss_night(run: RefCounted) -> int:
+	if Boss.offer(run) != 0:
+		return Boss.offer(run)
+	var night: int = Boss.next_night(run)
+	return night if Boss.is_seen(run) and night != Boss.goal_night(run) else 0
+
+
+func _tell_of(source: Button, night: int) -> void:
+	get_parent().add_child(BossPanel.new(get_parent(), source, night))
+
+
 ## A raid in sight: when, who leads it, and how strong each raider is.
 func _fill_warning(run: RefCounted) -> void:
-	_warning.visible = Raid.is_seen(run)
+	_warning.visible = Raid.is_near(run)
 	if not _warning.visible:
 		return
 	var team: Array[RefCounted] = run.raiders()
 	var who: Array = team.map(func(one: RefCounted) -> String:
 		return Text.format("fight_line", {"name": one.genome.name, "species": one.species(), "strength": Style.short(one.strength())}))
 	var days: int = run.raid_day - run.day
-	var text: String = Text.raid_warning(days)
+	var boss: String = Boss.on(run, run.raid_day)
+	var text: String = Text.raid_warning(days) if boss == "" else Text.boss_warning(Boss.one(boss).name, days)
 	if run.raid_exile != 0:
 		text += " " + Text.format("raid_exile", {"name": team[0].genome.name})
 	var danger: String = Text.label("raid_exposed" if Raid.guards(run).is_empty() else "raid_stakes")

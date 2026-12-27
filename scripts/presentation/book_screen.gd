@@ -259,7 +259,7 @@ func _fill_life(one: Dictionary, y: float) -> void:
 	var told: Array[String] = []
 	for what: Array in [["trained", Life.all_of(kaiju, Life.DAY) - Life.of(kaiju, "day:rest") - Life.of(kaiju, "day:watch")], ["watched", Life.of(kaiju, "day:watch")],
 			["rampaged", Life.all_of(kaiju, Life.RAMPAGE)], ["fought", [Life.of(kaiju, Life.FIGHTS_WON), Life.of(kaiju, Life.FIGHTS)]],
-			["raided", [Life.of(kaiju, Life.RAIDS_WON), Life.of(kaiju, Life.RAIDS)]], ["fell", Life.of(kaiju, Life.DOWNS) + Life.of(kaiju, Life.RAID_DOWNS)], ["blows", Life.of(kaiju, Life.BLOWS)]]:
+			["raided", [Life.of(kaiju, Life.RAIDS_WON), Life.of(kaiju, Life.RAIDS)]], ["bossed", Life.of(kaiju, Life.BOSSES_WON)], ["fell", Life.of(kaiju, Life.DOWNS) + Life.of(kaiju, Life.RAID_DOWNS)], ["blows", Life.of(kaiju, Life.BLOWS)]]:
 		var some: int = what[1][1] if what[1] is Array else what[1]
 		if some > 0:
 			told.append(Text.counted("book_" + what[0], {"count": some, "won": what[1][0] if what[1] is Array else 0}))

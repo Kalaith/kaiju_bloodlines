@@ -535,7 +535,7 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
   reloading. Repairs cost the lab nothing. If a crew was working that night,
   the damage hits a different district and the city pays for the assigned job.
 
-## City defence campaign (planned)
+## City defence campaign
 
 City Hall needs the lab to stop the **World Eater on day 200**. The player
 knows the deadline from the start. Lab upgrades buy time to train, recover
@@ -585,43 +585,20 @@ Rules in `boss.gd`, content in `data/bosses.json`, growths in `kaiju/boss_parts.
 - Bosses are tuned against `tools/checks/checks_realms.gd`, a trainer who never stops:
   the best three it has win about half the time, more with the right teams.
 
-### City Confidence
-
-City Hall starts at 50 confidence out of 100. Apply one defence result per
-night and add one point per completed demolition contract, regardless of crew
-size. Sum the changes before clamping to 0–100. Show the reasons and the new
-total in the morning report. The City gate shows what the next threshold earns.
-
-| Event | Change |
-|---|---:|
-| Complete a demolition contract | +1 |
-| Win an ordinary raid | +5 |
-| Lose an ordinary raid with defenders | −10 |
-| Face an ordinary raid with no fit defenders | −15 |
-| Defeat a boss | +25 |
-| Lose or leave a boss undefended | −30 |
-
-At 60 City Hall offers a premium contract alongside the regular jobs. At 80
-it also pays a funding bonus on demolition work. Use confidence when the job
-is accepted to set its pay. Falling below a threshold affects future offers.
-Even at zero all three regular districts pay their usual rates. A struggling
-lab can always rebuild. Starting confidence, thresholds and rewards need tuning.
-
-### Victory and endless play
-
-The first three bosses each get one night. An earlier defeat never blocks
-the World Eater fight. After a loss on day 200, offer an optional rematch on
-day 225. Until victory the World Eater returns every 50 days from day 200,
-with another optional rematch halfway between visits. Give rematches the
-same warning, scheduling and stakes once accepted. Offer the choice on the
-warning day. Declining costs nothing. Keep its strength fixed for recovery.
-The 25-day rematch interval is an initial tuning target.
-
-Beating the World Eater once wins the campaign. After the report, celebrate
-the founding lines, generations raised, fallen defenders, legends and boss
-victories. Continue with the same paddock, funds, confidence and family history.
-In endless play stronger named bosses arrive on the next multiple of 50 and
-every 50 days thereafter. Ordinary raids keep climbing and realms stay open.
+- The World Eater's day stands in the heading from the first day; its button tells
+  what is known. A boss is sighted 15 days ahead: Pip says so, and a second button
+  counts down and opens its picture, danger, weakness, strength and how the present
+  Watch would fare (`ui/boss_panel.gd`). Both stay with the briefing folded.
+- An ordinary raid in sight is warned of beside it. Matchups appear when an attack is
+  as close as any raid would be.
+- Losing never ends the game. After a loss to the World Eater another try can be
+  asked for 25 days later. It is offered 15 days before, once, costs nothing to turn
+  down, and its strength never changes. An accepted night is a boss night in full.
+- Beating it the first time wins the campaign. When the morning's reports are read, a
+  summary of the bloodline is shown once (`campaign.gd`, `ui/campaign_end.gd`).
+- After that the paddock goes on. The next night in 50 brings the Undertow, Red Harvest
+  and the Long Winter in turn, with half again as much might each time.
+- `campaign_*` and `boss_*` captures come from `capture_campaign.gd` and `capture_bosses.gd`.
 
 ## Insight
 

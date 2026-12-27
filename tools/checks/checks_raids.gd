@@ -320,7 +320,7 @@ func check_announced_raiders_do_not_change():
 	Leaving.exile(run, run.roster[4])
 	for i in range(75):
 		run.next_day()
-		if not Raid.is_seen(run):
+		if not Raid.is_near(run):
 			continue
 		var seen: Array = told.call(run)
 		var loaded: RefCounted = Run.from_snapshot(run.snapshot())

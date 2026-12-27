@@ -12,6 +12,8 @@ const Leaving = preload("res://scripts/rules/leaving.gd")
 const Wilds = preload("res://scripts/rules/wilds.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
 const RampagePanel = preload("res://scripts/presentation/ui/rampage_panel.gd")
+const Campaign = preload("res://scripts/rules/campaign.gd")
+const CampaignEnd = preload("res://scripts/presentation/ui/campaign_end.gd")
 const RaidPanel = preload("res://scripts/presentation/ui/raid_panel.gd")
 const GuardWarning = preload("res://scripts/presentation/ui/guard_warning.gd")
 const WildsPanel = preload("res://scripts/presentation/ui/wilds_panel.gd")
@@ -127,6 +129,7 @@ func _ready() -> void:
 	add_child(_hand)
 	if _morning == null:
 		refresh()
+		_celebrate()
 		return
 	stage.opened = true
 	if not _morning.is_empty():
@@ -567,11 +570,21 @@ func _see_off() -> void:
 func _on_raid_read() -> void:
 	main.run.raid_report = {}
 	_done("morning")
+	# After the refresh, which would take the focus.
+	_celebrate.call_deferred()
 
 
 func _on_report_read() -> void:
 	main.run.report = {}
 	_done("morning")
+	# After the refresh, which would take the focus.
+	_celebrate.call_deferred()
+
+
+## The World Eater is beaten: once, when the morning's reports are read.
+func _celebrate() -> void:
+	if Campaign.is_due(main.run):
+		add_child(CampaignEnd.new(self, buttons.next))
 
 
 ## A click on the paddock: opens that kaiju's card, or picks the mate being

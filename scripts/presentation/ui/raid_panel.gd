@@ -7,6 +7,7 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const HallMeter = preload("res://scripts/presentation/ui/hall_meter.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
@@ -37,7 +38,7 @@ func fill(run: RefCounted) -> void:
 		child.queue_free()
 	var report: Dictionary = run.raid_report
 	var guards: Array[RefCounted] = Raid.guards(run)
-	var planning: bool = report.is_empty() and run.party.is_empty() and Raid.is_seen(run) and not guards.is_empty()
+	var planning: bool = report.is_empty() and run.party.is_empty() and Raid.is_near(run) and not guards.is_empty()
 	visible = planning or not report.is_empty()
 	if planning:
 		_fill_plan(run, guards)
@@ -56,7 +57,8 @@ func _fill_plan(run: RefCounted, guards: Array[RefCounted]) -> void:
 	if not guards.any(func(one: RefCounted) -> bool: return one.id == _swapping):
 		_swapping = 0
 	_work_out(run, guards)
-	_line(Text.label("raid_plan"), Style.palette.accent, 24)
+	var boss: String = Boss.on(run, run.raid_day)
+	_line(Text.label("raid_plan") if boss == "" else Text.format("boss_plan", {"name": Boss.one(boss).name}), Style.palette.accent, 24)
 	var row: HBoxContainer = Style.ui.hbox(10)
 	_box.add_child(row)
 	var wide: float = (WIDE - 10.0 * (count - 1)) / count
@@ -92,7 +94,7 @@ func _fill_plan(run: RefCounted, guards: Array[RefCounted]) -> void:
 
 
 func _work_out(run: RefCounted, guards: Array[RefCounted]) -> void:
-	var mark: int = hash([run.raid_day, run.raid_rank, run.raid_exile, run.roster.size(), Raid.held_up(run), guards.map(func(one: RefCounted) -> Dictionary: return one.snapshot())])
+	var mark: int = hash([run.raid_day, run.saved_on, run.raid_rank, run.raid_exile, run.roster.size(), Raid.held_up(run), guards.map(func(one: RefCounted) -> Dictionary: return one.snapshot())])
 	if mark != _risks_of:
 		_risks_of = mark
 		_risks = Raid.risks(run, guards)
@@ -115,11 +117,12 @@ func _words(into: Container, text: String, colour: Color, wide: float) -> void:
 
 
 func _fill_report(report: Dictionary, damaged: String, hall: Dictionary) -> void:
-	var title: String = "raid_open" if report.battle == null else ("raid_won" if report.won else "raid_lost")
-	_line(Text.label(title), Style.palette.accent if report.won else Style.palette.bad, 24)
+	_line(headline(report), Style.palette.accent if report.won else Style.palette.bad, 24)
 	var guards: Array[String] = guard_lines(report)
 	for i in range(guards.size()):
 		_line(guards[i], Style.palette.bad if i < report.fallen.size() else Style.palette.text)
+	if report.boss != "" and report.won:
+		_line(Boss.one(report.boss).beaten, Style.palette.text)
 	if not report.won:
 		_line(city_line(damaged), Style.palette.bad if damaged != "" else Style.palette.good)
 	if report.beaten != "":
@@ -130,10 +133,18 @@ func _fill_report(report: Dictionary, damaged: String, hall: Dictionary) -> void
 	_box.add_child(row)
 	var words: Label = Style.ui.wrapped(loot_line(report), SMALL, Style.palette.good if report.won else Style.palette.warn)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Without a width it is laid out a letter wide at first, and the panel stays that tall.
+	words.custom_minimum_size.x = 420
 	row.add_child(words)
 	if report.battle != null:
 		_button(row, "raid_watch", screen.main.open_raid)
 	_button(row, "raid_done", screen._on_raid_read)
+
+
+## How the night went, in one line. A boss is named.
+static func headline(report: Dictionary) -> String:
+	var how: String = "open" if report.battle == null else ("won" if report.won else "lost")
+	return Text.label("raid_" + how) if report.boss == "" else Text.format("boss_" + how, {"name": Boss.one(report.boss).name})
 
 
 ## Both views use the final battle state and the night's deaths by ID.
@@ -161,7 +172,8 @@ static func city_line(damaged: String) -> String:
 
 static func loot_line(report: Dictionary) -> String:
 	if report.won:
-		return Text.format("raid_loot", {"amount": report.amount, "element": Genes.element(report.element).name})
+		var loot: Dictionary = {"amount": report.amount, "element": Genes.element(report.element).name}
+		return Text.format("raid_loot", loot) if report.boss == "" else Text.format("boss_loot", loot.merged({"name": Boss.one(report.boss).name}))
 	var losses: Array[String] = []
 	if report.lost > 0:
 		losses.append(Text.format("raid_taken", {"amount": report.lost}))

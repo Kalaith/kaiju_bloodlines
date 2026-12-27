@@ -7,6 +7,9 @@ const Boss = preload("res://scripts/rules/boss.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Life = preload("res://scripts/rules/life.gd")
+const Assistant = preload("res://scripts/rules/assistant.gd")
+const Book = preload("res://scripts/rules/book.gd")
+const Campaign = preload("res://scripts/rules/campaign.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 
 
@@ -252,4 +255,63 @@ func check_weaknesses_are_real():
 		var without: float = _wins(team, Boss.company(case[0]), 48)
 		trait_data[case[1]] = kept
 		_check("%s of %s counts" % [case[1], case[0]], without > usual if case[3] else without < usual, "%.2f, without %.2f" % [usual, without])
+	return verdict()
+
+
+## Pip's briefings around a boss, and that ordinary danger still comes first.
+func check_pip_tells_of_bosses():
+	var run: RefCounted = _grown(4)
+	run.raid_day = 50
+	var told: Dictionary = {}
+	for day: int in [34, 35, 36, 49, 50]:
+		run.day = day
+		run.news.clear()
+		run.raid_exile = 0
+		run.set_job(run.roster[0], "watch")
+		told[day] = Assistant.briefing(run).text
+	_check("from the sighting to the night", told[35] == "pip_boss_seen" and told[36] == "pip_boss_days" and told[49] == "pip_boss_tomorrow" and told[50] == "pip_boss_night" and not told[34].begins_with("pip_boss"), str(told))
+	run.day = 40
+	run.raid_day = 41
+	run.set_job(run.roster[0], "rest")
+	_check("a raid nobody guards against is told first", Assistant.briefing(run).text == "pip_unguarded")
+	run.day = 210
+	run.raid_day = 218
+	_check("another try is offered once", Assistant.briefing(run).text == "pip_boss_again")
+	Boss.decline(run)
+	_check("and not after the answer", Assistant.briefing(run).text != "pip_boss_again")
+	run.raid_report = {"boss": "whiteout", "won": true, "fallen": []}
+	run.news.clear()
+	_check("a win is told", Assistant.briefing(run).text == "pip_boss_won")
+	run.raid_report = {"boss": "", "won": false, "fallen": []}
+	_check("a bad night is not a quiet one", Assistant.briefing(run).text == "pip_raided")
+	_check("the goal stays in sight", Boss.goal_night(run) == 250)
+	run.saved_on = 250
+	_check("until it is reached", Boss.goal_night(run) == 0)
+	return verdict()
+
+
+## The celebration comes once, with the reports read, and agrees with the book.
+func check_the_campaign_ends_once():
+	var run: RefCounted = _grown(5)
+	_check("not before the win", not Campaign.is_due(run))
+	_live_until(run, 200, true)
+	run.report = {}
+	_check("the report first", run.saved_on == 200 and not Campaign.is_due(run))
+	run.raid_report = {}
+	_check("then the end", Campaign.is_due(run))
+	var loaded: RefCounted = Run.from_snapshot(run.snapshot())
+	_check("also after a reload before it was read", Campaign.is_due(loaded))
+	Leaving.fall(run, run.roster[4])
+	run.roster[1].legend = "phoenix"
+	var all: Dictionary = Campaign.summary(run)
+	var book: RefCounted = Book.of(run)
+	_check("as in the book", all.raised == book.pages.size() and all.founders == book.houses().size() and all.generation == book.pages.values().map(func(one: Dictionary) -> int: return one.kaiju.genome.generation).max())
+	_check("the lost and the legends", all.fallen.size() == run.gone.filter(func(one: Dictionary) -> bool: return one.how in Campaign.LOST).size() and all.legends == [run.roster[1].genome.name])
+	_check("four bosses", all.bosses == ["Old Smokestack", "Whiteout", "The Conductor", "World Eater"] and all.day == 200)
+	run.cheered = true
+	_check("once", not Campaign.is_due(run) and not Campaign.is_due(Run.from_snapshot(run.snapshot())))
+	_live_until(run, 250, true)
+	run.report = {}
+	run.raid_report = {}
+	_check("nor for a later boss", run.boss_log[-1].won and run.boss_log[-1].id == "undertow" and not Campaign.is_due(run))
 	return verdict()

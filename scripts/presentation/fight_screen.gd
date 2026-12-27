@@ -136,7 +136,7 @@ func _ready() -> void:
 	if not replay.is_empty():
 		mine = replay.guards
 		theirs = replay.raiders
-		_title.text = Text.label("raid_title")
+		_title.text = Text.label("raid_title") if replay.boss == "" else theirs[0].genome.name
 		stage.show_teams(mine, theirs, Battle.lanes(mine.size(), theirs.size()), Battle.lanes(theirs.size(), mine.size()))
 		_watch(replay.battle)
 		return
@@ -611,7 +611,7 @@ func _finish() -> void:
 		_over.hide()
 		_call.text = Text.format("fight_won" if battle.won else "fight_lost", {"rank": _rank})
 	else:
-		_call.text = Text.label("raid_won" if battle.won else "raid_lost")
+		_call.text = RaidPanel.headline(replay)
 	_call.add_theme_font_size_override("font_size", 52)
 	_call.add_theme_color_override("font_color", Style.palette.good if battle.won else Style.palette.warn)
 	stage.settle()

@@ -96,6 +96,8 @@ var boss_log: Array[Dictionary] = []
 var rematch: int = 0
 ## The day the World Eater was beaten, or 0.
 var saved_on: int = 0
+## Whether that was celebrated.
+var cheered: bool = false
 ## Ids of guards in the order they meet the raiders, as the player chose.
 var guard_order: Array[int] = []
 ## Last night's raid: {boss (its id or ""), battle (null when nobody stood watch), guards, raiders,

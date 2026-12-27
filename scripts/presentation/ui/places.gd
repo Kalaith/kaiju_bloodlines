@@ -81,7 +81,7 @@ func promise(kaiju: RefCounted, job: String) -> String:
 func _watch(kaiju: RefCounted) -> String:
 	if screen.main.run.too_tired(kaiju, WATCH):
 		return "%s: %s" % [name_of(WATCH), Text.label("ground_tired")]
-	if not Raid.is_seen(screen.main.run):
+	if not Raid.is_near(screen.main.run):
 		return Text.label("promise_watch")
 	if risk < 0.0:
 		risk = Raid.risk(screen.main.run, kaiju)
