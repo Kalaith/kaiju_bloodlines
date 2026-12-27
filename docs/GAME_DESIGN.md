@@ -600,6 +600,21 @@ Rules in `boss.gd`, content in `data/bosses.json`, growths in `kaiju/boss_parts.
   and the Long Winter in turn, with half again as much might each time.
 - `campaign_*` and `boss_*` captures come from `capture_campaign.gd` and `capture_bosses.gd`.
 
+### How ways to play compare
+
+`tools/compare_strategies.gd`, ten fixed seeds to day 250, bots that pick no matchups:
+
+| Way | Spent | Raids lost | Fallen | Bosses 50/100/150/200/250 | Best realm |
+|---|---:|---:|---:|---|---:|
+| Trains all the time | 0 | 0.4 | 2 | 4, 6, 7, 4, 10 of 10 | 5 |
+| Trains and works | 5250 | 0.3 | 1 | 5, 7, 9, 10, 10 | 7 |
+| Works and shops, never trains | 2900 | 24 | 11 | none | 0 |
+| The same until day 100, then trains | 3200 | 20 | 9 | 0, 0, 0, 0, 2 | 4 |
+| Trains and works, zero confidence and its best lost on day 120 | 5450 | 0.2 | 1 | 5, 7, 10, 10, 10 | 7 |
+
+Funds without training buy nothing that holds the city. A lab that starts training
+late is behind the raids for a long time, but all ten beat the World Eater by day 400.
+
 ## Insight
 
 - Insight is what a kaiju learns from living rather than training: standing

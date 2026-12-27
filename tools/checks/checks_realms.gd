@@ -169,6 +169,12 @@ func check_there_is_always_more():
 	return verdict()
 
 
+## Called before the day ends, to send some to work instead (see compare_strategies.gd).
+var crew: Callable = Callable()
+## Whether those with nothing better to do train, or only rest.
+var trains: bool = true
+
+
 func _play_day(run: RefCounted) -> void:
 	var strongest: Array[RefCounted] = run.roster.duplicate()
 	strongest.sort_custom(func(a: RefCounted, b: RefCounted) -> bool: return a.strength() > b.strength())
@@ -184,7 +190,7 @@ func _play_day(run: RefCounted) -> void:
 		if kaiju.fatigue <= 60:
 			var goals: Array[String] = kaiju.next_forms().filter(kaiju.fits)
 			var missing: Array[String] = kaiju.missing(goals[kaiju.id % goals.size()]) if not goals.is_empty() else ([] as Array[String])
-			for stat: String in missing + Genes.STATS:
+			for stat: String in missing + Genes.STATS if trains else []:
 				if kaiju.raised[stat] < 1.0 and run.set_job(kaiju, stat):
 					break
 	if run.day % 4 == 0 and not Raid.is_near(run):
@@ -204,4 +210,6 @@ func _play_day(run: RefCounted) -> void:
 			if not mates.is_empty():
 				run.breed(a, mates[0])
 				break
+	if crew.is_valid():
+		crew.call(run)
 	run.next_day()

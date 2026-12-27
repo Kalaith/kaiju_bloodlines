@@ -4,29 +4,11 @@ Work down each section in order. Each checkbox is one
 independently testable change. Move lasting decisions into `GAME_DESIGN.md`
 and remove the entry when it ships.
 
-Outside the campaign changes below, preserve costs, odds, timing, capacity,
+Preserve costs, odds, timing, capacity,
 combat outcomes, save data and the order in which the player learns secrets. Keep the
 dog bed and bone. City Hall can be funny. A warning about losing a kaiju must
 be plain. For suspected problems, reproduce the case first and record what
 happened before deciding whether a change is needed.
-
-## City defence campaign
-
-Follow [the campaign design](GAME_DESIGN.md#city-defence-campaign-planned).
-Keep rules in `scripts/rules/` and tuning and authored content in `data/`.
-For each save shape change raise VERSION in `save_game.gd`, drop old saves
-without migration and check that an old or malformed save cannot crash Continue.
-
-### Threat and City Confidence
-
-### Boss nights
-
-### Victory, recovery and endless play
-
-- [ ] Compare fixed-seed runs through day 250 using a Lab rush, continuous
-  training and a mixed strategy. Record spending, forms, realms, confidence,
-  losses and boss results. Tune the curve so skipping training has a cost
-  and a lab at zero confidence can rebuild after losing a key defender.
 
 ## Paddock and city polish
 
