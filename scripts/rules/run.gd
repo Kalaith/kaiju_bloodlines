@@ -14,6 +14,7 @@ const Rivals = preload("res://scripts/rules/rivals.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const CityHall = preload("res://scripts/rules/city_hall.gd")
 const RaidNight = preload("res://scripts/rules/raid_night.gd")
 const Facilities = preload("res://scripts/rules/facilities.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
@@ -40,6 +41,10 @@ var next_id: int = 1
 var essence: Dictionary = {}
 ## Money from the city, for the lab. Only rampages bring it.
 var funds: int = 0
+## City Confidence, 0 to 100, and what moved it last night (see city_hall.gd).
+## The report is not saved, like the news.
+var confidence: int = 0
+var hall_report: Dictionary = {}
 ## What it bought so far (see machines.gd).
 var machines: Array[String] = []
 ## Facility id -> {element, days}, including today.
@@ -114,6 +119,7 @@ static func new_game(seed_value: int) -> RefCounted:
 		run._join(Kaiju.make(Genome.wild(run.rng), 0.3))
 	run.selected = run.roster[0].id
 	run.seed_value = run.roster[0].genome.seed_value
+	run.confidence = int(CityHall.data().start)
 	Raid.plan(run)
 	return run
 
@@ -509,6 +515,7 @@ func next_day() -> void:
 	Facilities.finish_day(self)
 	_rampage()
 	RaidNight.pass_by(self, watching)
+	CityHall.night(self)
 	for kaiju in roster:
 		_grow_up(kaiju)
 		_perhaps_turn(kaiju)

@@ -1,0 +1,7 @@
+{
+	"start": 50,
+	"most": 100,
+	"contract": 1,
+	"raid": {"won": 5, "lost": -10, "open": -15},
+	"boss": {"won": 25, "lost": -30, "open": -30}
+}

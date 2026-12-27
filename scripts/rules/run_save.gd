@@ -9,12 +9,13 @@ const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Champions = preload("res://scripts/rules/champions.gd")
+const CityHall = preload("res://scripts/rules/city_hall.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
 
 static func snapshot(run: RefCounted) -> Dictionary:
 	return {"infusions": run.infusions.duplicate(true),
-		"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
+		"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "confidence": run.confidence, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
 		"sold": run.sold.duplicate(), "damaged": run.damaged, "rank": run.rank, "champions": run.champions.duplicate(), "rng": Det.save_state(run.rng),
@@ -31,6 +32,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)
 	run.funds = int(data.funds)
+	run.confidence = int(data.confidence)
 	run.machines.assign(data.machines)
 	run.infusions = data.infusions.duplicate(true)
 	for id: String in data.works:
@@ -84,6 +86,8 @@ static func problems(data: Dictionary) -> Array[String]:
 		errors.append("save: the roster, eggs or essence is damaged")
 	if not data.get("rng") is Dictionary or not Det.load_state(RandomNumberGenerator.new(), data.rng):
 		errors.append("save: rng must be a saved generator state")
+	if not CityHall.is_valid(data.get("confidence")):
+		errors.append("save: City Confidence is damaged")
 	if not errors.is_empty():
 		return errors
 	var ids: Array[int] = []

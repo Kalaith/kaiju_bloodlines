@@ -19,10 +19,6 @@ without migration and check that an old or malformed save cannot crash Continue.
 
 ### Threat and City Confidence
 
-- [ ] Track and save City Confidence in `run.gd` and `run_save.gd`. Test
-  starting at 50, one contract point per crew, ordinary results +5/−10/−15,
-  boss results +25/−30 and combined nights at both limits. Replaying a
-  fight or loading the morning report must never apply a change twice.
 - [ ] Add the premium contract at 60 and demolition bonus at 80. Verify
   crossing each threshold both ways, quoted versus actual pay on raid nights
   and access to all three regular jobs at zero.
