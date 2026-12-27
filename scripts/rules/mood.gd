@@ -12,6 +12,8 @@ const CALM: String = "calm"
 ## How tired one is that sleeps when it rests; the young sleep sooner.
 const SLEEPY: int = 30
 const SLEEPY_YOUNG: int = 15
+## How tired one is that works on but would sooner be in bed.
+const WEARY: int = 50
 ## Days that family misses someone who fell. Everyone else does for one.
 const MISSED: int = 5
 
@@ -88,3 +90,30 @@ static func _misses(run: RefCounted, kaiju: RefCounted) -> String:
 		if kin or ago <= 1:
 			return lost.name
 	return ""
+
+
+## What each one needs or is after, for its body to show: id -> {weary, hurt (0 to
+## 1), fond (the id of a mate it could have, or 0)}. Mates pair off, both at rest in
+## the same place, so that two always look at each other.
+static func needs(run: RefCounted) -> Dictionary:
+	var found: Dictionary = {}
+	var free: Array[RefCounted] = []
+	for kaiju: RefCounted in run.roster + Meadow.kaiju_in(run):
+		var asleep: bool = of(run, kaiju).mood == ASLEEP
+		found[kaiju.id] = {"weary": kaiju.fatigue >= WEARY and not asleep and kaiju.job != "rest", "hurt": kaiju.wound / 100.0, "fond": 0}
+		if kaiju in run.roster and _rests(run, kaiju) and of(run, kaiju).mood == CALM:
+			free.append(kaiju)
+	for one: RefCounted in free:
+		for other: RefCounted in free:
+			if found[one.id].fond == 0 and found[other.id].fond == 0 and _rests_by(run, other, one) and run.breeding_block(one, other) == "":
+				found[one.id].fond = other.id
+				found[other.id].fond = one.id
+	return found
+
+
+## What being held over a place does to it: 1 it perks up, -1 it struggles, and 0
+## while nobody knows how it feels about the place.
+static func over(kaiju: RefCounted, place: String) -> int:
+	if place not in kaiju.known:
+		return 0
+	return 1 if place == kaiju.loves() else (-1 if place == kaiju.dislikes() else 0)

@@ -181,6 +181,7 @@ func show_paddock() -> void:
 	# Dust hangs there until the next morning, also once its report is put away.
 	stage.city.smoke_over(main.run.worked, main.run.damaged)
 	stage.moods = Mood.all(main.run)
+	stage.needs = Mood.needs(main.run)
 	var built: Array = Machines.works().filter(func(id: String) -> bool: return id in main.run.works)
 	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, built)
 	stage.grounds.tint_facilities(main.run.infusions)
@@ -405,6 +406,7 @@ func _mark_places() -> void:
 func _carry(at: Vector2) -> void:
 	_over_place = _labels.drop_target(at)
 	var one: RefCounted = main.run.find(_held)
+	stage.carry(_held, _over_place, Mood.over(one, _over_place))
 	var blocked: bool = _over_place != "" and places.block(one, _over_place) != ""
 	_hand.carry(at, Style.resident(one, main.run.living()), places.promise(one, _over_place) if blocked or _over_place == WILDS else "", blocked)
 	_mark_places()
@@ -442,6 +444,7 @@ func _let_go() -> void:
 	places.risk = -1.0
 	_carrying = false
 	_over_place = ""
+	stage.carry(NOBODY, "", 0)
 	_hand.hide()
 
 

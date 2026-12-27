@@ -59,3 +59,39 @@ func check_moods_follow_from_life():
 	for key: String in ["asleep", "asleep_with", "play", "play_with", "sulk", "grief", "glad"]:
 		_check("mood_%s has words" % key, Text.has("mood_" + key))
 	return verdict()
+
+
+func check_needs_show_only_what_is_known():
+	var run: RefCounted = Run.new_game(31)
+	var one: RefCounted = run.roster[0]
+	var other: RefCounted = run.roster[1]
+	for kaiju: RefCounted in [one, other]:
+		kaiju.growth = 1.0
+		kaiju.job = "rest"
+		kaiju.fatigue = 0
+	var needs: Dictionary = Mood.needs(run)
+	_check("two who could breed have eyes for each other", needs[one.id].fond == other.id and needs[other.id].fond == one.id, str(needs))
+	_check("and are neither weary nor hurt", not needs[one.id].weary and needs[one.id].hurt == 0.0)
+	other.parents.assign([one.id, 99])
+	_check("parent and child do not", Mood.needs(run)[one.id].fond == 0)
+	one.parents.assign([98, 97])
+	other.parents.assign([97, 98])
+	_check("nor do siblings", Mood.needs(run)[one.id].fond == 0)
+	one.parents.clear()
+	other.parents.clear()
+	other.growth = 0.5
+	_check("nor a young one", Mood.needs(run)[one.id].fond == 0)
+	one.job = "power"
+	one.fatigue = Mood.WEARY
+	one.wound = 40.0
+	needs = Mood.needs(run)
+	_check("a weary one at work longs for bed", needs[one.id].weary and is_equal_approx(needs[one.id].hurt, 0.4))
+	one.job = "rest"
+	_check("in bed it has what it wants", not Mood.needs(run)[one.id].weary)
+	_check("untried grounds give nothing away", Mood.over(one, one.loves()) == 0 and Mood.over(one, one.dislikes()) == 0)
+	one.known.assign([one.loves(), one.dislikes()])
+	_check("known ones do", Mood.over(one, one.loves()) == 1 and Mood.over(one, one.dislikes()) == -1 and Mood.over(one, "rest") == 0)
+	var before: String = str(run.snapshot())
+	Mood.needs(run)
+	_check("nothing depends on it", str(run.snapshot()) == before)
+	return verdict()

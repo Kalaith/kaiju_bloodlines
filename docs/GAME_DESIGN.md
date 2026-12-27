@@ -751,6 +751,12 @@ it moves and as a line on its card, and no number depends on it.
 - Each has a pose of its own, told apart without the words: glad holds head and tail high,
   play bows and hops, sulking turns its face away and lashes the tip of its tail, and grief
   hangs everything and hardly moves. No two move in step.
+- **What it needs shows too** (`mood.needs`). A weary one at work keeps looking at the bed.
+  A hurt one spares its right front limb: held up by those who walk on it, against the belly
+  by the others. Two at rest in the same place who could breed look at each other.
+- **Held over a training it is known to love or dislike**, it perks up or struggles where it
+  stands, until it is held elsewhere or let go. Over an untried one it does nothing, so
+  carrying it about finds nothing out.
 - Whoever sleeps in the bed lies wholly within its rim, wings and arms folded.
 
 ## How they walk

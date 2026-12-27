@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and city polish
 
-- [ ] Let kaiju show what they need. Have tired ones glance at the dog bed,
-  injured ones favour a limb and eligible mates take an interest in each
-  other. While carried, perk up or struggle over grounds with a known
-  preference. Check healthy and injured bodies, related pairs and untried
-  grounds. Clear the reaction when the player moves away or cancels.
 - [ ] Build on Pip's 15-day boss warning. Give each boss a distinct sign on
   the horizon at ten days, send patrols through the city at five and thin
   traffic under warning lights at two. On attack night add searchlights,

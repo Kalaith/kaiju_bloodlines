@@ -51,12 +51,22 @@ var walking: bool = false
 ## How it feels, one of those in rules/mood.gd. It lies down to sleep, hangs its
 ## head to sulk and leaps about at play.
 var mood: String = "calm"
+## Where it looks, in radians to its left, and how much it means to, 0 to 1.
+var glance: float = 0.0
+var intent: float = 0.0
+## How badly hurt it is, 0 to 1: it spares a limb.
+var hurt: float = 0.0
+## Being carried off: 1 it perks up, -1 it struggles, 0 it does not mind.
+var stirred: int = 0
 ## How far it is into each of these, 0 to 1.
 var _asleep: float = 0.0
 var _low: float = 0.0
 var _merry: float = 0.0
 var _hurt: float = 0.0
 var _keen: float = 0.0
+var _spared: float = 0.0
+var _fought: float = 0.0
+var _turned := Vector2.ZERO
 var _skeleton: Skeleton3D
 var _work := BackgroundJob.new()
 ## Which entry of `_made` is being sculpted.
@@ -309,12 +319,15 @@ func freeze(seconds: float) -> void:
 
 ## Its mood, over whatever else it does.
 func _feel(delta: float) -> void:
-	var busy: bool = _act != "" or walking
+	var busy: bool = _act != "" or walking or stirred != 0
 	_asleep = move_toward(_asleep, float(mood == "asleep" and not busy), delta * 0.8)
-	_low = move_toward(_low, float(mood == "sulk" and _act == ""), delta)
-	_hurt = move_toward(_hurt, float(mood == "grief" and _act == ""), delta * 0.6)
+	_low = move_toward(_low, float(mood == "sulk" and _act == "" and stirred == 0), delta)
+	_hurt = move_toward(_hurt, float(mood == "grief" and _act == "" and stirred == 0), delta * 0.6)
 	_merry = move_toward(_merry, float(mood == "play" and _act == ""), delta * 2.0)
-	_keen = move_toward(_keen, float(mood == "glad" and _act == ""), delta)
+	_keen = move_toward(_keen, float((mood == "glad" or stirred > 0) and _act == ""), delta * (4.0 if stirred != 0 else 1.0))
+	_spared = move_toward(_spared, smoothstep(0.0, 0.35, hurt) * float(_act == "") * (1.0 - _asleep), delta * 2.0)
+	_fought = move_toward(_fought, float(stirred < 0), delta * 5.0)
+	_turned = _turned.lerp(Vector2(clampf(glance, -1.3, 1.3), 1.0) * intent * float(_act == "") * (1.0 - _asleep), minf(delta * 4.0, 1.0))
 	var lift: float = -_gait.sunk
 	var upright: float = 0.0 if plan.planted() else 1.0
 	if _keen > 0.0:
@@ -352,9 +365,46 @@ func _feel(delta: float) -> void:
 			_add("tail%d" % i, (-0.14 if i == 0 else 0.03) * _hurt)
 			_calm("tail%d" % i, 0.8 * _hurt)
 		_furl(0.45 * _hurt)
+	if _turned.y > 0.01:
+		# Its head goes there, whatever it was looking at.
+		_add("chest", 0.0, _turned.x * 0.15)
+		_add("neck", -0.06 * _turned.y, _turned.x * 0.45 - _look * 0.5 * _turned.y)
+		_add("head", 0.0, _turned.x * 0.45 - _look * 0.6 * _turned.y)
+	if _spared > 0.01:
+		lift += _spare(_spared)
+	if _fought > 0.0:
+		# Leaning back, shaking its head, its tail lashing.
+		_add("spine", -0.14 * upright * _fought, 0.12 * sin(_clock * 11.0) * _fought)
+		_add("neck", -0.2 * _fought, 0.3 * sin(_clock * 13.0) * _fought)
+		_add("head", 0.1 * _fought, 0.34 * sin(_clock * 13.0 - 0.5) * _fought)
+		_add("jaw", 0.3 * _fought)
+		for i in range(plan.TAIL_BONES):
+			_add("tail%d" % i, 0.0, 0.2 * sin(_clock * 12.0 - i * 0.7) * _fought)
+	if stirred > 0:
+		# On its toes, more bounce than hop.
+		lift += absf(sin(_clock * 7.0)) * 0.1 * _keen
 	if _asleep > 0.0:
 		lift -= _lie_down(smoothstep(0.0, 1.0, _asleep))
 	_skeleton.position.y = lift * plan.scale
+
+
+## Keeps its weight off its right front limb: held off the ground by those who
+## walk on it, and against the chest by the others, who sag to that side at every
+## step. Returns how far that lifts its body.
+func _spare(much: float) -> float:
+	var step: float = sin(_gait.phase * TAU) * _gait.much
+	if plan.planted():
+		_add("armR", -0.75 * much)
+		_add("foreR", 1.5 * much)
+		_add("handR", -0.25 * much)
+		_add("neck", 0.1 * much * maxf(step, 0.0))
+		return -0.05 * much * maxf(step, 0.0)
+	_add("armR", 0.4 * much, 0.5 * much, 0.0)
+	_add("foreR", -0.45 * much)
+	_add("handR", 0.5 * much)
+	_add("spine", 0.1 * much, 0.0, (0.06 + 0.07 * step) * much)
+	_add("neck", 0.08 * much, 0.0, -0.05 * much)
+	return -0.06 * much * maxf(step, 0.0)
 
 
 ## Takes away this share of a bone's swing to the sides.

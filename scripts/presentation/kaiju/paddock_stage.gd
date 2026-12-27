@@ -22,6 +22,12 @@ var before: Dictionary = {}
 var coming: KaijuView = null
 ## id -> how each one feels (see rules/mood.gd).
 var moods: Dictionary = {}
+## id -> what each one needs (see mood.needs).
+var needs: Dictionary = {}
+## Who is being carried, or -1, over which place, and how it takes that (see mood.over).
+var carried: int = -1
+var carried_over: String = ""
+var stirred: int = 0
 ## id -> {view, body, fine, home, goal, wait, job, place}
 var _living: Dictionary = {}
 var _patch: float = 4.0
@@ -32,6 +38,7 @@ var opened: bool = false
 var _ring: MeshInstance3D
 var _seen_target: Vector3 = Vector3.ZERO
 var _seen_distance: float = 10.0
+var _clock: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -185,6 +192,7 @@ func go_close(id: int) -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta
 	for id: int in _living:
 		_live(id, _living[id], delta)
 	_press_down()
@@ -247,7 +255,48 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 			view.attack()
 		elif life.job in ["guard", "watch"]:
 			view.roar()
+	facing = _show_needs(id, view, facing)
 	view.rotation.y = lerp_angle(view.rotation.y, facing, minf(delta * 3.0, 1.0))
+
+
+## Its wounds, a longing look at the bed, an eye for a mate, or what it makes of
+## being carried where it is held now. Returns where it faces.
+func _show_needs(id: int, view: KaijuView, facing: float) -> float:
+	var need: Dictionary = needs.get(id, {"weary": false, "hurt": 0.0, "fond": 0})
+	view.hurt = need.hurt
+	view.stirred = stirred if id == carried else 0
+	view.intent = 0.0
+	if view.stirred != 0:
+		var there: Vector3 = grounds.spots[carried_over].at - view.position
+		# Towards what it loves, and away from what it does not.
+		if there.length() > 0.5:
+			facing = atan2(there.x, there.z) + (0.0 if stirred > 0 else PI)
+			facing = clampf(wrapf(facing, -PI, PI), -1.2, 1.2)
+		return facing
+	if id == focus or view.walking:
+		return facing
+	var mate: KaijuView = view_of(need.fond)
+	if mate != null and mate.plan != null and sin(_clock * 0.7 + mini(id, need.fond)) > -0.2:
+		var way: Vector3 = mate.position - view.position
+		var to: float = atan2(way.x, way.z)
+		_look_to(view, to)
+		return lerp_angle(facing, to, 0.5)
+	if need.weary and sin(_clock * 0.8 + id * 1.9) > 0.1:
+		var way: Vector3 = grounds.spots[Grounds.REST].at - view.position
+		_look_to(view, atan2(way.x, way.z))
+	return facing
+
+
+static func _look_to(view: KaijuView, to: float) -> void:
+	view.glance = angle_difference(view.rotation.y, to)
+	view.intent = 1.0
+
+
+## Someone is held over a place, or nobody any more.
+func carry(id: int, over: String, how: int) -> void:
+	carried = id
+	carried_over = over
+	stirred = how
 
 
 ## After its playmate and round it, or round and round on its own, but
