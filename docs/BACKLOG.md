@@ -12,12 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and city polish
 
-- [ ] Build anticipation around hatching and transformation. Let eggs rock
-  and crack as hatching nears and parents check the nest. Show elemental
-  flickers only when evolution readiness is already known. Have neighbours
-  turn towards a breakthrough and let a legend briefly light the paddock.
-  Check accelerated hatching, absent parents, secret forms and skipping a
-  busy morning without delaying play or changing the results.
 
 ## Finishing each item
 

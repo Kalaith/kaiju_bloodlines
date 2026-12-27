@@ -5,6 +5,7 @@ extends RefCounted
 ## (`run.seen`). Machines show the rest, for everyone. Dangers are never hidden.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Attune = preload("res://scripts/rules/attune.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const SCALES: String = "scales"
@@ -27,6 +28,13 @@ static func tried(kaiju: RefCounted, stat: String) -> bool:
 ## it both show in that number.
 static func can_foretell(kaiju: RefCounted, stat: String) -> bool:
 	return tried(kaiju, stat)
+
+
+## Whether its card already says that a change is due: it is full and may evolve, it
+## stands before a new realm, or its colours will not settle. Which forms are open to
+## it, or that a rare one is, is never part of this.
+static func is_due(kaiju: RefCounted) -> bool:
+	return (kaiju.has_peaked() and (kaiju.can_ascend() or not kaiju.is_at_the_edge())) or Attune.is_changing(kaiju)
 
 
 static func hidden_gene(run: RefCounted, kaiju: RefCounted, slot: String) -> bool:

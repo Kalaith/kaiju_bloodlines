@@ -20,7 +20,9 @@ const RISE: float = 1.7
 const LOOK: float = 2.9
 ## It is seen standing there first, and roars this long after.
 const ROAR: float = 0.75
-const HATCH: float = 2.4
+const HATCH: float = 1.85
+## Seconds that the egg shakes first.
+const SHAKE: float = 0.9
 const BAR: float = 96.0
 
 signal finished
@@ -141,6 +143,7 @@ func _next() -> void:
 		Sound.play("change", 0.0, 1.0 / _slow)
 	_light.light_color = Color(Genes.element(kaiju.element()).glow)
 	stage.go_close(_now.id)
+	stage.stare_at(_now.id, 0.0)
 	if _now.first:
 		# It turns round to the side while the camera does.
 		stage.turn = 0.3
@@ -148,6 +151,8 @@ func _next() -> void:
 		# Over the rim of the nest.
 		stage.tilt = 0.8
 		stage.zoom = 1.25
+		stage.nest.cleared = true
+		stage.nest.start_opening(kaiju.genome.snapshot())
 	stage.daylight.show_mood("legend" if _now.first else "morning")
 	if _now.first:
 		_title.text = Legends.one(kaiju.legend).name
@@ -192,7 +197,7 @@ func _process(delta: float) -> void:
 		stage.turn += delta * 0.09
 	if _after < 0.0:
 		_grow_light(view)
-		if _ready_body and _time >= (0.35 if _now.kind == "hatched" else APPROACH + RISE):
+		if _ready_body and _time >= (SHAKE if _now.kind == "hatched" else APPROACH + RISE):
 			_give_way(view)
 	else:
 		_after += delta / _slow
@@ -228,6 +233,7 @@ func _shine(view: KaijuView, much: float) -> void:
 func _give_way(view: KaijuView) -> void:
 	_after = 0.0
 	stage.before.erase(_now.id)
+	stage.nest.finish_opening()
 	play.show_paddock()
 	var kaiju: RefCounted = play.main.run.find(_now.id)
 	if _now.first:
@@ -259,6 +265,9 @@ func _settle(view: KaijuView) -> void:
 
 ## Whatever stage it is in, as if it had never been looked at.
 func _leave(view: KaijuView) -> void:
+	stage.nest.finish_opening()
+	stage.nest.cleared = false
+	stage.stare_at(-1, 0.0)
 	if stage.before.erase(_now.id):
 		play.show_paddock()
 	if view != null:
@@ -272,6 +281,10 @@ func _leave(view: KaijuView) -> void:
 
 
 func _end() -> void:
+	stage.stare_at(changes[-1].id, 3.0)
+	for one: Dictionary in changes:
+		if one.kind == "legend":
+			stage.light_up(one.id, Color(Genes.element(play.main.run.find(one.id).element()).glow))
 	_now = {}
 	stage.before.clear()
 	_light.queue_free()

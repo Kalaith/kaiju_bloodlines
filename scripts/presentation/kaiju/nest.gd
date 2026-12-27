@@ -11,6 +11,17 @@ const EGG := Vector3(0.21, 0.29, 0.21)
 ## More eggs than this lie in a second row, and so on.
 const IN_ROW: int = 4
 
+## Cracks in a shell by the days it has left; on the last they glow.
+const CRACKS: Dictionary = {1: 4, 2: 1}
+## How hard it rocks, how long after a beat it stops, and how often, by those days.
+const ROCKING: Dictionary = {1: [0.42, 0.7, 1.2], 2: [0.24, 0.6, 2.4]}
+const STILL: Array = [0.12, 0.45, 4.0]
+
+## The egg that breaks open before everyone's eyes, or null.
+var _opening: Node3D
+var _opened_for: float = 0.0
+## The eggs that still wait are out of the picture while another hatches.
+var cleared: bool = false
 ## seed of the kaiju inside -> {node, days, born (seconds since it was laid)}
 var _eggs: Dictionary = {}
 ## The seeds in the order of the run's eggs.
@@ -69,6 +80,7 @@ func show_eggs(eggs: Array[Dictionary]) -> void:
 		var row: int = i / IN_ROW
 		var in_row: int = mini(IN_ROW, eggs.size() - row * IN_ROW)
 		_eggs[id].days = eggs[i].days
+		_crack(_eggs[id].node, int(CRACKS.get(maxi(eggs[i].days, 1), 0)), eggs[i].days <= 1, eggs[i].genome)
 		_eggs[id].size = size
 		_eggs[id].node.position = Vector3((i % IN_ROW - (in_row - 1) * 0.5) * 0.235 * size, 0.04, (row - (rows - 1) * 0.5) * 0.26 * size)
 	_filled = true
@@ -115,13 +127,71 @@ func _process(delta: float) -> void:
 	for id: int in _eggs:
 		var egg: Dictionary = _eggs[id]
 		egg.born += delta
+		egg.node.visible = not cleared
 		# Out of nothing, a little too big, then right.
 		var pop: float = clampf(egg.born / 0.5, 0.0, 1.0)
 		egg.node.scale = Vector3.ONE * maxf(egg.size * (pop + sin(pop * PI) * 0.45), 0.001)
 		# A short rocking now and then, all but constant on the last day.
-		var beat: float = fposmod(_time + id % 7 * 0.6, 1.2 if egg.days <= 1 else 3.5)
-		egg.node.rotation.z = sin(beat * 22.0) * maxf(0.7 - beat, 0.0) * (0.42 if egg.days <= 1 else 0.14)
+		var how: Array = ROCKING.get(maxi(egg.days, 1), STILL)
+		var beat: float = fposmod(_time + id % 7 * 0.6, how[2])
+		egg.node.rotation.z = sin(beat * 22.0) * maxf(how[1] - beat, 0.0) * how[0]
+	if _opening != null:
+		_opened_for += delta
+		_opening.rotation = Vector3(0.14 * sin(_opened_for * 31.0), 0, 0.26 * sin(_opened_for * 24.0)) * clampf(_opened_for * 1.6, 0.2, 1.0)
 
+
+## An egg in the middle of the nest that is about to open, shaking harder and
+## harder, until `finish_opening`.
+func start_opening(genome: Dictionary) -> void:
+	finish_opening()
+	_opening = _make_egg(genome)
+	_opening.position = Vector3(0, 0.04, 0)
+	_opened_for = 0.0
+	_crack(_opening, 6, true, genome)
+
+
+func finish_opening() -> void:
+	if _opening != null:
+		_opening.queue_free()
+		_opening = null
+
+
+## This many jagged lines down the shell from its top, all round it.
+func _crack(egg: Node3D, count: int, glowing: bool, genome: Dictionary) -> void:
+	var body: Node3D = egg.get_child(0)
+	if body.has_node("Cracks"):
+		var old: Node = body.get_node("Cracks")
+		body.remove_child(old)
+		old.queue_free()
+	if count == 0:
+		return
+	var chance := RandomNumberGenerator.new()
+	chance.seed = int(genome.seed) + 1
+	var line := BoxMesh.new()
+	line.size = Vector3(1, 1, 1)
+	line.material = Grounds.plain(Color(Genes.element(genome.element[0]).glow) * 1.5 if glowing else Color("2a1a12"), true)
+	var places: Array[Transform3D] = []
+	for i in range(count):
+		# The first ones where the camera sees them.
+		var angle: float = PI * 0.5 + [0.25, -0.7, 0.9, -1.6, 2.2, 3.1][i]
+		var up: float = 0.93
+		var last: Vector3 = _on_shell(angle, up)
+		for step in range(6):
+			angle += chance.randf_range(0.14, 0.3) * (1.0 if step % 2 == 0 else -1.0)
+			up -= chance.randf_range(0.1, 0.2)
+			var next: Vector3 = _on_shell(angle, up)
+			var along: Vector3 = (next - last).normalized()
+			var out: Vector3 = (next + last).normalized()
+			places.append(Transform3D(Basis(along.cross(out).normalized() * 0.034, along * next.distance_to(last) * 1.12, out * 0.03), (next + last) * 0.5))
+			last = next
+	var cracks: MultiMeshInstance3D = Grounds.many(line, places)
+	cracks.name = "Cracks"
+	body.add_child(cracks)
+
+
+static func _on_shell(angle: float, up: float) -> Vector3:
+	var wide: float = sqrt(maxf(1.0 - up * up, 0.0))
+	return Vector3(cos(angle) * wide, up, sin(angle) * wide) * 0.505
 
 ## Above the egg at that place in the run's list, for the days it has left.
 func over_egg(index: int) -> Vector3:

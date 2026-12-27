@@ -95,3 +95,27 @@ func check_needs_show_only_what_is_known():
 	Mood.needs(run)
 	_check("nothing depends on it", str(run.snapshot()) == before)
 	return verdict()
+
+
+func check_what_is_about_to_happen_shows():
+	var run: RefCounted = Run.new_game(31)
+	var one: RefCounted = run.roster[0]
+	var other: RefCounted = run.roster[1]
+	var egg: Dictionary = {"genome": Genome.wild(run.rng).snapshot(), "parents": [one.id, 99], "days": 3}
+	run.eggs.append(egg)
+	_check("a fresh egg can wait", not Mood.needs(run)[one.id].nest)
+	egg.days = 2
+	_check("its parent looks in on it, nobody else", Mood.needs(run)[one.id].nest and not Mood.needs(run)[other.id].nest)
+	egg.parents = [98, 99]
+	_check("parents who are gone do not", not Mood.needs(run)[one.id].nest)
+	_check("a baby is due nothing", not Mood.needs(run)[one.id].due)
+	one.growth = 1.0
+	for stat: String in Run.Genes.STATS:
+		one.raised[stat] = 0.0
+	one.raised.power = 0.9
+	_check("one that could take a form but was not told so keeps quiet", one.has_peaked() or not Mood.needs(run)[one.id].due)
+	while not one.has_peaked():
+		for stat: String in Run.Genes.STATS:
+			one.raised[stat] = minf(one.raised[stat] + 0.05, 1.0)
+	_check("full, as its card says", Mood.needs(run)[one.id].due)
+	return verdict()

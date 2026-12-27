@@ -269,7 +269,15 @@ or skipping returns to the same report. Nothing in the game changes either way.
   camera goes close, light breaks through the old body, and the new one roars. About
   five seconds each. A click or key goes on to the next, Back ends them all.
 - The first of each legend is slower, at night, in a shaft of light, with its verse.
-- Hatching is shorter, looking down into the nest.
+- **What builds up to it.** Eggs rock harder and crack in their last two days, the cracks
+  glowing on the last, and parents who rest in the bed look in on them. A kaiju flares up in
+  its own element only when its card already says a change is due (`Knowledge.is_due`): it
+  is full, stands before a new realm or its colours will not settle. That a form, or a rare
+  one, is open to it never shows. Whoever is awake turns to one that changes, and a new
+  legend lights up the paddock for a few seconds after its scene. None of it takes extra
+  time or changes a result.
+- Hatching is shorter, looking down into the nest: the egg shakes and breaks open, with the
+  eggs that still wait out of the picture.
 - Three at most a morning, the grandest first. The rest only roar, as after an infusion.
 
 ## Limbs, organs and senses

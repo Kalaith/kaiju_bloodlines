@@ -3,6 +3,7 @@ extends RefCounted
 ## only for show: no number depends on it.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Meadow = preload("res://scripts/rules/meadow.gd")
+const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const ASLEEP: String = "asleep"
 const PLAY: String = "play"
 const SULK: String = "sulk"
@@ -14,6 +15,8 @@ const SLEEPY: int = 30
 const SLEEPY_YOUNG: int = 15
 ## How tired one is that works on but would sooner be in bed.
 const WEARY: int = 50
+## Days before hatching that parents start to look in on an egg.
+const HATCHING: int = 2
 ## Days that family misses someone who fell. Everyone else does for one.
 const MISSED: int = 5
 
@@ -93,15 +96,18 @@ static func _misses(run: RefCounted, kaiju: RefCounted) -> String:
 
 
 ## What each one needs or is after, for its body to show: id -> {weary, hurt (0 to
-## 1), fond (the id of a mate it could have, or 0)}. Mates pair off, both at rest in
-## the same place, so that two always look at each other.
+## 1), fond (the id of a mate it could have, or 0), nest (whether an egg of its own
+## hatches within two nights), due (whether its card says it is about to change)}.
+## Mates pair off, both at rest in the same place, so that two always look at each other.
 static func needs(run: RefCounted) -> Dictionary:
 	var found: Dictionary = {}
 	var free: Array[RefCounted] = []
 	for kaiju: RefCounted in run.roster + Meadow.kaiju_in(run):
 		var asleep: bool = of(run, kaiju).mood == ASLEEP
-		found[kaiju.id] = {"weary": kaiju.fatigue >= WEARY and not asleep and kaiju.job != "rest", "hurt": kaiju.wound / 100.0, "fond": 0}
-		if kaiju in run.roster and _rests(run, kaiju) and of(run, kaiju).mood == CALM:
+		found[kaiju.id] = {"weary": kaiju.fatigue >= WEARY and not asleep and kaiju.job != "rest", "hurt": kaiju.wound / 100.0, "fond": 0,
+			"nest": run.eggs.any(func(egg: Dictionary) -> bool: return egg.days <= HATCHING and egg.parents.any(func(id: Variant) -> bool: return int(id) == kaiju.id)),
+			"due": kaiju in run.roster and Knowledge.is_due(kaiju)}
+		if kaiju in run.roster and _rests(run, kaiju) and of(run, kaiju).mood == CALM and not found[kaiju.id].nest:
 			free.append(kaiju)
 	for one: RefCounted in free:
 		for other: RefCounted in free:

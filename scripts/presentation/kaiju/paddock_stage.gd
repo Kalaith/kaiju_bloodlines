@@ -5,6 +5,10 @@ const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
 const Omens = preload("res://scripts/presentation/kaiju/omens.gd")
 const Skyline = preload("res://scripts/presentation/kaiju/skyline.gd")
 const Nest = preload("res://scripts/presentation/kaiju/nest.gd")
+const ElementFx = preload("res://scripts/presentation/kaiju/element_fx.gd")
+const Genes = preload("res://scripts/rules/genes.gd")
+## Seconds that a new legend lights up the paddock.
+const GLORY: float = 3.5
 const CLEARING: float = 24.0
 const WALKING_JOBS: Array[String] = ["reflex", "endurance"]
 ## The widest and tallest share of the camera's distance that panels leave clear.
@@ -45,6 +49,13 @@ var _ring: MeshInstance3D
 var _seen_target: Vector3 = Vector3.ZERO
 var _seen_distance: float = 10.0
 var _clock: float = 0.0
+## Someone is changing before everyone's eyes: who is awake turns that way. Or -1.
+var witnessed: int = -1
+## Seconds they keep looking once it is over, or 0 for until told.
+var _stare: float = 0.0
+var _glory: OmniLight3D
+## How far through lighting up the paddock it is, 1 to 0.
+var _glory_left: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -212,6 +223,13 @@ func go_close(id: int) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _stare > 0.0:
+		_stare -= delta
+		if _stare <= 0.0:
+			witnessed = -1
+	if _glory_left > 0.0:
+		_glory_left = maxf(_glory_left - delta / GLORY, 0.0)
+		_glory.light_energy = 7.0 * smoothstep(0.0, 0.8, _glory_left)
 	for id: int in _living:
 		_live(id, _living[id], delta)
 	_press_down()
@@ -259,6 +277,9 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 		_play(id, life)
 	elif life.wait <= 0.0:
 		life.wait = _rng.randf_range(2.5, 6.0)
+		if needs.get(id, {}).get("nest", false) and life.place == Grounds.REST and _feeling(id).mood == "calm":
+			# Over to the nest for a look, and back.
+			life.goal = _by_the_nest(id) if life.goal.is_equal_approx(life.home) else life.home
 		if life.job in WALKING_JOBS:
 			var angle: float = _rng.randf() * TAU
 			life.goal = life.home + Vector3(sin(angle), 0, cos(angle)) * _patch * _rng.randf_range(0.1, 0.24)
@@ -281,7 +302,7 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 ## Its wounds, a longing look at the bed, an eye for a mate, or what it makes of
 ## being carried where it is held now. Returns where it faces.
 func _show_needs(id: int, view: KaijuView, facing: float) -> float:
-	var need: Dictionary = needs.get(id, {"weary": false, "hurt": 0.0, "fond": 0})
+	var need: Dictionary = needs.get(id, {"weary": false, "hurt": 0.0, "fond": 0, "nest": false, "due": false})
 	view.hurt = need.hurt
 	view.stirred = stirred if id == carried else 0
 	view.intent = 0.0
@@ -293,8 +314,16 @@ func _show_needs(id: int, view: KaijuView, facing: float) -> float:
 			facing = atan2(there.x, there.z) + (0.0 if stirred > 0 else PI)
 			facing = clampf(wrapf(facing, -PI, PI), -1.2, 1.2)
 		return facing
+	if need.due and witnessed != id:
+		_flicker(id, view)
+	elif _living[id].erase("beat"):
+		view.burn(0.0)
 	if id == focus or view.walking:
 		return facing
+	if view_of(witnessed) != null and _feeling(id).mood != "asleep":
+		var there: Vector3 = view_of(witnessed).position - view.position
+		_look_to(view, atan2(there.x, there.z))
+		return lerp_angle(facing, atan2(there.x, there.z), 0.7)
 	if uneasy and _feeling(id).mood != "asleep" and sin(_clock * 0.6 + id * 2.1) > -0.4:
 		var way: Vector3 = Omens.PLACE - view.position
 		_look_to(view, atan2(way.x, way.z))
@@ -305,10 +334,55 @@ func _show_needs(id: int, view: KaijuView, facing: float) -> float:
 		var to: float = atan2(way.x, way.z)
 		_look_to(view, to)
 		return lerp_angle(facing, to, 0.5)
+	if need.nest and _feeling(id).mood != "asleep" and (_living[id].goal != _living[id].home or sin(_clock * 0.7 + id * 1.3) > 0.0):
+		var way: Vector3 = grounds.nest_at() - view.position
+		_look_to(view, atan2(way.x, way.z))
+		return atan2(way.x, way.z) if _living[id].goal != _living[id].home else facing
 	if need.weary and sin(_clock * 0.8 + id * 1.9) > 0.1:
 		var way: Vector3 = grounds.spots[Grounds.REST].at - view.position
 		_look_to(view, atan2(way.x, way.z))
 	return facing
+
+
+## Beside the nest, each parent on a side of its own.
+func _by_the_nest(id: int) -> Vector3:
+	var side: float = 1.0 if id % 2 == 0 else -1.0
+	for other: int in _living:
+		if other != id and needs.get(other, {}).get("nest", false):
+			side = 1.0 if id > other else -1.0
+	return grounds.nest_at() + Vector3(side * 0.95, 0, -0.05) * _patch
+
+
+## What it is made of flares up in it for a moment, every few seconds.
+func _flicker(id: int, view: KaijuView) -> void:
+	var beat: float = fposmod(_clock + id * 1.7, 4.2)
+	var before_now: float = _living[id].get("beat", beat)
+	_living[id].beat = beat
+	view.burn(0.0 if beat > 0.9 else 0.22 * sin(beat / 0.9 * PI) * (0.7 + 0.3 * sin(_clock * 37.0)))
+	if beat < before_now:
+		var tall: float = view.top * view.plan.scale
+		for element: String in Genes.makeup(view.plan.element):
+			ElementFx.burst(self, view.position + Vector3(_rng.randf_range(-0.3, 0.3), 0.6, 0.25) * tall, element, false, tall * 0.4)
+
+
+## Everyone keeps looking at someone for a while.
+func stare_at(id: int, seconds: float) -> void:
+	witnessed = id
+	_stare = seconds
+
+
+## A new legend lights up the whole paddock for a moment.
+func light_up(id: int, colour: Color) -> void:
+	if view_of(id) == null:
+		return
+	if _glory == null:
+		_glory = OmniLight3D.new()
+		_glory.omni_attenuation = 0.6
+		add_child(_glory)
+	_glory.light_color = colour
+	_glory.omni_range = 9.0 * _patch
+	_glory.position = view_of(id).position + Vector3(0, 1.6 * _patch, 0)
+	_glory_left = 1.0
 
 
 static func _look_to(view: KaijuView, to: float) -> void:
