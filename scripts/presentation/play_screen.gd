@@ -28,6 +28,7 @@ const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
 const Mood = preload("res://scripts/rules/mood.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const Places = preload("res://scripts/presentation/ui/places.gd")
+const DropTarget = preload("res://scripts/presentation/ui/drop_target.gd")
 const PaddockLabels = preload("res://scripts/presentation/ui/paddock_labels.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
@@ -67,6 +68,8 @@ var _dragged: float = 0.0
 var _held: int = NOBODY
 var _carrying: bool = false
 var _over_place: String = ""
+var _carried_to: Vector2
+var _aim := DropTarget.new()
 ## The night's changes still to be shown when this opens after a raid, or null.
 var _morning: Variant
 
@@ -214,6 +217,9 @@ func _may_breed(kaiju: RefCounted) -> bool:
 
 func _process(delta: float) -> void:
 	_floats.step(delta)
+	if _carrying and _aim.is_remembering():
+		# It may have run out while the pointer rests.
+		_carry(_carried_to)
 	_keep_words_clear()
 	_over.queue_redraw()
 	_over.visible = stage.focus == NOBODY and _store == null
@@ -410,17 +416,25 @@ func _mark_places() -> void:
 
 
 func _carry(at: Vector2) -> void:
-	_over_place = _labels.drop_target(at)
 	var one: RefCounted = main.run.find(_held)
+	_carried_to = at
+	_over_place = _target_at(at, one)
 	stage.carry(_held, _over_place, Mood.over(one, _over_place))
 	var blocked: bool = _over_place != "" and places.block(one, _over_place) != ""
 	_hand.carry(at, Style.resident(one, main.run.living()), places.promise(one, _over_place) if blocked or _over_place == WILDS else "", blocked)
 	_mark_places()
 
 
+## Where it would go now, the same for the light under it and for letting go.
+func _target_at(at: Vector2, one: RefCounted) -> String:
+	var found: Dictionary = stage.target_at(at).merged({"sign": _labels.sign_at(at)})
+	return _aim.pick(found, Time.get_ticks_msec(), func(place: String) -> bool: return places.block(one, place) == "")
+
+
 func _drop(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.find(_held)
-	var place: String = _labels.drop_target(at)
+	# Let go where it was last held, it goes to what was lit.
+	var place: String = _over_place if at == _carried_to else _target_at(at, kaiju)
 	_let_go()
 	_labels.hinted = _heading.hinted
 	if place == "":
@@ -453,6 +467,7 @@ func _let_go() -> void:
 	_held = NOBODY
 	places.risk = -1.0
 	_carrying = false
+	_aim.forget()
 	_over_place = ""
 	stage.carry(NOBODY, "", 0)
 	_hand.hide()

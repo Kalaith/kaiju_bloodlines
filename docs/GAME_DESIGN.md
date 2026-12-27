@@ -86,6 +86,11 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
 
 ## Raising
 
+- **Drops forgive a near miss** (`ui/drop_target.gd`). What the pointer is right over always
+  wins; then a place's sign, then a narrow border round it, then a place it was over at most
+  100 ms ago; grass is a rest. What is lit is where it goes. Watch and the wilds are only ever
+  themselves: no sign, border or memory adds to them, and none survives crossing them. A place
+  that would refuse is not remembered.
 - A rejected drop shows the destination, the reason and the kaiju's
   unchanged assignment together. An available wilds trip shows its risk
   while dragging and still asks for confirmation.

@@ -446,6 +446,12 @@ func place_at(at: Vector2) -> String:
 	return "" if hit == null else grounds.place_at(hit)
 
 
+## What a drop there could mean (see grounds.target_at).
+func target_at(at: Vector2) -> Dictionary:
+	var hit: Variant = Plane(Vector3.UP, 0.0).intersects_ray(_camera.project_ray_origin(at), _camera.project_ray_normal(at))
+	return {"direct": "", "near": "", "grass": false} if hit == null else grounds.target_at(hit)
+
+
 ## Where a training ground's sign goes on the screen.
 func sign_point(job: String) -> Vector2:
 	return _camera.unproject_position(grounds.sign_at(job))

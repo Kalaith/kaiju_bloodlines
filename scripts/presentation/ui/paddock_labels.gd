@@ -77,10 +77,13 @@ func facility_at(at: Vector2) -> String:
 	return ""
 
 
-func drop_target(at: Vector2) -> String:
-	var place: String = stage.place_at(at)
-	var facility: String = facility_at(at)
-	return facility if facility != "" and place not in Machines.FACILITIES else place
+## The place whose sign is there, or "". Also one that hides behind the pointer's own
+## note, or it would come and go under it.
+func sign_at(at: Vector2) -> String:
+	for id: String in signs:
+		if signs[id].get_global_rect().has_point(at):
+			return id
+	return ""
 
 
 func facility_promise(kaiju: RefCounted, place: String) -> String:

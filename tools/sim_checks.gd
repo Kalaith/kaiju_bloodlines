@@ -8,6 +8,7 @@ func modules() -> Array[String]:
 	return [
 		"res://tools/checks/checks_assistant.gd",
 		"res://tools/checks/checks_data.gd",
+		"res://tools/checks/checks_drops.gd",
 		"res://tools/checks/checks_save.gd",
 		"res://tools/checks/checks_kaiju.gd",
 		"res://tools/checks/checks_mouths.gd",

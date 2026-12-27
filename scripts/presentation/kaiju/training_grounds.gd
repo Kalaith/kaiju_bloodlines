@@ -33,6 +33,8 @@ const PRESSED: int = 16
 const MADE_OF: Dictionary = {"spa": 4, "garden": 0, "academy": 3, "treatment": 2, "power": 1, "guard": 2, "reflex": 3, "endurance": 4, "rest": 5, "city": 6, "watch": 1, "wilds": 1}
 ## How square the fence is: 2 is an ellipse, more fills out the corners.
 const SQUARE: float = 4.0
+## How far round a place a drop still counts for it, in patches.
+const BORDER: float = 0.13
 
 ## Half the paddock's width and depth.
 var half := Vector2(8, 5)
@@ -230,6 +232,23 @@ func place_at(point: Vector3) -> String:
 			return job
 	var out: float = pow(absf(point.x) / half.x, SQUARE) + pow(absf(point.z) / half.y, SQUARE)
 	return REST if out <= 1.0 else ""
+
+
+## What a kaiju held over a point could be meant for: {direct (the place there, or
+## ""), near (the nearest whose border it is on, or ""), grass}.
+func target_at(point: Vector3) -> Dictionary:
+	var found: Dictionary = {"direct": "", "near": "", "grass": place_at(point) == REST}
+	var least: float = BORDER * _patch
+	for job: String in spots:
+		var away: Vector3 = (point - spots[job].at).abs()
+		var out: float = Vector2(maxf(away.x - spots[job].half.x, 0.0), maxf(away.z - spots[job].half.y, 0.0)).length()
+		if out == 0.0:
+			found.direct = job
+			return found
+		if out <= least:
+			least = out
+			found.near = job
+	return found
 
 
 ## Where the nest is: at the front, beside the bone.
