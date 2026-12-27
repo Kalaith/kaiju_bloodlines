@@ -10,8 +10,7 @@ dog bed and bone. City Hall can be funny. A warning about losing a kaiju must
 be plain. For suspected problems, reproduce the case first and record what
 happened before deciding whether a change is needed.
 
-## Paddock and city polish
-
+Nothing is waiting. Add new items here, under a heading of their own.
 
 ## Finishing each item
 
