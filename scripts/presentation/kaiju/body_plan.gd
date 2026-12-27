@@ -4,6 +4,7 @@ extends RefCounted
 ## described for x >= 0 only; the other side is its mirror. Measurements are
 ## those of an adult about 3 units tall; `scale` is how big it stands.
 const Genes = preload("res://scripts/rules/genes.gd")
+const Boss = preload("res://scripts/rules/boss.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
 const SkinShapes = preload("res://addons/hatchery/draw/skin_shapes.gd")
@@ -35,6 +36,8 @@ var element: String = ""
 ## The legend or species whose growths it has, and how much of them.
 var legend: String = ""
 var legend_share: float = 1.0
+## The named boss it is, or "".
+var boss: String = ""
 ## How far its species pulls the shape it was born with.
 var _kin: Dictionary = {}
 ## Its working organs and how much each shows: 1, or less for a power it was
@@ -104,6 +107,10 @@ static func of(kaiju: RefCounted) -> RefCounted:
 		it.legend_share = 1.0
 		it.form = it.form.merged(Legends.one(kaiju.legend), true)
 		it._forms.append(Legends.one(kaiju.legend))
+	if kaiju.boss != "":
+		it.boss = kaiju.boss
+		it.form = it.form.merged(Boss.one(kaiju.boss), true)
+		it._forms.append(Boss.one(kaiju.boss))
 	it.realm = kaiju.realm
 	it._stretch = Realm.stretch(kaiju.genome, kaiju.realm)
 	it._parts = kaiju.parts()

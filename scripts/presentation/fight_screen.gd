@@ -490,6 +490,8 @@ func _process(delta: float) -> void:
 		tag.visible = i < stage.actors.size() and not stage.actors[i].down and stage.actors[i].view.plan != null
 		if tag.visible:
 			tag.position = stage.head_point(i) - Vector2(tag.size.x * 0.5, tag.size.y)
+			# The tallest bosses reach above the screen.
+			tag.position.y = maxf(tag.position.y, 12.0)
 			for other in _tags.slice(0, i):
 				if other.visible and other.get_rect().intersects(tag.get_rect()):
 					tag.position.y = other.position.y - tag.size.y

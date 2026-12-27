@@ -80,7 +80,10 @@ func start_at(clock: float) -> void:
 ## `cell` is the sculpting detail in units: smaller is finer and slower.
 func show_kaiju(kaiju: RefCounted, cell: float = FINE) -> void:
 	# A snapshot, so the kaiju can change while the worker sculpts.
-	_waiting = {"kaiju": kaiju.from_snapshot(kaiju.snapshot()), "cell": cell}
+	var copy: RefCounted = kaiju.from_snapshot(kaiju.snapshot())
+	# Never in a snapshot, as no boss is ever saved.
+	copy.boss = kaiju.boss
+	_waiting = {"kaiju": copy, "cell": cell}
 	_start()
 
 
@@ -111,7 +114,7 @@ static func key_of(kaiju: RefCounted, cell: float) -> String:
 	var born: Dictionary = kaiju.genome.snapshot()
 	for hidden: String in ["potential", "attuned", "resist"]:
 		born.erase(hidden)
-	return str([born, kaiju.growth, kaiju.raised, kaiju.forms, kaiju.element(), kaiju.manifest(), kaiju.realm, kaiju.grown, kaiju.woken, kaiju.legend, cell])
+	return str([born, kaiju.growth, kaiju.raised, kaiju.forms, kaiju.element(), kaiju.manifest(), kaiju.realm, kaiju.grown, kaiju.woken, kaiju.legend, kaiju.boss, cell])
 
 
 ## The room its body takes up, as it was sculpted.

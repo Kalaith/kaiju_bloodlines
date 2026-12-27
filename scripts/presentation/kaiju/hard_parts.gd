@@ -8,6 +8,7 @@ const PowerParts = preload("res://scripts/presentation/kaiju/power_parts.gd")
 const Mouth = preload("res://scripts/presentation/kaiju/mouth.gd")
 const SenseParts = preload("res://scripts/presentation/kaiju/sense_parts.gd")
 const FormParts = preload("res://scripts/presentation/kaiju/form_parts.gd")
+const BossParts = preload("res://scripts/presentation/kaiju/boss_parts.gd")
 const LegendParts = preload("res://scripts/presentation/kaiju/legend_parts.gd")
 const Wings = preload("res://scripts/presentation/kaiju/wings.gd")
 const ElementParts = preload("res://scripts/presentation/kaiju/element_parts.gd")
@@ -59,6 +60,7 @@ static func build(body_plan: RefCounted) -> Array:
 	PowerParts.grow(it)
 	FormParts.grow(it)
 	LegendParts.grow(it)
+	BossParts.grow(it)
 	return it.mesh.arrays()
 
 

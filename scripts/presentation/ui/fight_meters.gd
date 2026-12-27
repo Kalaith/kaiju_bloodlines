@@ -14,6 +14,8 @@ var _tiles: Array[Dictionary] = []
 
 func fill(fighters: Array, own: int, battle: RefCounted, portraits: Node) -> void:
 	add_theme_constant_override("separation", 8)
+	# With few there is room for a long name whole.
+	var room: float = 190.0 if fighters.size() < 5 else 138.0
 	for i in range(fighters.size()):
 		var kaiju: RefCounted = fighters[i]
 		if i == own:
@@ -21,15 +23,15 @@ func fill(fighters: Array, own: int, battle: RefCounted, portraits: Node) -> voi
 			gap.custom_minimum_size.x = 22
 			add_child(gap)
 		var row: HBoxContainer = Style.ui.hbox(8)
-		row.custom_minimum_size.x = 218
+		row.custom_minimum_size.x = 232
 		add_child(row)
 		add_face(row, kaiju, portraits)
 		var column: VBoxContainer = Style.ui.vbox(4)
 		column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(column)
 		var full: String = Style.resident(kaiju, fighters.slice(0, own)) if i < own else kaiju.genome.name
-		var title: Label = Style.ui.label(Style.compact(full, 20, 120), 20, Style.palette.text if i < own else Style.palette.warn)
-		title.custom_minimum_size.x = 120
+		var title: Label = Style.ui.label(Style.compact(full, 20, room), 20, Style.palette.text if i < own else Style.palette.warn)
+		title.custom_minimum_size.x = 138.0
 		title.tooltip_text = full
 		title.mouse_filter = Control.MOUSE_FILTER_PASS
 		column.add_child(title)

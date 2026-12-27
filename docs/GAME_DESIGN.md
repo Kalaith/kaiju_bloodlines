@@ -562,24 +562,28 @@ These bands are initial tuning targets. Keep the first raid on day 18 and
 leave quiet stretches for raising. Keep the threat curve and boss profiles in
 `data/`. Test the curve against both a Lab rush and a lab that trains throughout.
 
-### A named boss every 50 days
+### Named bosses
 
-On days 50, 100, 150 and 200 a named boss attacks at night. Give each a
-distinct silhouette, fighting style and exploitable weakness. The first tests
-elemental matchups, the second endurance, the third the order of the guards
-and the World Eater the whole team's preparation. Offer several viable counters.
+Rules in `boss.gd`, content in `data/bosses.json`, growths in `kaiju/boss_parts.gd`.
 
-Fifteen days before each attack, Pip reports a sighting. On day 35 the player
-can already inspect the first boss, see what makes it dangerous and decide
-who to train. Keep the date and countdown visible beside any ordinary raid
-warning. Show the actual Watch matchups and death risks before committing.
-Keep evolution recipes secret.
+- A named boss attacks on every night that is a multiple of 50: Old Smokestack,
+  Whiteout, the Conductor, then the World Eater from day 200 until it is beaten.
+  Who comes and how strong follows only from the night, so it never changes.
+- The boss takes the place of a raid due that night or later. A due exile waits
+  and the next raid is planned from the boss night. One battle a night at most.
+  Bosses leave raid rank alone. Casualties, plunder and damage work as in a raid.
+- Each has a body, a way to fight and a weakness of its own. No rare form is
+  needed: `checks_bosses.gd` beats each with two unlike teams of ordinary forms.
 
-Use the usual Watch, fight, casualties, plunder and replay rules. Reserve the
-boss night before scheduling ordinary raids. If a raid falls on that night,
-the boss takes its place and any due exile waits for the next ordinary raid.
-Schedule the next ordinary raid from the boss night. Boss results leave
-ordinary raid rank alone. Losing or leaving Watch empty never ends the save.
+| Boss | Night | How it fights | Weakness |
+|---|---|---|---|
+| Old Smokestack | 50 | resists most elements | Water and Void |
+| Whiteout | 100 | crushing first blows | tires, so outlast it |
+| The Conductor | 150 | brings two players | open when two face it: a sturdy guard first, the others join |
+| World Eater | 200 | strikes every guard, heals when one falls | keep everyone standing; splits below half health |
+
+- Bosses are tuned against `tools/checks/checks_realms.gd`, a trainer who never stops:
+  the best three it has win about half the time, more with the right teams.
 
 ### City Confidence
 

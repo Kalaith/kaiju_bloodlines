@@ -21,9 +21,6 @@ without migration and check that an old or malformed save cannot crash Continue.
 
 ### Boss nights
 
-- [ ] Author and name the first three bosses and the World Eater. Give each
-  its own appearance, tactics and weakness. Capture all four and demonstrate
-  two winning team compositions per boss without requiring a rare evolution.
 - [ ] Resolve bosses through Watch. Check guard order, fatigue, risk preview,
   empty Watch confirmation, casualties, plunder, confidence, replay and life
   records. Verify ordinary raid rank stays unchanged on a boss win or loss.
