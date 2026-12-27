@@ -81,9 +81,9 @@ func _explain(screen: Control, target: int) -> void:
 		if body.get_child_count() > 0:
 			return
 	if not screen.card.visible:
-		var brief: Dictionary = Assistant.briefing(run)
+		var brief: Dictionary = Assistant.briefing(run, screen.main.hints)
 		match brief.text:
-			"pip_unguarded", "pip_no_guard", "pip_raid":
+			"pip_unguarded", "pip_first_raid", "pip_no_guard", "pip_raid":
 				_line(Text.format(brief.text, brief.args), true)
 				_line(Text.label("pip_guard_reason" if brief.text != "pip_raid" else "pip_match"))
 				return

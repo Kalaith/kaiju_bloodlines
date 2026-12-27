@@ -2,6 +2,8 @@ extends Button
 ## Pip is a little lab drone with a pair of kaiju horns and a luminous visor.
 const Style = preload("res://scripts/presentation/ui/style.gd")
 var mood: String = "calm"
+## Whether it glances over at the paddock.
+var looks: bool = false
 
 
 func _init() -> void:
@@ -30,7 +32,7 @@ func _draw() -> void:
 	draw_style_box(Style.ui.box(p.text, p.line, 16, 0), Rect2(-26, -16, 52, 42))
 	draw_style_box(Style.ui.box(p.background, p.panel_light, 12, 0), Rect2(-22, -10, 44, 30))
 	for side: int in [-1, 1]:
-		var eye := Vector2(side * 10, 3)
+		var eye := Vector2(side * 10, 3) + (Vector2(6, 4) if looks else Vector2.ZERO)
 		if mood == "happy":
 			draw_arc(eye + Vector2.DOWN * 3, 5, PI, TAU, 16, glow, 3, true)
 		else:

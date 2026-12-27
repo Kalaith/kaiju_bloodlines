@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and city polish
 
-- [ ] Let Pip offer hints when the player stalls. Look towards unused training
-  grounds, explain repeated rejected drops, flag an unguarded first raid
-  and draw attention to an affordable Lab upgrade. Check that success
-  retires the matching hint for the session, routine advice yields to danger
-  and the explicit death warnings always remain available.
 - [ ] Make paddock drops more forgiving. Accept destination signs, widen
   safe targets slightly and keep the last highlighted safe target for up
   to 100 ms over empty ground. A direct target always wins. Never extend

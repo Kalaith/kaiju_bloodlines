@@ -37,6 +37,9 @@ var _fold: Button
 var _brief: Label
 var _target: int
 var _collapsed: bool = false
+## The training ground Pip is looking at, or "", and whether the Lab is the advice.
+var hinted: String = ""
+var _to_lab: bool = false
 
 
 func _init() -> void:
@@ -189,10 +192,15 @@ func _fill_warning(run: RefCounted) -> void:
 
 
 func _fill_briefing(run: RefCounted) -> void:
-	var item: Dictionary = Assistant.briefing(run)
+	var hints: RefCounted = get_parent().main.hints
+	hints.look(run)
+	var item: Dictionary = Assistant.briefing(run, hints)
+	hinted = item.get("ground", "")
+	_to_lab = item.get("lab", false)
 	var guide: Dictionary = Assistant.lesson(run)
 	_target = item.id
 	_portrait.mood = item.mood
+	_portrait.looks = hinted != ""
 	_portrait.queue_redraw()
 	_events.text = Text.format("pip_count", {"count": run.news.size() + int(not run.hall_report.is_empty())})
 	_fold.text = "+" if _collapsed else "−"
@@ -205,8 +213,10 @@ func _fill_briefing(run: RefCounted) -> void:
 		_hint_title.text = Text.format(guide.text, guide.args)
 		_hint_steps.text = Text.format("play_training_steps" if run.day == 1 else "city_job_steps", guide.args)
 	var one: RefCounted = run.find(_target)
-	_show.visible = not _collapsed and one != null
-	if _show.visible:
+	_show.visible = not _collapsed and (one != null or _to_lab)
+	if _to_lab:
+		_show.text = Text.label("pip_open_lab")
+	elif _show.visible:
 		_show.text = Text.format("pip_show", {"name": Style.compact(Style.resident(one, run.living()), 20, 340)})
 	reset_size()
 
@@ -218,7 +228,9 @@ func _open(source: Button, why: bool) -> void:
 
 func _show_target() -> void:
 	var screen: Control = get_parent()
-	if screen.main.run.find(_target) != null:
+	if _to_lab:
+		screen.open_machines("")
+	elif screen.main.run.find(_target) != null:
 		screen._on_select(_target)
 
 

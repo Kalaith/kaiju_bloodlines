@@ -1,6 +1,7 @@
 extends "res://addons/hatchery/testing/check_module.gd"
 const Run = preload("res://scripts/rules/run.gd")
 const Assistant = preload("res://scripts/rules/assistant.gd")
+const Hints = preload("res://scripts/rules/hints.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 
 
@@ -66,4 +67,60 @@ func check_assistant_instruments():
 				_check("no species hint", not traits.has("species"))
 			_check("deep", traits.has("organ") == ("scanner2" in state.machines))
 		_check("no saved log", saved.loaded_today and saved.news.is_empty())
+	return verdict()
+
+
+func check_hints_come_when_stuck_and_go_for_good():
+	var run: RefCounted = Run.new_game(12)
+	var one: RefCounted = run.current()
+	run.raid_day = 60
+	run.day = Hints.SETTLED
+	for kaiju: RefCounted in run.roster:
+		kaiju.known.assign(["power", "guard"])
+		kaiju.fatigue = 0
+	var hints := Hints.new()
+	var before: String = str(run.snapshot())
+	hints.look(run)
+	var brief: Dictionary = Assistant.briefing(run, hints)
+	_check("an untried ground", brief.text == "pip_try_ground" and brief.ground == "reflex", str(brief))
+	_check("read only", str(run.snapshot()) == before)
+	_check("without hints as before", Assistant.briefing(run).text == "pip_quiet")
+	one.job = "reflex"
+	hints.look(run)
+	_check("trying it is enough for good", hints.done.has(Hints.GROUND) and Assistant.briefing(run, hints).text == "pip_quiet")
+	one.job = "rest"
+	# Drops turned down.
+	for i in range(Hints.TRIES - 1):
+		hints.turned_down("A", "Power", "ground_full")
+	_check("twice is no pattern", hints.refusal().is_empty())
+	hints.turned_down("A", "Power", "ground_full")
+	_check("three times are", Assistant.briefing(run, hints).text == "pip_drop_full")
+	hints.dropped()
+	for i in range(5):
+		hints.turned_down("A", "Watch", "rampage_young")
+	_check("explained once, never again", hints.refusal().is_empty() and hints.done.has(Hints.DROPS))
+	# Money.
+	run.funds = 100000
+	hints.look(run)
+	_check("not on the first day of plenty", Assistant.briefing(run, hints).text == "pip_quiet")
+	run.day += Hints.IDLE_DAYS
+	hints.look(run)
+	brief = Assistant.briefing(run, hints)
+	_check("then the Lab", brief.text == "pip_try_lab" and brief.lab, str(brief))
+	run.day = 40
+	_check("danger comes first", Assistant.briefing(run, hints).text == "pip_boss_days")
+	run.day = Hints.SETTLED + Hints.IDLE_DAYS
+	_check("bought", Machines.buy(run, Hints.cheapest(run)) if Hints.cheapest(run) not in Machines.works() else Machines.improve(run, Hints.cheapest(run)))
+	hints.look(run)
+	_check("no more of the Lab", Assistant.briefing(run, hints).text == "pip_quiet")
+	# The first raid.
+	run.raid_day = run.day + 1
+	one.growth = 1.0
+	hints.look(run)
+	_check("a first raid nobody is ready for", Assistant.briefing(run, hints).text == "pip_first_raid")
+	run.set_job(one, "watch")
+	hints.look(run)
+	run.set_job(one, "rest")
+	hints.look(run)
+	_check("the plain warning stays for ever", Assistant.briefing(run, hints).text == "pip_unguarded")
 	return verdict()

@@ -26,6 +26,8 @@ var run: RefCounted
 ## Of a place that must be read now, as while something is carried there: the
 ## others give way to it.
 var urgent: String = ""
+## The training ground Pip points out, or "".
+var hinted: String = ""
 ## id -> label, job -> label
 var tags: Dictionary = {}
 var signs: Dictionary = {}
@@ -106,6 +108,9 @@ func mark_places(screen: Control, carried: RefCounted, over: String) -> void:
 			words = screen.places.promise(carried, job)
 			stage.grounds.glow(job, colour if here else colour.darkened(0.45))
 			sign.visible = not (here and (job == screen.WILDS or blocked_here))
+		if carried == null and job == hinted:
+			colour = Style.palette.accent
+			stage.grounds.glow(job, colour)
 		if job == screen.CITY and carried == null:
 			words += "\n" + Text.format("hall_open", {"value": run.confidence})
 		if run.infusions.has(job):

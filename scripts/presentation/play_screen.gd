@@ -199,6 +199,7 @@ func show_paddock() -> void:
 		elif kaiju.id != 0 and kaiju in main.run.idle():
 			colours[kaiju.id] = Style.palette.warn
 	_labels.run = main.run
+	_labels.hinted = _heading.hinted
 	_labels.show_facilities(main.run.machines)
 	_labels.name_all(here, colours)
 	_mark_places()
@@ -421,12 +422,15 @@ func _drop(at: Vector2) -> void:
 	var kaiju: RefCounted = main.run.find(_held)
 	var place: String = _labels.drop_target(at)
 	_let_go()
+	_labels.hinted = _heading.hinted
 	if place == "":
 		_mark_places()
 		return
 	var block: String = places.block(kaiju, place)
 	if block != "":
 		var prior: String = CITY if kaiju.id in main.run.party else kaiju.job
+		main.hints.turned_down(Style.resident(kaiju, main.run.living()), places.name_of(place), block)
+		_heading.fill(main.run)
 		_hand.rejected(at, places.promise(kaiju, place), Style.resident(kaiju, main.run.living()), places.name_of(prior))
 		_mark_places()
 		return
@@ -438,6 +442,7 @@ func _drop(at: Vector2) -> void:
 		return
 	else:
 		places.send(kaiju, place)
+		main.hints.dropped()
 		if place == "treatment" and place not in main.run.infusions:
 			open_machines(place)
 			return

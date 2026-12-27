@@ -32,6 +32,7 @@ const Wilds = preload("res://scripts/rules/wilds.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const GameSettings = preload("res://scripts/presentation/game_settings.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
+const Hints = preload("res://scripts/rules/hints.gd")
 const Portraits = preload("res://scripts/presentation/kaiju/portraits.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const TitleScreen = preload("res://scripts/presentation/ui/title_screen.gd")
@@ -53,6 +54,8 @@ var screens: ScreenSwitcher
 var pause: PauseMenu
 ## Pictures of kaiju for any screen.
 var portraits: Portraits
+## What Pip has noticed since the game was opened.
+var hints := Hints.new()
 var analytics: SignalsClient
 ## The game being played, or null on the title.
 var run: RefCounted = null

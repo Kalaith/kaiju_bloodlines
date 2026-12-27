@@ -26,12 +26,13 @@ static func lesson(run: RefCounted) -> Dictionary:
 	return {}
 
 
-static func briefing(run: RefCounted) -> Dictionary:
+## `hints` (see hints.gd) adds advice for a player who seems stuck, after all danger.
+static func briefing(run: RefCounted, hints: RefCounted = null) -> Dictionary:
 	if Raid.is_near(run):
 		if Raid.guards(run).is_empty():
 			for adult: RefCounted in run.roster:
 				if adult.is_adult() and adult.id not in run.party and not run.too_tired(adult, Raid.WATCH) and run.ground_block(adult, Raid.WATCH) == "":
-					return _line("pip_unguarded", {"name": adult.genome.name}, adult.id, "worried")
+					return _line("pip_first_raid" if hints != null and hints.needs_guard(run) else "pip_unguarded", {"name": adult.genome.name}, adult.id, "worried")
 			return _line("pip_no_guard", {}, 0, "worried")
 		if run.day == run.raid_day:
 			var who: String = Boss.on(run, run.day)
@@ -70,6 +71,9 @@ static func briefing(run: RefCounted) -> Dictionary:
 		for one: RefCounted in run.roster:
 			if one.wound >= 1.0 or (one.job in Genes.STATS and run.too_tired(one, one.job)):
 				return _line("pip_wound" if one.wound >= 1.0 else "pip_tired", {"name": one.genome.name}, one.id, "worried")
+	var refusal: Dictionary = hints.refusal() if hints != null else {}
+	if priority > 2 and not refusal.is_empty():
+		return _line(refusal.text, refusal.args)
 	if priority > 2:
 		var guide: Dictionary = lesson(run)
 		if not guide.is_empty():
@@ -83,6 +87,10 @@ static func briefing(run: RefCounted) -> Dictionary:
 			return _line("pip_boss_won", {"name": Boss.one(run.raid_report.boss).name}, 0, "happy")
 		if Boss.is_seen(run):
 			return _line("pip_boss_days" if boss - run.day > 1 else "pip_boss_tomorrow", told, 0, "worried")
+	if hints != null and (best.is_empty() or priority >= 5):
+		var idea: Dictionary = hints.idea(run)
+		if not idea.is_empty():
+			return _line(idea.text, idea.args).merged({"ground": idea.get("ground", ""), "lab": idea.has("lab")})
 	if best.is_empty():
 		return _line("pip_quiet")
 	var mood: String = "worried" if priority <= 2 else "calm"
