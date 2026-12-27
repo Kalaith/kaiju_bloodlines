@@ -232,6 +232,14 @@ def fight():
     return looping(out * 1.1 + song(seconds, bass, low) * 0.55) + 0.12 * brass
 
 
+def siren():
+    """Two horns across the city, rising and falling, a little apart."""
+    t = times(7.0)
+    way = 0.5 - 0.5 * np.cos(2 * np.pi * t / 3.5)
+    horns = sum(saw(swept(t, base * (1 + 0.5 * way)), 6) for base in (292, 297))
+    return room(band(horns, 200, 1800) * curve(t, [(0, 0), (0.6, 1), (5.8, 1), (7.0, 0)]), 1.6, 0.55)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for element, (pitch, rough, throat, breathy) in ROARS.items():
@@ -274,6 +282,8 @@ def main():
     hertz = np.fft.rfftfreq(count, 1 / RATE)
     air *= 1 / (1 + (hertz / 240) ** 2) * (hertz > 40)
     save("wind", np.fft.irfft(air, count) * (0.7 + 0.3 * np.sin(2 * np.pi * np.arange(count) / count)), 0.5, False)
+
+    save("siren", siren())
 
 
 if __name__ == "__main__":

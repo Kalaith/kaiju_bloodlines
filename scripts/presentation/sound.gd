@@ -15,6 +15,7 @@ const CUES: Dictionary = {
 	"step": [-19.0, 0.09], "hit": [-10.0, 0.05], "hit_hard": [-6.0, 0.08], "swing": [-17.0, 0.08],
 	"fall": [-5.0, 0.2], "hatch": [-9.0, 0.4], "change": [-11.0, 0.5], "legend": [-7.0, 1.0],
 	"click": [-20.0, 0.04], "night": [-13.0, 0.3], "won": [-9.0, 0.5], "lost": [-9.0, 0.5],
+	"siren": [-15.0, 8.0],
 }
 const ROAR: Array = [-9.0, 0.35]
 const BURST: Array = [-13.0, 0.07]

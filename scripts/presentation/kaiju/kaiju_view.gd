@@ -58,6 +58,8 @@ var intent: float = 0.0
 var hurt: float = 0.0
 ## Being carried off: 1 it perks up, -1 it struggles, 0 it does not mind.
 var stirred: int = 0
+## Something is coming: it shivers and keeps its tail in.
+var uneasy: bool = false
 ## How far it is into each of these, 0 to 1.
 var _asleep: float = 0.0
 var _low: float = 0.0
@@ -66,6 +68,7 @@ var _hurt: float = 0.0
 var _keen: float = 0.0
 var _spared: float = 0.0
 var _fought: float = 0.0
+var _shiver: float = 0.0
 var _turned := Vector2.ZERO
 var _skeleton: Skeleton3D
 var _work := BackgroundJob.new()
@@ -380,6 +383,14 @@ func _feel(delta: float) -> void:
 		_add("jaw", 0.3 * _fought)
 		for i in range(plan.TAIL_BONES):
 			_add("tail%d" % i, 0.0, 0.2 * sin(_clock * 12.0 - i * 0.7) * _fought)
+	_shiver = move_toward(_shiver, float(uneasy and not busy), delta)
+	if _shiver > 0.0:
+		var fits: float = smoothstep(0.0, 0.5, sin(_clock * 0.9)) * _shiver
+		_add("spine", 0.1 * upright * _shiver, 0.02 * sin(_clock * 41.0) * fits)
+		_add("neck", 0.12 * _shiver)
+		_add("head", -0.1 * _shiver, 0.03 * sin(_clock * 37.0) * fits)
+		for i in range(plan.TAIL_BONES):
+			_add("tail%d" % i, -0.05 * _shiver, 0.14 * _shiver)
 	if stirred > 0:
 		# On its toes, more bounce than hop.
 		lift += absf(sin(_clock * 7.0)) * 0.1 * _keen

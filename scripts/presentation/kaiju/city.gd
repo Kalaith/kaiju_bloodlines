@@ -33,6 +33,7 @@ var _damaged: String = ""
 var _smoking: String = ""
 var _dust: Array[CPUParticles3D] = []
 var _next_dust: int = 0
+var _traffic: MultiMesh
 
 
 func _init(free: Callable) -> void:
@@ -291,6 +292,12 @@ func _add_traffic(rng: RandomNumberGenerator) -> void:
 	many.use_colors = true
 	many.mesh = box
 	many.instance_count = cars.size()
+	# In any order, so that a part of them is a little everywhere.
+	for i in range(cars.size() - 1, 0, -1):
+		var other: int = rng.randi_range(0, i)
+		var car: Array = cars[i]
+		cars[i] = cars[other]
+		cars[other] = car
 	for i in range(cars.size()):
 		many.set_instance_transform(i, cars[i][0])
 		many.set_instance_color(i, cars[i][1])
@@ -300,6 +307,12 @@ func _add_traffic(rng: RandomNumberGenerator) -> void:
 	node.custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 3, 80))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_built.add_child(node)
+	_traffic = many
+
+
+## Leaves this share of the usual traffic on the streets.
+func thin_traffic(share: float) -> void:
+	_traffic.visible_instance_count = roundi(_traffic.instance_count * share)
 
 
 func _on_square(line: int, step: int, along: bool) -> bool:

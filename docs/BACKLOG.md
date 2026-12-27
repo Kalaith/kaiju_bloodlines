@@ -12,11 +12,6 @@ happened before deciding whether a change is needed.
 
 ## Paddock and city polish
 
-- [ ] Build on Pip's 15-day boss warning. Give each boss a distinct sign on
-  the horizon at ten days, send patrols through the city at five and thin
-  traffic under warning lights at two. On attack night add searchlights,
-  sirens and nervous kaiju. Let the World Eater loom larger each day.
-  Capture each stage, an overlapping raid and the all-clear after battle.
 - [ ] Once City Confidence is tracked, show it in the skyline. Progress from
   shuttered shops and evacuations through sparse traffic, normal bustle,
   construction and finally celebrations with a named kaiju on a billboard.

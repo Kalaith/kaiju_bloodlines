@@ -589,6 +589,13 @@ Rules in `boss.gd`, content in `data/bosses.json`, growths in `kaiju/boss_parts.
   what is known. A boss is sighted 15 days ahead: Pip says so, and a second button
   counts down and opens its picture, danger, weakness, strength and how the present
   Watch would fare (`ui/boss_panel.gd`). Both stay with the briefing folded.
+- The city shows it too (`boss.nearing`, `kaiju/omens.gd`), beside the landmarks and never
+  over one, so that a raid's damage stays in sight. Ten days ahead the boss's own sign
+  appears: a walking chimney, a snow cloud, humming masts, a standing wave, a ring of
+  leaves. The World Eater's dome is bigger every day. At five days helicopters and trucks
+  patrol, at two traffic thins and red lamps blink, and on the night searchlights sweep, a
+  siren sounds and everyone awake keeps looking that way. After a win the lamps are green
+  for a day. An ordinary raid in between changes none of it.
 - An ordinary raid in sight is warned of beside it. Matchups appear when an attack is
   as close as any raid would be.
 - Losing never ends the game. After a loss to the World Eater another try can be

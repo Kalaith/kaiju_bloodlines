@@ -315,3 +315,24 @@ func check_the_campaign_ends_once():
 	run.raid_report = {}
 	_check("nor for a later boss", run.boss_log[-1].won and run.boss_log[-1].id == "undertow" and not Campaign.is_due(run))
 	return verdict()
+
+
+func check_the_city_sees_it_coming():
+	var run: RefCounted = Run.new_game(4)
+	var night: int = Boss.next_night(run)
+	for one: Array in [[11, ""], [10, "sign"], [6, "sign"], [5, "patrol"], [2, "warn"], [1, "warn"], [0, "night"]]:
+		run.day = night - one[0]
+		var now: Dictionary = Boss.nearing(run)
+		_check("%d days before: %s" % [one[0], one[1]], now.stage == one[1] and now.days == one[0] and now.id == Boss.on(run, night), str(now))
+	run.day = night - 4
+	run.raid_day = night - 3
+	_check("a raid before it changes nothing", Boss.nearing(run).stage == "patrol")
+	run.day = night
+	Boss.settle(run, Boss.on(run, night), false)
+	run.day = night + 1
+	_check("no all-clear after losing", not Boss.nearing(run).clear and Boss.nearing(run).stage == "")
+	run.boss_log[-1].won = true
+	_check("one after winning", Boss.nearing(run).clear)
+	run.day += 1
+	_check("for a day", not Boss.nearing(run).clear)
+	return verdict()

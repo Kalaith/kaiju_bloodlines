@@ -2,6 +2,7 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 ## The paddock: every kaiju at once, each at the place its job gives it and
 ## acting that out. The camera takes in everyone, or goes close to one.
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
+const Omens = preload("res://scripts/presentation/kaiju/omens.gd")
 const Nest = preload("res://scripts/presentation/kaiju/nest.gd")
 const CLEARING: float = 24.0
 const WALKING_JOBS: Array[String] = ["reflex", "endurance"]
@@ -33,6 +34,9 @@ var _living: Dictionary = {}
 var _patch: float = 4.0
 var grounds: Grounds
 var nest: Nest
+var omens: Omens
+## A boss comes tonight: whoever is awake keeps an eye on where from.
+var uneasy: bool = false
 ## Whether the newly hatched come out of the nest, not already at their place.
 var opened: bool = false
 var _ring: MeshInstance3D
@@ -56,11 +60,20 @@ func _init() -> void:
 	add_child(grounds)
 	nest = Nest.new()
 	add_child(nest)
+	omens = Omens.new()
+	add_child(omens)
 	# All districts are in sight beyond the gate.
 	for i in range(City.LOOKS.size()):
 		var along: float = i - (City.LOOKS.size() - 1) * 0.5
 		city.add_landmark(City.LOOKS.keys()[i], Vector3(along * 7.4, 0, -28.0 + absf(along) * 1.2), 1.5)
 	overview()
+
+
+## How near a boss is (see boss.nearing): its sign, the patrols and the traffic.
+func show_boss(now: Dictionary) -> void:
+	omens.show_stage(now)
+	uneasy = now.stage == "night"
+	city.thin_traffic({"warn": 0.35, "night": 0.08}.get(now.stage, 1.0))
 
 
 func _clearing() -> float:
@@ -266,6 +279,7 @@ func _show_needs(id: int, view: KaijuView, facing: float) -> float:
 	view.hurt = need.hurt
 	view.stirred = stirred if id == carried else 0
 	view.intent = 0.0
+	view.uneasy = uneasy and id != focus
 	if view.stirred != 0:
 		var there: Vector3 = grounds.spots[carried_over].at - view.position
 		# Towards what it loves, and away from what it does not.
@@ -274,6 +288,10 @@ func _show_needs(id: int, view: KaijuView, facing: float) -> float:
 			facing = clampf(wrapf(facing, -PI, PI), -1.2, 1.2)
 		return facing
 	if id == focus or view.walking:
+		return facing
+	if uneasy and _feeling(id).mood != "asleep" and sin(_clock * 0.6 + id * 2.1) > -0.4:
+		var way: Vector3 = Omens.PLACE - view.position
+		_look_to(view, atan2(way.x, way.z))
 		return facing
 	var mate: KaijuView = view_of(need.fond)
 	if mate != null and mate.plan != null and sin(_clock * 0.7 + mini(id, need.fond)) > -0.2:

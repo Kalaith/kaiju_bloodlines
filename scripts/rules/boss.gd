@@ -12,6 +12,9 @@ const Balance = preload("res://addons/hatchery/core/balance.gd")
 const PATH: String = "res://data/bosses.json"
 const TEXTS: Array[String] = ["name", "title", "sighting", "danger", "weakness", "beaten"]
 
+## The city answers its approach this many days before.
+const STAGES: Dictionary = {"sign": 10, "patrol": 5, "warn": 2, "night": 0}
+
 static var _data: Dictionary = {}
 
 
@@ -79,6 +82,19 @@ static func goal_night(run: RefCounted) -> int:
 ## Whether its attack was reported yet.
 static func is_seen(run: RefCounted) -> bool:
 	return next_night(run) - run.day <= int(data().warning)
+
+
+## How near the next boss is, for the city to show: {id, days, stage, clear
+## (whether one was beaten last night)}. The stages are "", "sign", "patrol",
+## "warn" and "night".
+static func nearing(run: RefCounted) -> Dictionary:
+	var night: int = next_night(run)
+	var now: Dictionary = {"id": on(run, night), "days": night - run.day, "stage": "", "clear": false}
+	for stage: String in STAGES:
+		if now.days <= STAGES[stage]:
+			now.stage = stage
+	now.clear = not run.boss_log.is_empty() and int(run.boss_log[-1].day) == run.day - 1 and run.boss_log[-1].won
+	return now
 
 
 # --- another try at the World Eater ---
