@@ -8,6 +8,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Battle = preload("res://scripts/rules/battle.gd")
+const HallMeter = preload("res://scripts/presentation/ui/hall_meter.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 
 const SMALL: int = 20
@@ -41,7 +42,7 @@ func fill(run: RefCounted) -> void:
 	if planning:
 		_fill_plan(run, guards)
 	elif visible:
-		_fill_report(report, run.damaged)
+		_fill_report(report, run.damaged, run.hall_report)
 	# It must not keep the height of what it showed before.
 	reset_size()
 
@@ -113,7 +114,7 @@ func _words(into: Container, text: String, colour: Color, wide: float) -> void:
 	into.add_child(label)
 
 
-func _fill_report(report: Dictionary, damaged: String) -> void:
+func _fill_report(report: Dictionary, damaged: String, hall: Dictionary) -> void:
 	var title: String = "raid_open" if report.battle == null else ("raid_won" if report.won else "raid_lost")
 	_line(Text.label(title), Style.palette.accent if report.won else Style.palette.bad, 24)
 	var guards: Array[String] = guard_lines(report)
@@ -123,6 +124,8 @@ func _fill_report(report: Dictionary, damaged: String) -> void:
 		_line(city_line(damaged), Style.palette.bad if damaged != "" else Style.palette.good)
 	if report.beaten != "":
 		_line(Text.format("raid_beaten", {"name": report.beaten, "worth": Style.percent(report.worth)}), Style.palette.good)
+	if not hall.is_empty():
+		_line(HallMeter.night_line(hall), Style.palette.good if hall.after >= hall.before else Style.palette.bad)
 	var row: HBoxContainer = Style.ui.hbox(12)
 	_box.add_child(row)
 	var words: Label = Style.ui.wrapped(loot_line(report), SMALL, Style.palette.good if report.won else Style.palette.warn)

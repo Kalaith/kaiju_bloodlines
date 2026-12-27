@@ -19,13 +19,6 @@ without migration and check that an old or malformed save cannot crash Continue.
 
 ### Threat and City Confidence
 
-- [ ] Add the premium contract at 60 and demolition bonus at 80. Verify
-  crossing each threshold both ways, quoted versus actual pay on raid nights
-  and access to all three regular jobs at zero.
-- [ ] Show confidence, current benefits and the next reward at the City gate.
-  Itemise overnight changes in Events and the morning report. Capture a night
-  with a paid crew and an undefended district, then recovery to a higher tier.
-
 ### Boss nights
 
 - [ ] Schedule named attacks every 50 days in `raid.gd`. Test days 50, 100,

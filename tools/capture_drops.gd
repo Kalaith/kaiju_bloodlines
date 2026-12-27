@@ -48,12 +48,12 @@ func tour() -> void:
 func _reject(id: int, job: String, label: String) -> void:
 	var run: RefCounted = play.main.run
 	var prior: String = run.find(id).job
-	var why: String = play._promise(run.find(id), job)
+	var why: String = play.places.promise(run.find(id), job)
 	var pointer: Vector2 = play.stage.sign_point(job) - Vector2(0, 40)
 	await drag_to(id, job, "drop_" + label)
 	await seconds(0.35)
 	await shot("drop_" + label + "_after")
-	if not play._hand.visible or not play._hand.text.contains(why) or not play._hand.text.contains(play._place_name(prior)):
+	if not play._hand.visible or not play._hand.text.contains(why) or not play._hand.text.contains(play.places.name_of(prior)):
 		push_error("Missing reason or prior job for " + job)
 		failed = true
 	if play._hand.get_global_rect().grow(16).has_point(pointer):

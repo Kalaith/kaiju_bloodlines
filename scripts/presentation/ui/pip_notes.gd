@@ -5,6 +5,7 @@ const Style = preload("res://scripts/presentation/ui/style.gd")
 const Assistant = preload("res://scripts/rules/assistant.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
+const HallMeter = preload("res://scripts/presentation/ui/hall_meter.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
 const Facilities = preload("res://scripts/rules/facilities.gd")
@@ -53,7 +54,9 @@ func _line(words: String, heading: bool = false) -> void:
 
 
 func _events(run: RefCounted) -> void:
-	if run.news.is_empty():
+	if not run.hall_report.is_empty():
+		_line(HallMeter.night_line(run.hall_report))
+	elif run.news.is_empty():
 		_line(Text.label("pip_loaded" if run.loaded_today else "pip_empty"))
 	for daily: bool in [false, true]:
 		var started: bool = false

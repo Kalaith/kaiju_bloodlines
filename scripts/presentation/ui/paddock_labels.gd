@@ -96,16 +96,18 @@ func mark_places(screen: Control, carried: RefCounted, over: String) -> void:
 	for job: String in signs:
 		var sign: Label = signs[job]
 		var colour: Color = Style.palette.muted
-		var words: String = screen._place_name(job)
+		var words: String = screen.places.name_of(job)
 		stage.grounds.glow(job)
 		sign.show()
 		if carried != null:
-			var blocked_here: bool = screen.place_block(carried, job) != ""
+			var blocked_here: bool = screen.places.block(carried, job) != ""
 			var here: bool = over == job
 			colour = Style.palette.bad if blocked_here else (Style.palette.accent if here else Style.palette.text)
-			words = screen._promise(carried, job)
+			words = screen.places.promise(carried, job)
 			stage.grounds.glow(job, colour if here else colour.darkened(0.45))
 			sign.visible = not (here and (job == screen.WILDS or blocked_here))
+		if job == screen.CITY and carried == null:
+			words += "\n" + Text.format("hall_open", {"value": run.confidence})
 		if run.infusions.has(job):
 			words += "\n" + Text.infusion(run.infusions[job])
 			if carried == null:

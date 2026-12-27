@@ -38,6 +38,17 @@ static func offers(seed_value: int, day: int) -> Array[Dictionary]:
 	return made
 
 
+## The contract City Hall adds for a lab it trusts: a district for the stat the
+## regular ones leave out, {id, element}.
+static func premium(seed_value: int, day: int) -> Dictionary:
+	var taken: Array = offers(seed_value, day).map(func(one: Dictionary) -> String: return district(one.id).stat)
+	var left: Array = data().districts.keys().filter(func(id: String) -> bool: return district(id).stat not in taken)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed_value, day, "premium"])
+	var id: String = left[rng.randi_range(0, left.size() - 1)]
+	return {"id": id, "element": district(id).elements[rng.randi_range(0, district(id).elements.size() - 1)]}
+
+
 ## What the rebuilders pay for a day of this kaiju in a district. More for each
 ## form and realm it has, never for its strength, which has no end.
 static func pay(kaiju: RefCounted, id: String) -> int:
@@ -86,6 +97,8 @@ static func problems() -> Array[String]:
 			errors.append("rampages.json: %s is missing" % key)
 	if not errors.is_empty():
 		return errors
+	if int(parsed.offers) >= Genes.STATS.size():
+		errors.append("rampages.json: the regular offers must leave a stat for the premium contract")
 	var found: Dictionary = {}
 	for id: String in parsed.districts:
 		var one: Dictionary = parsed.districts[id]

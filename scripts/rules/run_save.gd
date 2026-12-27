@@ -101,7 +101,7 @@ static func problems(data: Dictionary) -> Array[String]:
 	if not data.get("party") is Array or data.party.size() > int(Rampage.data().team_size) \
 			or not data.party.all(func(id: Variant) -> bool: return Genome._number(id) and int(id) in ids):
 		errors.append("save: the party is damaged")
-	if not Genome._number(data.get("district")) or int(data.district) < 0 or int(data.district) >= int(Rampage.data().offers):
+	if not Genome._number(data.get("district")) or int(data.district) < 0 or int(data.district) >= int(Rampage.data().offers) + int(CityHall.has_premium(int(data.confidence))):
 		errors.append("save: the district is damaged")
 	for egg: Variant in data.eggs:
 		if not egg is Dictionary or not Genome._number(egg.get("days")) or not egg.get("parents") is Array \

@@ -122,6 +122,13 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   shows the pay of the whole party.
   The morning report pairs the actual payment with one of two notes about
   the specific target the crew demolished.
+- **City Confidence** (`city_hall.gd`, `data/city_hall.json`) starts at 50 of 100. A finished
+  contract adds 1 whoever went, a stopped raid 5, a lost one takes 10 and an undefended city 15;
+  a night's changes are summed before the limits count. At 60 a premium contract joins the regular
+  three, in a district for the stat they leave out, and pays 60% more. At 80 all demolition pays
+  25% more. A crew is paid as quoted, whatever the night does to confidence. The gate, the button
+  under the funding and the job panel show it with what comes next; the morning report and
+  Events give the night's reasons.
 - Funding buys **machines** (`data/machines.json`, `machines.gd`), from the Lab
   button or by clicking a training ground. Each ground has one, which halves how much
   training there tires for good: about seven days in a row rather than three. The

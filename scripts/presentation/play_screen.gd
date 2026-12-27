@@ -6,10 +6,8 @@ extends Control
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
-const Attune = preload("res://scripts/rules/attune.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
-const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Wilds = preload("res://scripts/rules/wilds.gd")
 const PaddockStage = preload("res://scripts/presentation/kaiju/paddock_stage.gd")
@@ -25,6 +23,7 @@ const Store = preload("res://scripts/presentation/ui/kaiju_store.gd")
 const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
 const Mood = preload("res://scripts/rules/mood.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
+const Places = preload("res://scripts/presentation/ui/places.gd")
 const PaddockLabels = preload("res://scripts/presentation/ui/paddock_labels.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
 
@@ -44,13 +43,12 @@ var card: KaijuCard
 var buttons: Dictionary = {}
 var _heading: DayHeading
 var machines: LabPanel
+var places := Places.new(self)
 var _row: HBoxContainer
 var _store: Store
 var _rampage: RampagePanel
 var _raid: RaidPanel
 var _wilds: WildsPanel
-## The risk of standing watch for whoever is being carried, worked out once.
-var _risk: float = -1.0
 var _over: Control
 var _top: VBoxContainer
 var _bar: PanelContainer
@@ -298,6 +296,7 @@ func _dock_card() -> void:
 
 func open_card(id: int) -> void:
 	machines.hide()
+	_rampage.open = false
 	_pairing = false
 	main.run.selected = id
 	card.page = "about"
@@ -331,12 +330,31 @@ func open_machines(ground: String) -> void:
 		close_card()
 	machines.ground = ground
 	machines.show()
+	_rampage.open = false
 	_done("machines_close")
 
 
 func close_machines() -> void:
 	machines.hide()
 	_done("machines")
+
+
+## What City Hall thinks of the lab and has on offer, from the gate or the heading.
+func toggle_hall() -> void:
+	if _rampage.open:
+		close_hall()
+		return
+	machines.hide()
+	card.hide()
+	if stage.focus != NOBODY:
+		stage.overview()
+	_rampage.open = true
+	_done("hall_close")
+
+
+func close_hall() -> void:
+	_rampage.open = false
+	_done("next")
 
 
 func _toggle_machines() -> void:
@@ -374,82 +392,18 @@ func step_choice(by: int) -> void:
 	_done("previous" if by < 0 else "following")
 
 
-# --- places ---
-
-## "" when it can be sent there, or the label key that says why not.
-func place_block(kaiju: RefCounted, place: String) -> String:
-	if place == WILDS:
-		return Wilds.block(main.run, kaiju)
-	return main.run.rampage_block(kaiju) if place == CITY else main.run.ground_block(kaiju, place)
-
-
-func _place_name(place: String) -> String:
-	if place in Machines.FACILITIES:
-		return Machines.one(place).name
-	return Genes.data().stats[place] if place in Genes.STATS else Text.label("place_" + place)
-
-
-func _send(kaiju: RefCounted, place: String) -> void:
-	if place == CITY:
-		main.run.join_party(kaiju)
-	else:
-		main.run.set_job(kaiju, place)
-
-
-## What a day there would add to it today, in points, company included.
-func points(kaiju: RefCounted, stat: String) -> int:
-	return roundi((kaiju.raised[stat] + kaiju.gain(stat, main.run.company(kaiju, stat).worth)) * kaiju.ceiling(stat)) - kaiju.stat_value(stat)
-
+# --- carrying ---
 
 func _mark_places() -> void:
 	var carried: RefCounted = main.run.find(_held) if _carrying else null
 	_labels.mark_places(self, carried, _over_place)
 
 
-## "+7 Power, sparring with Vulmora", or why it cannot go there.
-func _promise(kaiju: RefCounted, job: String) -> String:
-	var block: String = place_block(kaiju, job)
-	if block != "":
-		return "%s: %s" % [_place_name(job), Text.label(block)]
-	if job in Machines.FACILITIES:
-		return _labels.facility_promise(kaiju, job)
-	if job == CITY:
-		return Text.label("promise_city")
-	if job == WATCH:
-		return _promise_watch(kaiju)
-	if job == WILDS:
-		return Text.format("promise_wilds", {"risk": Style.percent(Wilds.risk(kaiju))})
-	if job == REST:
-		return Text.format("promise_rest", {"tired": mini(kaiju.fatigue, main.run.rest_worth(kaiju))}) if kaiju.fatigue > 0 else Text.label("place_rest")
-	if main.run.too_tired(kaiju, job):
-		return "%s: %s" % [Genes.data().stats[job], Text.label("ground_tired")]
-	var text: String = Text.format("promise_untried", {"stat": Genes.data().stats[job]})
-	if Knowledge.can_foretell(kaiju, job):
-		text = Text.format("float_gain", {"gain": points(kaiju, job), "stat": Genes.data().stats[job]})
-	var together: Dictionary = main.run.company(kaiju, job)
-	if together.kind == "":
-		return text
-	text += ", " + Text.format("promise_" + together.kind, {"name": together.partner.genome.name})
-	var other: String = together.partner.element()
-	return text if Attune.harm(kaiju, other) == 0.0 else text + ", " + Text.format("promise_harm", {"element": Genes.element(other).name})
-
-
-## With a raid in sight, the real risk of dying in it.
-func _promise_watch(kaiju: RefCounted) -> String:
-	if main.run.too_tired(kaiju, WATCH):
-		return "%s: %s" % [_place_name(WATCH), Text.label("ground_tired")]
-	if not Raid.is_seen(main.run):
-		return Text.label("promise_watch")
-	if _risk < 0.0:
-		_risk = Raid.risk(main.run, kaiju)
-	return Text.format("promise_watch_risk", {"risk": Style.percent(_risk)})
-
-
 func _carry(at: Vector2) -> void:
 	_over_place = _labels.drop_target(at)
 	var one: RefCounted = main.run.find(_held)
-	var blocked: bool = _over_place != "" and place_block(one, _over_place) != ""
-	_hand.carry(at, Style.resident(one, main.run.living()), _promise(one, _over_place) if blocked or _over_place == WILDS else "", blocked)
+	var blocked: bool = _over_place != "" and places.block(one, _over_place) != ""
+	_hand.carry(at, Style.resident(one, main.run.living()), places.promise(one, _over_place) if blocked or _over_place == WILDS else "", blocked)
 	_mark_places()
 
 
@@ -460,10 +414,10 @@ func _drop(at: Vector2) -> void:
 	if place == "":
 		_mark_places()
 		return
-	var block: String = place_block(kaiju, place)
+	var block: String = places.block(kaiju, place)
 	if block != "":
 		var prior: String = CITY if kaiju.id in main.run.party else kaiju.job
-		_hand.rejected(at, _promise(kaiju, place), Style.resident(kaiju, main.run.living()), _place_name(prior))
+		_hand.rejected(at, places.promise(kaiju, place), Style.resident(kaiju, main.run.living()), places.name_of(prior))
 		_mark_places()
 		return
 	elif place == WILDS:
@@ -473,7 +427,7 @@ func _drop(at: Vector2) -> void:
 		_done("cancel")
 		return
 	else:
-		_send(kaiju, place)
+		places.send(kaiju, place)
 		if place == "treatment" and place not in main.run.infusions:
 			open_machines(place)
 			return
@@ -482,7 +436,7 @@ func _drop(at: Vector2) -> void:
 
 func _let_go() -> void:
 	_held = NOBODY
-	_risk = -1.0
+	places.risk = -1.0
 	_carrying = false
 	_over_place = ""
 	_hand.hide()
@@ -642,6 +596,8 @@ func _click(at: Vector2) -> void:
 		_on_select(kaiju.id)
 	elif stage.place_at(at) in Genes.STATS or stage.place_at(at) in Machines.FACILITIES:
 		open_machines(stage.place_at(at))
+	elif stage.place_at(at) == CITY:
+		toggle_hall()
 	elif machines.visible:
 		close_machines()
 
@@ -675,6 +631,7 @@ func _on_next_day() -> void:
 
 
 func _end_day() -> void:
+	_rampage.open = false
 	card.page = "about"
 	if _pairing:
 		_pairing = false
@@ -780,3 +737,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") and machines.visible:
 		get_viewport().set_input_as_handled()
 		close_machines()
+	elif event.is_action_pressed("ui_cancel") and _rampage.open:
+		get_viewport().set_input_as_handled()
+		close_hall()

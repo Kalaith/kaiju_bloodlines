@@ -77,3 +77,57 @@ func check_a_night_counts_once():
 	old.erase("confidence")
 	_check("an old save is refused", not Run.problems(old).is_empty())
 	return verdict()
+
+
+func check_rewards_for_trust():
+	var regular: Array = Run.new_game(21).offers()
+	for confidence: int in [0, 59, 60, 79, 80, 100]:
+		var run: RefCounted = _ready_run(false, confidence)
+		run.day = 1
+		var offers: Array = run.offers()
+		_check("the three regular jobs are always there, at %d" % confidence, offers.slice(0, 3) == regular)
+		_check("the premium contract from 60, at %d" % confidence, offers.size() == (4 if confidence >= 60 else 3))
+		var one: RefCounted = run.roster[0]
+		for i in range(offers.size()):
+			var usual: int = run.Rampage.pay(one, offers[i].id)
+			var share: float = (1.6 if i == 3 else 1.0) * (1.25 if confidence >= 80 else 1.0)
+			_check("its pay at %d" % confidence, run.pay_for(one, i) == roundi(usual * share) and run.pay_for(one, i) >= usual)
+		if offers.size() == 4:
+			var stats: Array = offers.map(func(offer: Dictionary) -> String: return run.Rampage.district(offer.id).stat)
+			_check("a district for the stat left out", stats.all(func(stat: String) -> bool: return stats.count(stat) == 1))
+	_check("what comes next", [0, 59, 60, 79, 80].map(CityHall.next_reward) == [60, 60, 80, 80, 0])
+	return verdict()
+
+
+## Crossing each threshold in either direction, on the night of a raid: what was
+## quoted is paid, and only tomorrow's offers follow the new confidence.
+func check_quotes_hold_on_raid_nights():
+	for case: Array in [[57, true, 63, 3, 4], [62, false, 53, 4, 3], [76, true, 82, 4, 4], [84, false, 75, 4, 4]]:
+		var run: RefCounted = _ready_run(true, case[0])
+		_guard(run, case[1])
+		run.join_party(run.roster[1])
+		run.join_party(run.roster[2])
+		run.choose_district(3)
+		_check("no choice past the last, at %d" % case[0], run.district == case[3] - 1)
+		var saved: Dictionary = run.snapshot()
+		_check("the choice is saved", Run.problems(saved).is_empty() and Run.from_snapshot(saved).district == run.district)
+		var quoted: int = run.pay_for(run.roster[1], run.district) + run.pay_for(run.roster[2], run.district)
+		run.next_day()
+		_check("paid as quoted from %d" % case[0], run.funds == quoted and run.report.paid == quoted and run.report.premium == (case[3] == 4), str(run.report.paid))
+		_check("then the new confidence counts", run.confidence == case[2] and run.offers().size() == case[4], str(run.confidence))
+	var low: Dictionary = _ready_run(false, 59).snapshot()
+	low.district = 3
+	_check("no premium contract in a save without the trust", not Run.problems(low).is_empty())
+	return verdict()
+
+
+## A lab City Hall has given up on works its way back.
+func check_a_lab_can_rebuild_from_nothing():
+	var run: RefCounted = _ready_run(false, 0)
+	for i in range(60):
+		run.raid_day = 999
+		run.roster[0].fatigue = 0
+		_check("a job for it on day %d" % run.day, run.join_party(run.roster[0]))
+		run.next_day()
+	_check("trust and money come back", run.confidence == 60 and run.funds > 300 and run.offers().size() == 4, "%d, %d" % [run.confidence, run.funds])
+	return verdict()

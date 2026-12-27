@@ -19,6 +19,8 @@ var _stores: Label
 var _essence: HBoxContainer
 ## Who is about to raid, while they are in sight.
 var _warning: Label
+## City Confidence; opens City Hall.
+var _hall: Button
 var _hint_title: Label
 var _hint_steps: Label
 var _portrait := Portrait.new()
@@ -47,7 +49,10 @@ func _init() -> void:
 	_hint_steps = Style.ui.wrapped("", 23, Style.palette.text)
 	_hint_steps.custom_minimum_size.x = 480
 	_hint_steps.add_theme_constant_override("line_spacing", 5)
-	for part: Control in [_title, _stores, _essence, _warning]:
+	_hall = Style.ui.button("", func() -> void: get_parent().toggle_hall(), false, 19)
+	_hall.custom_minimum_size.y = 40
+	_hall.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	for part: Control in [_title, _stores, _essence, _hall, _warning]:
 		add_child(part)
 	var row: HBoxContainer = Style.ui.hbox(6)
 	row.custom_minimum_size.x = 480
@@ -90,6 +95,7 @@ func plate() -> Rect2:
 func fill(run: RefCounted) -> void:
 	_title.text = Text.format("play_today", {"day": run.day})
 	_fill_stores(run)
+	_hall.text = Text.format("hall_open", {"value": run.confidence})
 	_fill_warning(run)
 	_fill_briefing(run)
 
@@ -142,7 +148,7 @@ func _fill_briefing(run: RefCounted) -> void:
 	_target = item.id
 	_portrait.mood = item.mood
 	_portrait.queue_redraw()
-	_events.text = Text.format("pip_count", {"count": run.news.size()})
+	_events.text = Text.format("pip_count", {"count": run.news.size() + int(not run.hall_report.is_empty())})
 	_fold.text = "+" if _collapsed else "−"
 	_fold.tooltip_text = Text.label("pip_more" if _collapsed else "pip_less")
 	_brief.visible = not _collapsed and item.text != guide.get("text", "")

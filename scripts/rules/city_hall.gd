@@ -34,6 +34,28 @@ static func night(run: RefCounted) -> void:
 	run.hall_report = {"before": before, "after": run.confidence, "changes": changes}
 
 
+## At this much City Hall adds a premium contract to the regular three.
+static func has_premium(confidence: int) -> bool:
+	return confidence >= int(data().premium.from)
+
+
+## At this much it pays a funding bonus on all demolition work.
+static func has_bonus(confidence: int) -> bool:
+	return confidence >= int(data().bonus.from)
+
+
+## What a contract's usual pay is multiplied by.
+static func pay_factor(confidence: int, premium: bool) -> float:
+	return (float(data().premium.pay) if premium else 1.0) * (float(data().bonus.pay) if has_bonus(confidence) else 1.0)
+
+
+## The confidence that earns the next reward, or 0 with all of them earned.
+static func next_reward(confidence: int) -> int:
+	if not has_premium(confidence):
+		return int(data().premium.from)
+	return 0 if has_bonus(confidence) else int(data().bonus.from)
+
+
 static func is_valid(confidence: Variant) -> bool:
 	return (confidence is int or confidence is float) and confidence == int(confidence) and confidence >= 0 and confidence <= int(data().most)
 
@@ -43,11 +65,13 @@ static func problems() -> Array[String]:
 	if not parsed is Dictionary:
 		return ["city_hall.json is not a JSON object"]
 	var errors: Array[String] = []
-	for key: String in ["start", "most", "contract", "raid", "boss"]:
+	for key: String in ["start", "most", "contract", "premium", "bonus", "raid", "boss"]:
 		if not parsed.has(key):
 			errors.append("city_hall.json: %s is missing" % key)
 	for kind: String in ["raid", "boss"]:
 		for end: String in ["won", "lost", "open"]:
 			if not parsed.get(kind, {}).has(end):
 				errors.append("city_hall.json: %s has no %s" % [kind, end])
+	if errors.is_empty() and (int(parsed.premium.from) >= int(parsed.bonus.from) or float(parsed.premium.pay) <= 1.0 or float(parsed.bonus.pay) <= 1.0):
+		errors.append("city_hall.json: the premium contract comes before the bonus, and both pay more")
 	return errors

@@ -59,7 +59,7 @@ var eggs: Array[Dictionary] = []
 ## keep their jobs and are back at them tomorrow.
 var party: Array[int] = []
 var district: int = 0
-## Last night's rampage: {district, element, amount, paid, thanks, tales: [{name, gained}],
+## Last night's rampage: {district, element, amount, paid, premium, thanks, tales: [{name, gained}],
 ## crew: [each kaiju as it was on the job]},
 ## or empty. Not saved, like the news.
 var report: Dictionary = {}
@@ -398,9 +398,23 @@ func idle() -> Array[RefCounted]:
 
 # --- rampages ---
 
-## Today's districts: {id, element} each.
+## Today's districts: {id, element} each, and for a trusted lab a premium
+## contract last.
 func offers() -> Array[Dictionary]:
-	return Rampage.offers(seed_value, day)
+	var found: Array[Dictionary] = Rampage.offers(seed_value, day)
+	if CityHall.has_premium(confidence):
+		found.append(Rampage.premium(seed_value, day))
+	return found
+
+
+## Whether one of today's offers is the premium contract.
+func is_premium(index: int) -> bool:
+	return index >= int(Rampage.data().offers)
+
+
+## What City Hall pays a kaiju for one of today's offers, at its confidence now.
+func pay_for(kaiju: RefCounted, index: int) -> int:
+	return roundi(Rampage.pay(kaiju, offers()[index].id) * CityHall.pay_factor(confidence, is_premium(index)))
 
 
 ## "" when it can go into the city today, or the label key that says why not.
@@ -694,14 +708,14 @@ func _rampage() -> void:
 	var where: Dictionary = offers()[district]
 	worked = where.id
 	var thanks: Array = Rampage.district(where.id).thanks
-	report = {"district": where.id, "element": where.element, "amount": 0, "paid": 0, "thanks": thanks[day % thanks.size()], "tales": [],
+	report = {"district": where.id, "element": where.element, "amount": 0, "paid": 0, "premium": is_premium(district), "thanks": thanks[day % thanks.size()], "tales": [],
 		"crew": party.map(func(id: int) -> RefCounted: return Kaiju.from_snapshot(find(id).snapshot()))}
 	for id in party:
 		var kaiju: RefCounted = find(id)
 		kaiju.learn(float(Raid.data().insight.rampage))
 		Life.count(kaiju, Life.RAMPAGE + where.id)
 		report.tales.append({"id": kaiju.id, "name": kaiju.genome.name, "gained": Rampage.grow(kaiju, where.id, rng)})
-		report.paid += Rampage.pay(kaiju, where.id)
+		report.paid += pay_for(kaiju, district)
 		_expose(kaiju, where.element, Balance.number("essence.from.rampage"))
 		var finds: float = Parts.worth(kaiju.working(), "find")
 		report.amount += 2 if rng.randf() < float(Rampage.data().extra_chance) + finds else 1
