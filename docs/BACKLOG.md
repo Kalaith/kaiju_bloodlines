@@ -10,7 +10,16 @@ dog bed and bone. City Hall can be funny. A warning about losing a kaiju must
 be plain. For suspected problems, reproduce the case first and record what
 happened before deciding whether a change is needed.
 
-Nothing is waiting. Add new items here, under a heading of their own.
+Add new items here, under a heading of their own.
+
+## Checks take over a minute
+
+- [ ] `tools/sim_checks.gd` run whole does not finish in 52 seconds (30 December
+  2026, with other checks running beside it). `checks_fights.gd` alone passes that
+  too: its four `check_no_form_rules_teams_*` scenarios take 17 to 18 seconds
+  each. Every scenario passes. Until there is a parallel runner like
+  scrapyard_planet's `tools/CheckAll.ps1`, run it by `--module=`, and those four by
+  `--only=`, side by side.
 
 ## Finishing each item
 
