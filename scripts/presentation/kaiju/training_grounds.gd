@@ -2,6 +2,7 @@ extends Node3D
 ## The paddock's floor plan: a training ground in each corner, a giant bed in
 ## the middle, the gate to the city behind, and the fence around it all. It says where each kaiju belongs
 ## and which place is under a point, and lights places up while one is dragged.
+const Instances = preload("res://addons/hatchery/draw/instances.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Props = preload("res://scripts/presentation/kaiju/ground_props.gd")
 const Machines = preload("res://scripts/rules/machines.gd")
@@ -469,18 +470,11 @@ func _even_steps(gap: float) -> Array[Vector3]:
 
 ## With `varied`, each gets a number of its own from 0 to 1 for its shader.
 static func many(mesh: Mesh, places: Array[Transform3D], varied: bool = false) -> MultiMeshInstance3D:
-	var all := MultiMesh.new()
-	all.transform_format = MultiMesh.TRANSFORM_3D
-	all.use_custom_data = varied
-	all.mesh = mesh
-	all.instance_count = places.size()
-	for i in range(places.size()):
-		all.set_instance_transform(i, places[i])
-		if varied:
-			all.set_instance_custom_data(i, Color(fposmod(i * 0.618, 1.0), 0, 0, 0))
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = all
-	return node
+	var own: PackedColorArray = []
+	if varied:
+		for i in range(places.size()):
+			own.append(Color(fposmod(i * 0.618, 1.0), 0, 0, 0))
+	return Instances.build(mesh, places, [], own)
 
 
 # --- the bed ---
