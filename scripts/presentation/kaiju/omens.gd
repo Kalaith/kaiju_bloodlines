@@ -3,6 +3,7 @@ extends Node3D
 ## city, then patrols, warning lights, and on its night searchlights and sirens.
 ## The morning after a win the lamps burn a steady green. Which stage it is comes
 ## from rules/boss.gd; all of this is only for show.
+const Instances = preload("res://addons/hatchery/draw/instances.gd")
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
 const Tracks = preload("res://scripts/presentation/kaiju/tracks.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
@@ -290,20 +291,16 @@ func _send_patrols() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = CAR
 	box.material = paint
-	var trucks := MultiMesh.new()
-	trucks.transform_format = MultiMesh.TRANSFORM_3D
-	trucks.use_custom_data = true
-	trucks.use_colors = true
-	trucks.mesh = box
-	trucks.instance_count = 15
+	var places: Array[Transform3D] = []
+	var paints := PackedColorArray()
+	var drives := PackedColorArray()
 	for i in range(15):
 		var line: int = i / 5
 		var start: Vector3 = [Vector3(-30, 0.2, -22.4), Vector3(30, 0.2, -19.6), Vector3(25.4, 0.2, -24)][line]
-		trucks.set_instance_transform(i, Transform3D(Basis(Vector3.UP, [PI / 2.0, -PI / 2.0, 0.0][line]).scaled(Vector3.ONE * TRUCK), start))
-		trucks.set_instance_color(i, Color("5f6d38"))
-		trucks.set_instance_custom_data(i, Color(line * 0.3 + (i % 5) * 0.03, 0.45, [60.0, 60.0, 40.0][line] / TRUCK, 0))
-	var column := MultiMeshInstance3D.new()
-	column.multimesh = trucks
+		places.append(Transform3D(Basis(Vector3.UP, [PI / 2.0, -PI / 2.0, 0.0][line]).scaled(Vector3.ONE * TRUCK), start))
+		paints.append(Color("5f6d38"))
+		drives.append(Color(line * 0.3 + (i % 5) * 0.03, 0.45, [60.0, 60.0, 40.0][line] / TRUCK, 0))
+	var column: MultiMeshInstance3D = Instances.build(box, places, paints, drives)
 	column.custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 3, 80))
 	_guard.add_child(column)
 

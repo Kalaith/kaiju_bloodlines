@@ -1,6 +1,7 @@
 extends Node3D
 ## The city around the square: blocks of different buildings with traffic between
 ## them, a landmark for each district, and what fights and rampages do to it.
+const Instances = preload("res://addons/hatchery/draw/instances.gd")
 const Tracks = preload("res://scripts/presentation/kaiju/tracks.gd")
 const Landmarks = preload("res://scripts/presentation/kaiju/landmarks.gd")
 const BUILDING = preload("res://shaders/building.gdshader")
@@ -247,20 +248,21 @@ func _raise(mesh: PrimitiveMesh, lots: Array) -> MultiMesh:
 	walls.shader = BUILDING
 	_walls.append(walls)
 	mesh.material = walls
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.use_custom_data = true
-	many.use_colors = true
-	many.mesh = mesh
-	many.instance_count = lots.size()
-	for i in range(lots.size()):
-		many.set_instance_transform(i, lots[i][0])
-		many.set_instance_color(i, lots[i][1])
-		many.set_instance_custom_data(i, lots[i][2])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = many
+	var node: MultiMeshInstance3D = _spread(mesh, lots)
 	_built.add_child(node)
-	return many
+	return node.multimesh
+
+
+## A copy of `mesh` for each [place, colour, shader data] in `lots`.
+static func _spread(mesh: Mesh, lots: Array) -> MultiMeshInstance3D:
+	var places: Array[Transform3D] = []
+	var colours := PackedColorArray()
+	var custom := PackedColorArray()
+	for lot: Array in lots:
+		places.append(lot[0])
+		colours.append(lot[1])
+		custom.append(lot[2])
+	return Instances.build(mesh, places, colours, custom)
 
 
 static func _tube(top: float = 0.5) -> CylinderMesh:
@@ -308,28 +310,17 @@ func _add_traffic(rng: RandomNumberGenerator) -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = CAR
 	box.material = paint
-	var many := MultiMesh.new()
-	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.use_custom_data = true
-	many.use_colors = true
-	many.mesh = box
-	many.instance_count = cars.size()
 	# In any order, so that a part of them is a little everywhere.
 	for i in range(cars.size() - 1, 0, -1):
 		var other: int = rng.randi_range(0, i)
 		var car: Array = cars[i]
 		cars[i] = cars[other]
 		cars[other] = car
-	for i in range(cars.size()):
-		many.set_instance_transform(i, cars[i][0])
-		many.set_instance_color(i, cars[i][1])
-		many.set_instance_custom_data(i, cars[i][2])
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = many
+	var node: MultiMeshInstance3D = _spread(box, cars)
 	node.custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 3, 80))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_built.add_child(node)
-	_traffic = many
+	_traffic = node.multimesh
 
 
 ## Leaves at most this share of all traffic on the streets.

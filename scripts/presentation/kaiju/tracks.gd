@@ -1,5 +1,6 @@
 extends Node3D
 ## What heavy feet leave behind: prints that fade, and puffs of dust.
+const Instances = preload("res://addons/hatchery/draw/instances.gd")
 const PRINT = preload("res://shaders/footprint.gdshader")
 const KaijuView = preload("res://scripts/presentation/kaiju/kaiju_view.gd")
 const MOST: int = 160
@@ -7,7 +8,7 @@ const PUFFS: int = 8
 ## Lighter ones than this leave no dust.
 const HEAVY: float = 0.75
 
-var _prints := MultiMesh.new()
+var _prints: MultiMesh
 var _look := ShaderMaterial.new()
 var _next: int = 0
 var _puffs: Array[CPUParticles3D] = []
@@ -22,15 +23,14 @@ func _init() -> void:
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
 	quad.material = _look
-	_prints.transform_format = MultiMesh.TRANSFORM_3D
-	_prints.use_custom_data = true
-	_prints.mesh = quad
-	_prints.instance_count = MOST
-	for i in range(MOST):
-		_prints.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5, 0)))
-		_prints.set_instance_custom_data(i, Color(-1000, 0, 0, 0))
-	var all := MultiMeshInstance3D.new()
-	all.multimesh = _prints
+	var places: Array[Transform3D] = []
+	places.resize(MOST)
+	places.fill(Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5, 0)))
+	var made := PackedColorArray()
+	made.resize(MOST)
+	made.fill(Color(-1000, 0, 0, 0))
+	var all: MultiMeshInstance3D = Instances.build(quad, places, [], made)
+	_prints = all.multimesh
 	all.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# It never leaves the ground plane, whatever its first prints say.
 	all.custom_aabb = AABB(Vector3(-60, -6, -60), Vector3(120, 8, 120))

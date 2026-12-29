@@ -4,6 +4,7 @@ extends Node3D
 ## days and cranes, to a street party under a billboard of the lab's best kaiju.
 ## How many windows are lit and cars drive is the city's (see city.show_confidence).
 ## Which look it is comes from rules/city_hall.gd; all of this is only for show.
+const Instances = preload("res://addons/hatchery/draw/instances.gd")
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
 const Tracks = preload("res://scripts/presentation/kaiju/tracks.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
@@ -183,20 +184,16 @@ func _evacuate() -> void:
 	bag.material = paint
 	var big: float = 3.0
 	for mesh: BoxMesh in [box, bag]:
-		var many := MultiMesh.new()
-		many.transform_format = MultiMesh.TRANSFORM_3D
-		many.use_custom_data = true
-		many.use_colors = true
-		many.mesh = mesh
-		many.instance_count = 40
+		var places: Array[Transform3D] = []
+		var paints := PackedColorArray()
+		var drives := PackedColorArray()
 		for i in range(40):
 			var lane: float = -1.0 if i % 2 == 0 else 1.0
 			var up: float = 0.15 if mesh == box else 0.36
-			many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, PI / 2.0 * lane).scaled(Vector3.ONE * big), Vector3(0, up, -21.2 - 0.55 * lane)))
-			many.set_instance_color(i, Color.from_hsv(fposmod(i * 0.37, 1.0), 0.5, 0.75) if mesh == box else Color("8a6a48"))
-			many.set_instance_custom_data(i, Color(fposmod((i / 2) / 20.0 + 0.013 * (i % 3), 1.0), 0.22, 30.0 / big, 0))
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = many
+			places.append(Transform3D(Basis(Vector3.UP, PI / 2.0 * lane).scaled(Vector3.ONE * big), Vector3(0, up, -21.2 - 0.55 * lane)))
+			paints.append(Color.from_hsv(fposmod(i * 0.37, 1.0), 0.5, 0.75) if mesh == box else Color("8a6a48"))
+			drives.append(Color(fposmod((i / 2) / 20.0 + 0.013 * (i % 3), 1.0), 0.22, 30.0 / big, 0))
+		var node: MultiMeshInstance3D = Instances.build(mesh, places, paints, drives)
 		node.custom_aabb = AABB(Vector3(-40, -1, -40), Vector3(80, 3, 80))
 		_built.add_child(node)
 
