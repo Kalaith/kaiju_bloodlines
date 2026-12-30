@@ -14,14 +14,10 @@ Add new items here, under a heading of their own.
 
 ## Development queue
 
-Work on one item at a time. Take G5a, G5b, G5c and G5d in that order,
+Work on one item at a time. Take G5c and G5d in that order,
 then U3 and U4. Each G5 batch
 must work in ordinary play and meet the shared G5 checks below.
 
-- G5a adds a second inherited back variation with a distinct silhouette.
-  Check that it can skip a generation and that ordinary wings still look right.
-- G5b adds two more variations, including one outside the back slot.
-  Show a second distinct silhouette and check two variations on one animal.
 - G5c adds two more, including a third silhouette and a cross between a
   Foundry adaptation and inherited anatomy. Check the same anatomy without
   the adaptation.

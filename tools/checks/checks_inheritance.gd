@@ -1,6 +1,7 @@
 extends "res://addons/hatchery/testing/check_module.gd"
 ## G4. Follow a hidden back gene through real eggs, including a branch
 ## that loses it. The deliberately chosen founders and seed live only here.
+const Variations = preload("res://scripts/rules/variations.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
@@ -72,7 +73,7 @@ func _surfaces(run: RefCounted, id: int) -> Dictionary:
 	var result: Dictionary = {"card": _labels(card), "plan": _labels(plan),
 		"pip": Assistant.carried(run, one), "briefing": Assistant.briefing(run),
 		"mutations": Book.of(run).mutations(), "first": Book.first_hatch(run),
-		"passes": Knowledge.passes_on(run, one), "back": Knowledge.visible_back(one)}
+		"passes": Knowledge.passes_on(run, one), "back": Variations.visible(one, "back")}
 	card.free()
 	plan.free()
 	return result
@@ -107,7 +108,7 @@ func check_g4_hidden_gene_has_no_early_clues():
 			Knowledge.hidden_gene(run, carrier, "organ") == (Knowledge.DEEP_SCANNER in scanners)
 			and Knowledge.hidden_gene(run, carrier, "species") == (Knowledge.SPECIES_SCANNER in scanners), scanner)
 		_check("scanning does not invent a hatch", run.first_hatch.is_empty() and twin.first_hatch.is_empty()
-			and Knowledge.visible_back(carrier).is_empty() and Knowledge.visible_back(other).is_empty())
+			and Variations.visible(carrier, "back").is_empty() and Variations.visible(other, "back").is_empty())
 	return verdict()
 
 
@@ -124,7 +125,7 @@ func check_g4_hidden_wings_return_and_branch():
 		and carrier.genome.origins.back == "A hidden" and carrier.genome.hidden_origins.back == "B")
 	_check("each gene comes from the recorded founder", carrier.genome.part("back") == a.genome.slots.back[1]
 		and carrier.genome.slots.back[1] == b.genome.slots.back[0])
-	_check("no plated wings yet", Knowledge.visible_back(carrier).is_empty() and run.first_hatch.is_empty())
+	_check("no plated wings yet", Variations.visible(carrier, "back").is_empty() and run.first_hatch.is_empty())
 	carrier.growth = 1.0
 	# The lost branch receives the shown plates from each parent.
 	var lost: RefCounted = _hatch(run, carrier, plain)
@@ -133,7 +134,7 @@ func check_g4_hidden_wings_return_and_branch():
 		return verdict()
 	_check("the branch loses wings", lost.genome.slots.back == ["plates", "plates"]
 		and lost.genome.origins.back == "A" and lost.genome.hidden_origins.back == "B")
-	_check("neither body shows plated wings", Knowledge.visible_back(lost).is_empty() and run.first_hatch.is_empty())
+	_check("neither body shows plated wings", Variations.visible(lost, "back").is_empty() and run.first_hatch.is_empty())
 	var carrier_id: int = carrier.id
 	var plain_id: int = plain.id
 	var lost_id: int = lost.id
@@ -156,7 +157,7 @@ func check_g4_hidden_wings_return_and_branch():
 		return verdict()
 	_check("hidden wings return over shown plates", returned.genome.slots.back == ["wings", "plates"]
 		and returned.genome.origins.back == "A hidden" and returned.genome.hidden_origins.back == "B")
-	_check("the body records plated wings only at hatch", Knowledge.visible_back(returned).get("id") == "plated_wings"
+	_check("the body records plated wings only at hatch", Variations.visible(returned, "back").get("id") == "plated_wings"
 		and resumed.first_hatch.child.id == returned.id)
 	_check("the returning child gives the carrier's secret away", Knowledge.hidden_gene(resumed, loaded_carrier, "back")
 		and _carried_news(resumed, carrier_id, returned.id))
@@ -181,7 +182,7 @@ func check_g4_hidden_wings_return_and_branch():
 	loaded_a.fatigue = 0
 	var later: RefCounted = _hatch(resumed, loaded_lost, loaded_a)
 	_check("a branch without wings cannot pass them on", later != null
-		and later.genome.slots.back == ["plates", "plates"] and Knowledge.visible_back(later).is_empty())
+		and later.genome.slots.back == ["plates", "plates"] and Variations.visible(later, "back").is_empty())
 	return verdict()
 
 
@@ -219,7 +220,7 @@ func check_g4_plated_wings_recur():
 	carrier.fatigue = 0
 	var first: RefCounted = _hatch(run, carrier, run.roster[2])
 	_check("the first expression hatches", lost != null and first != null and not run.first_hatch.is_empty()
-		and Knowledge.visible_back(first).get("id") == "plated_wings")
+		and Variations.visible(first, "back").get("id") == "plated_wings")
 	if first == null or run.first_hatch.is_empty():
 		return verdict()
 	var record: Dictionary = run.first_hatch.duplicate(true)
@@ -231,7 +232,7 @@ func check_g4_plated_wings_recur():
 	_check("the expressed parent passes wings into hiding", unexpressed != null
 		and unexpressed.genome.slots.back == ["plates", "wings"]
 		and unexpressed.genome.origins.back == "B" and unexpressed.genome.hidden_origins.back == "A"
-		and Knowledge.visible_back(unexpressed).is_empty())
+		and Variations.visible(unexpressed, "back").is_empty())
 	if unexpressed == null:
 		return verdict()
 	unexpressed.growth = 1.0
@@ -240,7 +241,7 @@ func check_g4_plated_wings_recur():
 	var again: RefCounted = _hatch(run, unexpressed, run.roster[2])
 	_check("plated wings recur through the hidden gene", again != null
 		and again.genome.slots.back == ["wings", "plates"] and again.genome.origins.back == "A hidden"
-		and Knowledge.visible_back(again).get("id") == "plated_wings")
+		and Variations.visible(again, "back").get("id") == "plated_wings")
 	_check("the first hatch remains the original", run.first_hatch == record and record.child.id == first.id)
 	return verdict()
 

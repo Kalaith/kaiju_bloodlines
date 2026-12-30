@@ -14,7 +14,7 @@ func tour() -> void:
 	a.slots.back = ["wings", "wings"]
 	b.slots.back = ["plates", "plates"]
 	var born: RefCounted = Genome.breed(a, b, 1.0, 1.0, run.rng)
-	while born.back_variation().is_empty():
+	while born.variation("back").is_empty():
 		born = Genome.breed(a, b, 1.0, 1.0, run.rng)
 	for age in range(2):
 		var row: Array = []

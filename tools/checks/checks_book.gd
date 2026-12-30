@@ -4,6 +4,7 @@ extends "res://addons/hatchery/testing/check_module.gd"
 const SaveGame = preload("res://scripts/core/save_game.gd")
 const AtomicFile = preload("res://addons/hatchery/storage/atomic_file.gd")
 const Expect = preload("res://addons/hatchery/testing/expect.gd")
+const Variations = preload("res://scripts/rules/variations.gd")
 const Lab = preload("res://scripts/rules/lab.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const Book = preload("res://scripts/rules/book.gd")
@@ -152,18 +153,18 @@ func check_bred_wings():
 			var child: RefCounted = Genome.breed(pair[0], pair[1], 1.0, 1.0, run.rng)
 			var before: Dictionary = child.snapshot()
 			var expected: bool = child.slots.back == ["wings", "plates"] and child.origins.back != "mutation"
-			_check("only inherited wings", expected == (child.back_variation().get("id") == "plated_wings"))
+			_check("only inherited wings", expected == (child.variation("back").get("id") == "plated_wings"))
 			_check("genes and provenance intact", before == child.snapshot())
 			seen += int(expected)
 		_check("both orders and ordinary wings", (seen > 0) == (pair[0] != pair[1]))
 	a.slots.back = ["wings", "plates"]
-	_check("wild or store stock", a.back_variation().is_empty())
+	_check("wild or store stock", a.variation("back").is_empty())
 	a.origins.back = "mutation"
 	a.hidden_origins.back = "B"
-	_check("mutation", a.back_variation().is_empty())
+	_check("mutation", a.variation("back").is_empty())
 	var row: Dictionary = Genes.data().variations[0]
-	_check("conflicts", not Genes.variation_problems([row, row]).is_empty())
-	_check("unknown gene", not Genes.variation_problems([row.merged({"hidden": "bad"}, true)]).is_empty())
+	_check("conflicts", not Variations.problems([row, row]).is_empty())
+	_check("unknown gene", not Variations.problems([row.merged({"hidden": "bad"}, true)]).is_empty())
 	return verdict()
 
 
@@ -176,9 +177,9 @@ func check_first_hatch_survives():
 	var child: RefCounted
 	for attempt in range(32):
 		child = Genome.breed(a, b, 1.0, 1.0, run.rng)
-		if not child.back_variation().is_empty():
+		if not child.variation("back").is_empty():
 			break
-	_check("fixed cross", not child.back_variation().is_empty())
+	_check("fixed cross", not child.variation("back").is_empty())
 	for days: int in [1, 1, 2]:
 		run.eggs.append({"genome": child.snapshot(), "parents": [1, 2], "days": days})
 	var sandbox: RefCounted = Lab.new_game(12)
@@ -186,7 +187,7 @@ func check_first_hatch_survives():
 	sandbox.parent_b.genome.slots.back = ["plates", "plates"]
 	var observed: bool = false
 	for i in range(32):
-		if not sandbox.breed().genome.back_variation().is_empty():
+		if not sandbox.breed().genome.variation("back").is_empty():
 			observed = true
 			break
 	_check("sandbox cannot teach a campaign", observed and run.first_hatch.is_empty())
@@ -215,9 +216,9 @@ func check_first_hatch_survives():
 	var first: Dictionary = Book.first_hatch(loaded)
 	_check("original body after continue", loaded.news.is_empty() and first.baby.growth == 0 and first.baby.forms.is_empty() and first.baby.id == first_id)
 	_check("first retains birth names", first.name == record.child.genome.name and [first.a, first.b] == record.parents)
-	_check("body follows the current form", Run.Knowledge.visible_back(loaded.find(first_id)).is_empty())
+	_check("body follows the current form", Variations.visible(loaded.find(first_id), "back").is_empty())
 	loaded.find(first_id).forms.append("overlord")
-	_check("wing detail returns with wings", Run.Knowledge.visible_back(loaded.find(first_id)).name == first.trait)
+	_check("wing detail returns with wings", Variations.visible(loaded.find(first_id), "back").name == first.trait)
 	saved.first_hatch.parents = []
 	_check("reject damaged first", not Run.problems(saved).is_empty())
 	return verdict()

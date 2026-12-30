@@ -10,6 +10,7 @@ const Life = preload("res://scripts/rules/life.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Book = preload("res://scripts/rules/book.gd")
+const Variations = preload("res://scripts/rules/variations.gd")
 
 const TABS: Array[String] = ["family", "houses", "mutations", "legends", "firsts"]
 const SMALL: int = 20
@@ -416,7 +417,7 @@ func _fill_firsts() -> void:
 	var last: VBoxContainer = _found(row, "book_powers", found.powers.size(), powers.size(), powers.map(func(id: String) -> Array:
 		return [Powers.data().powers[id].name, ", ".join(found.powers[id].map(func(one: String) -> String: return Genes.element(one).name))] if found.powers.has(id) else []))
 	for first: Dictionary in Book.hatch_records(main.run):
-		var key: String = "replay" if first.baby.id == int(main.run.first_hatch.child.id) else "replay_" + first.id
+		var key: String = "replay" if first.id == main.run.first_hatch.id else "replay_" + first.id
 		_register(key, last, Style.ui.button(Text.format("book_replay", first), _replay.bind(first.id), false, 20))
 	last.add_child(Style.ui.label(Text.label("book_realms"), 26, Style.palette.accent))
 	_words(last, Text.format("book_realm", {"realm": found.realm}) if found.realm > 0 else Text.label("book_unknown"), Style.palette.text if found.realm > 0 else Style.palette.muted)
@@ -457,7 +458,7 @@ func _fill_replay() -> void:
 	var portrait := Portraits.new()
 	rect.add_child(portrait)
 	portrait.exhibit(first.baby, rect)
-	portrait._view.sculpted.connect(Portraits.arrange.bind([portrait], 1.65 if first.id == "crested_sail" else 2.85))
+	portrait._view.sculpted.connect(Portraits.arrange.bind([portrait], Variations.one(first.id).angle))
 
 
 ## A column of what has been found, with a blank for each that has not.

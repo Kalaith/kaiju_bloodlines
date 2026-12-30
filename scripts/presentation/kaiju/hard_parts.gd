@@ -12,6 +12,7 @@ const BossParts = preload("res://scripts/presentation/kaiju/boss_parts.gd")
 const LegendParts = preload("res://scripts/presentation/kaiju/legend_parts.gd")
 const Wings = preload("res://scripts/presentation/kaiju/wings.gd")
 const ElementParts = preload("res://scripts/presentation/kaiju/element_parts.gd")
+const VariationParts = preload("res://scripts/presentation/kaiju/variation_parts.gd")
 
 ## Outlines for `HardMesh.plate`: [along, out].
 const MAPLE: Array = [[-0.42, -0.1], [-0.5, 0.3], [-0.3, 0.36], [-0.34, 0.68], [-0.12, 0.66], [0.04, 1.0], [0.16, 0.62], [0.36, 0.6], [0.3, 0.32], [0.5, 0.2], [0.4, -0.1]]
@@ -319,6 +320,8 @@ func _back() -> void:
 					var at: Vector3 = plan.skin(place.at, out)
 					var tall: float = 0.2 * grown * (1.0 + 0.6 * plan.raised.guard)
 					mesh.crystal(at - out * 0.06, out, tall, 0.13 * grown, horn_root.lerp(mark, 0.4), horn_tip.lerp(hide, 0.3), plan.bone("spine"), side > 0.0)
+			if _is_varied("back", "geode_shell"):
+				VariationParts.geode(self, grown)
 		"wings":
 			Wings.grow(self, grown)
 		"crystals":
@@ -334,8 +337,14 @@ func _back() -> void:
 			_sail(grown)
 
 
+## Whether breeding changed the part it was born with in a slot. The caller draws that
+## very part, so a form's own never counts.
+func _is_varied(slot: String, id: String) -> bool:
+	return genome.variation(slot).get("id", "") == id
+
+
 func _sail(grown: float) -> void:
-	var crested: bool = genome.back_variation().get("id") == "crested_sail"
+	var crested: bool = _is_varied("back", "crested_sail")
 	var last_low := Vector3.ZERO
 	var last_high := Vector3.ZERO
 	var skin: Color = hide.lerp(glow, 0.45)
@@ -363,6 +372,9 @@ func _sail(grown: float) -> void:
 func _tail() -> void:
 	var grown: float = size * (1.0 + 0.35 * plan.raised.power + 0.15 * plan.raised.guard)
 	match plan.part("tail"):
+		"whip":
+			if _is_varied("tail", "forked_tail"):
+				VariationParts.fork(self, grown)
 		"club":
 			var tip: Vector3 = plan.muscles.filter(func(it: Dictionary) -> bool: return it.shell > 0.5)[0].a
 			var bone: int = plan.bone("tail%d" % (plan.TAIL_BONES - 1))

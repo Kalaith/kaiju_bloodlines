@@ -79,6 +79,8 @@ static func found(before: Dictionary, run: RefCounted) -> Array[Dictionary]:
 		if one.kind == "hatched":
 			for first: Dictionary in Book.hatch_records(run):
 				if first.baby.id == one.id:
+					# One child can be the first of two.
+					first.trait = first.trait if not one.has("discovery") else one.discovery + " · " + first.trait
 					one.discovery = first.trait
 					one.text = Text.format("book_hatch", first)
 					if special.is_empty():

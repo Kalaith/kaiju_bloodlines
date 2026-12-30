@@ -29,6 +29,7 @@ const Legends = preload("res://scripts/rules/legends.gd")
 const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Wilds = preload("res://scripts/rules/wilds.gd")
+const Variations = preload("res://scripts/rules/variations.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched", "news_facility"]
 
@@ -565,14 +566,7 @@ func next_day() -> void:
 		child.blood = bloodline
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()}, child.id)
-		var variation: Dictionary = Knowledge.visible_back(child)
-		if not variation.is_empty():
-			var record: Dictionary = {"day": day, "child": child.snapshot(),
-				"parents": [name_of(child.parents[0]), name_of(child.parents[1])]}
-			if first_hatch.is_empty():
-				first_hatch = record
-			elif Knowledge.visible_back(Kaiju.from_snapshot(first_hatch.child)).id != variation.id and not other_hatches.has(variation.id):
-				other_hatches[variation.id] = record
+		Variations.remember(self, child)
 		_read_child(child)
 		var kin: String = Legends.species_of(child.genome)
 		if kin != "":

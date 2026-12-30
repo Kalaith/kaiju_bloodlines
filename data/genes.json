@@ -2,8 +2,10 @@
 	"schema_version": 1,
 	"acquired": ["broad_claws"],
 	"variations": [
-		{"id": "plated_wings", "name": "Plated wings", "shown": "wings", "hidden": "plates"},
-		{"id": "crested_sail", "name": "Crested sail", "shown": "sail", "hidden": "spikes"}
+		{"id": "plated_wings", "slot": "back", "angle": 2.85, "name": "Plated wings", "shown": "wings", "hidden": "plates"},
+		{"id": "crested_sail", "slot": "back", "angle": 1.65, "name": "Crested sail", "shown": "sail", "hidden": "spikes"},
+		{"id": "geode_shell", "slot": "back", "angle": 1.65, "name": "Geode shell", "shown": "shell", "hidden": "crystals"},
+		{"id": "forked_tail", "slot": "tail", "angle": 2.6, "name": "Forked tail", "shown": "whip", "hidden": "thagomizer"}
 	],
 	"frames": {
 		"tyrant": {

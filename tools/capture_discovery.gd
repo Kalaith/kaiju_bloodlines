@@ -13,7 +13,7 @@ func tour() -> void:
 	b.genome.slots.back = ["plates", "plates"]
 	for i in range(2):
 		var baby: RefCounted = Genome.breed(a.heritage(), b.heritage(), 1.0, 1.0, run.rng)
-		while baby.back_variation().is_empty():
+		while baby.variation("back").is_empty():
 			baby = Genome.breed(a.heritage(), b.heritage(), 1.0, 1.0, run.rng)
 		run.eggs.append({"genome": baby.snapshot(), "parents": [a.id, b.id], "days": 1})
 	run.raid_day = run.day + 1

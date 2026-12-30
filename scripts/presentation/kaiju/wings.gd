@@ -16,7 +16,7 @@ static func grow(on: RefCounted, grown: float) -> void:
 	var arm: PackedVector3Array = [root, root.lerp(wrist, 0.3) + Vector3(0.02, 0.05, -0.04) * span, root.lerp(wrist, 0.62) + Vector3(0, 0.05, -0.05) * span, wrist]
 	on.mesh.tube(arm, PackedFloat32Array([0.11 * grown, 0.125 * grown, 0.08 * grown, 0.065 * grown]), on.hide, on.hide, bone, true, 10)
 	on.mesh.horn(wrist, Vector3(0.2, 1, 0.35).normalized(), 0.22 * span, 0.045 * grown, Vector3(0, 0, 0.2), on.horn_root, on.horn_tip, bone, true, 7)
-	if plan.genome.back_variation().get("id") == "plated_wings":
+	if plan.genome.variation("back").get("id") == "plated_wings":
 		_armour(on, wrist, root + TIPS[0] * span, span, bone)
 	var fingers: Array[PackedVector3Array] = []
 	for tip: Vector3 in TIPS:

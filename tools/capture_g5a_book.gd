@@ -13,7 +13,7 @@ func tour() -> void:
 		a.genome.slots.back = [pair[0], pair[0]]
 		b.genome.slots.back = [pair[1], pair[1]]
 		var child: RefCounted = Genome.breed(a.heritage(), b.heritage(), 1.0, 1.0, run.rng)
-		while child.back_variation().is_empty():
+		while child.variation("back").is_empty():
 			child = Genome.breed(a.heritage(), b.heritage(), 1.0, 1.0, run.rng)
 		run.eggs.append({"genome": child.snapshot(), "parents": [a.id, b.id], "days": 1})
 	run.next_day()

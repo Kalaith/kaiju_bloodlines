@@ -8,6 +8,7 @@ const Growth = preload("res://scripts/rules/growth.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
+const Variations = preload("res://scripts/rules/variations.gd")
 const PATH: String = "res://data/titles.json"
 ## What became of someone. The first four are alive.
 const HERE: String = "here"
@@ -208,17 +209,16 @@ static func problems() -> Array[String]:
 	return errors
 
 
+## The first hatch of a variation, or of the first there ever was: {id, trait, baby,
+## name, day, a, b (its parents' names then)}, or {}.
 static func first_hatch(run_state: RefCounted, variation: String = "") -> Dictionary:
 	var record: Dictionary = run_state.first_hatch
+	if not record.is_empty() and variation != "" and record.id != variation:
+		record = run_state.other_hatches.get(variation, {})
 	if record.is_empty():
 		return {}
 	var baby: RefCounted = Kaiju.from_snapshot(record.child)
-	if variation != "" and Knowledge.visible_back(baby).get("id") != variation:
-		record = run_state.other_hatches.get(variation, {})
-		if record.is_empty():
-			return {}
-		baby = Kaiju.from_snapshot(record.child)
-	return {"id": Knowledge.visible_back(baby).id, "baby": baby, "name": baby.genome.name, "trait": Knowledge.visible_back(baby).name,
+	return {"id": record.id, "baby": baby, "name": baby.genome.name, "trait": Variations.one(record.id).name,
 		"day": int(record.day), "a": record.parents[0], "b": record.parents[1]}
 
 

@@ -1,5 +1,6 @@
 extends "res://addons/hatchery/testing/check_module.gd"
 ## G5a. A second back variation, through real hatches and independent families.
+const Variations = preload("res://scripts/rules/variations.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const Genome = preload("res://scripts/rules/genome.gd")
 const Kaiju = preload("res://scripts/rules/kaiju.gd")
@@ -19,6 +20,10 @@ func _family() -> RefCounted:
 	run._join(Kaiju.make(Genome.wild(run.rng), 1.0))
 	for one: RefCounted in run.roster:
 		one.growth = 1.0
+		# No other variation may come of this family (see checks_variations.gd).
+		for slot: String in Genes.SLOTS:
+			one.genome.slots[slot] = [one.genome.part(slot), one.genome.part(slot)]
+		one.genome.slots.tail = ["club", "club"]
 	one_back(run.roster[0], "sail")
 	one_back(run.roster[1], "spikes")
 	one_back(run.roster[2], "spikes")
@@ -59,12 +64,12 @@ func check_g5a_return_and_remember():
 	one_back(run.roster[0], "sail")
 	one_back(run.roster[1], "spikes")
 	var carrier: RefCounted = _egg(run, run.roster[1], run.roster[0], ["spikes", "sail"])
-	_check("sail hides in a spike-backed child", carrier != null and Knowledge.visible_back(carrier).is_empty())
+	_check("sail hides in a spike-backed child", carrier != null and Variations.visible(carrier, "back").is_empty())
 	if carrier == null:
 		return verdict()
 	carrier.growth = 1.0
 	var lost: RefCounted = _egg(run, carrier, run.roster[2], ["spikes", "spikes"])
-	_check("one branch loses the sail", lost != null and Knowledge.visible_back(lost).is_empty())
+	_check("one branch loses the sail", lost != null and Variations.visible(lost, "back").is_empty())
 	_check("no discovery before return", run.other_hatches.is_empty())
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(run.snapshot()))
 	_check("save before return is valid", Run.problems(saved).is_empty())
@@ -73,7 +78,7 @@ func check_g5a_return_and_remember():
 	_check("hidden sail survives loading", carried.genome.slots.back == ["spikes", "sail"]
 		and not Knowledge.hidden_gene(loaded, carried, "back"))
 	var returned: RefCounted = _egg(loaded, carried, loaded.find(run.roster[2].id), ["sail", "spikes"])
-	_check("crested sail returns", returned != null and Knowledge.visible_back(returned).get("id") == "crested_sail")
+	_check("crested sail returns", returned != null and Variations.visible(returned, "back").get("id") == "crested_sail")
 	if returned == null:
 		return verdict()
 	_check("parent learns only at hatch", Knowledge.hidden_gene(loaded, carried, "back"))
@@ -110,7 +115,7 @@ func check_g5a_privacy_and_old_saves():
 			twin.machines.append(tier)
 		_check("unseen sail has no public clue", carrier.parts() == other.parts()
 			and Knowledge.passes_on(run, carrier) == Knowledge.passes_on(twin, other)
-			and Knowledge.visible_back(carrier).is_empty() and Book.hatch_records(run).is_empty())
+			and Variations.visible(carrier, "back").is_empty() and Book.hatch_records(run).is_empty())
 	run.machines.append(Knowledge.SCANNER)
 	twin.machines.append(Knowledge.SCANNER)
 	_check("scanner reveals only the real hidden gene", Knowledge.passes_on(run, carrier).back.hidden == ["sail"]
@@ -145,7 +150,7 @@ func check_g5a_families_and_forms():
 			rng.seed = seed_value
 			var child: RefCounted = Genome.breed(pair[0], pair[1], 1.0, 1.0, rng)
 			var expected: bool = child.slots.back == ["sail", "spikes"] and child.origins.back != "mutation"
-			_check("only matching inherited pair expresses", expected == (child.back_variation().get("id") == "crested_sail"))
+			_check("only matching inherited pair expresses", expected == (child.variation("back").get("id") == "crested_sail"))
 			found += int(expected)
 		counts.append(found)
 	print("    G5a expressions per 100: matched %d, unrelated %d, reversed %d" % counts)
@@ -159,14 +164,14 @@ func check_g5a_families_and_forms():
 	for form: String in ["ravager", "hydra", "wyvern", "star_drake"]:
 		var grown: RefCounted = baby.imagined(form)
 		var visible: bool = grown.parts().back == "sail"
-		_check("forms cover or preserve the inherited sail", (not Knowledge.visible_back(grown).is_empty()) == visible)
+		_check("forms cover or preserve the inherited sail", (not Variations.visible(grown, "back").is_empty()) == visible)
 	_check("no combat part changes", Parts.one("back", baby.parts().back) == Parts.one("back", "sail")
 		and baby.genome.snapshot() == before)
 	var legend: RefCounted = Legends.picture("old_worldroot") if Legends.exists("old_worldroot") else Legends.picture(Legends.data().legends.keys()[0])
 	legend.genome = Genome.from_snapshot(before)
 	legend.parents.assign([1, 2])
 	var visible_legend: bool = legend.parts().back == "sail"
-	_check("legend keeps its own parts", (not Knowledge.visible_back(legend).is_empty()) == visible_legend)
-	_check("catalog pairs do not overlap", Genes.variation_problems(Genes.data().variations).is_empty()
-		and Genes.data().variations.size() == 2)
+	_check("legend keeps its own parts", (not Variations.visible(legend, "back").is_empty()) == visible_legend)
+	_check("catalog pairs do not overlap", Variations.problems(Genes.data().variations).is_empty()
+		and Genes.data().variations.size() >= 2)
 	return verdict()

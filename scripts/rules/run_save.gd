@@ -12,6 +12,7 @@ const Champions = preload("res://scripts/rules/champions.gd")
 const Boss = preload("res://scripts/rules/boss.gd")
 const CityHall = preload("res://scripts/rules/city_hall.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Variations = preload("res://scripts/rules/variations.gd")
 
 
 static func snapshot(run: RefCounted) -> Dictionary:
@@ -109,9 +110,9 @@ static func problems(data: Dictionary) -> Array[String]:
 		for id: String in data.other_hatches:
 			var record: Variant = data.other_hatches[id]
 			if not _valid_hatch(record, int(data.day)) or record.is_empty() or data.first_hatch.is_empty() \
-					or Knowledge.visible_back(Kaiju.from_snapshot(record.child)).get("id") != id:
+					or record.id != id:
 				errors.append("save: another hatch is damaged")
-			elif Knowledge.visible_back(Kaiju.from_snapshot(data.first_hatch.child)).get("id") == id:
+			elif data.first_hatch.id == id:
 				errors.append("save: duplicate hatch variation")
 	var ids: Array[int] = []
 	for one: Variant in data.roster:
@@ -239,4 +240,4 @@ static func _valid_hatch(record: Variant, day: int) -> bool:
 			or not Kaiju.problems(record.get("child")).is_empty():
 		return false
 	var baby: RefCounted = Kaiju.from_snapshot(record.child)
-	return baby.age == 0 and baby.growth == 0 and not Knowledge.visible_back(baby).is_empty()
+	return baby.age == 0 and baby.growth == 0 and Variations.is_first_of(baby, record.get("id"))
