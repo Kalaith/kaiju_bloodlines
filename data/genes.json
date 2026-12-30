@@ -1,5 +1,6 @@
 {
 	"schema_version": 1,
+	"acquired": ["broad_claws"],
 	"variations": [
 		{"id": "plated_wings", "name": "Plated wings", "shown": "wings", "hidden": "plates"}
 	],
@@ -113,6 +114,7 @@
 			"name": "Arms",
 			"parts": {
 				"claws": "Claws",
+				"broad_claws": "Broad digging claws",
 				"fists": "Crusher fists",
 				"scythes": "Scythes",
 				"pincers": "Pincers"

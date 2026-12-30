@@ -29,6 +29,10 @@ static func parts(slot: String) -> Array:
 	return data().slots[slot].parts.keys()
 
 
+static func rolled_parts(slot: String) -> Array:
+	return parts(slot).filter(func(part: String) -> bool: return part not in data().acquired)
+
+
 static func part_name(slot: String, id: String) -> String:
 	return data().slots[slot].parts[id]
 
@@ -113,6 +117,9 @@ static func problems() -> Array[String]:
 			errors.append("genes.json: %s is missing" % key)
 	if not errors.is_empty():
 		return errors
+	if not parsed.get("acquired") is Array or not parsed.acquired.all(func(part: String) -> bool:
+		return parsed.slots.values().any(func(slot: Dictionary) -> bool: return slot.parts.has(part))):
+		errors.append("genes.json: unknown acquired part")
 	errors.append_array(variation_problems(parsed.get("variations")))
 	for id: String in parsed.frames:
 		for key: String in SHAPE:

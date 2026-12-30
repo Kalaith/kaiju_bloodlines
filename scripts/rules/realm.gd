@@ -79,7 +79,7 @@ static func stretch(genome: RefCounted, realm: int) -> Dictionary:
 static func blind_part(genome: RefCounted, realm: int, now: Dictionary) -> Dictionary:
 	var rng: RandomNumberGenerator = _luck(genome, "part", realm)
 	var slot: String = SLOTS[rng.randi_range(0, SLOTS.size() - 1)]
-	var parts: Array = Genes.parts(slot).filter(func(part: String) -> bool: return part != "none" and part != now[slot])
+	var parts: Array = Genes.rolled_parts(slot).filter(func(part: String) -> bool: return part != "none" and part != now[slot])
 	return {"slot": slot, "part": parts[rng.randi_range(0, parts.size() - 1)]}
 
 

@@ -22,6 +22,10 @@ static func data() -> Dictionary:
 ## How far its life goes towards a call: 1 when just enough. A name can be
 ## several, "downs|raid_downs", or all that start alike, "rampage:*".
 static func answer(kaiju: RefCounted, call_data: Dictionary) -> float:
+	if call_data.get("suits", "") == "born_claws":
+		if kaiju.parts().arms != "claws" or kaiju.genome.part("arms") != "claws" \
+				or float(kaiju.genome.shape.arm_girth) < float(data().digging_girth):
+			return 0.0
 	var least: float = INF
 	for names: String in call_data.life:
 		var much: int = 0
@@ -39,7 +43,9 @@ static func called_for(kaiju: RefCounted) -> Dictionary:
 	var best: Dictionary = {}
 	var most: float = 1.0
 	for one: Dictionary in data().calls:
-		if taken.has(one.slot) or now[one.slot] == one.part or (one.slot in Genes.RARE and now[one.slot] != "none"):
+		# A form with ordinary claws can still wear them into digging claws.
+		var fits_form: bool = one.get("suits", "") == "born_claws" and now[one.slot] == "claws"
+		if (taken.has(one.slot) and not fits_form) or now[one.slot] == one.part or (one.slot in Genes.RARE and now[one.slot] != "none"):
 			continue
 		var much: float = answer(kaiju, one)
 		if much > most or (much >= most and best.is_empty()):
@@ -97,7 +103,7 @@ static func is_sound(grown: Variant) -> bool:
 
 static func problems() -> Array[String]:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if not parsed is Dictionary or not parsed.has_all(["chance", "wake", "wake_realm", "wake_battles", "calls"]):
+	if not parsed is Dictionary or not parsed.has_all(["chance", "wake", "wake_realm", "wake_battles", "digging_girth", "calls"]):
 		return ["growth.json is damaged"]
 	var errors: Array[String] = []
 	for one: Dictionary in parsed.calls:

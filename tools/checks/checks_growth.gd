@@ -37,11 +37,107 @@ func _with(slot: String, part: String, seed_value: int = 5) -> RefCounted:
 func check_a_life_calls_for_its_part():
 	for one: Dictionary in Growth.data().calls:
 		var kaiju: RefCounted = _plain()
+		if one.get("suits", "") == "born_claws":
+			kaiju.genome.slots.arms[0] = "claws"
+			kaiju.genome.shape.arm_girth = 0.25
 		_check("nothing before %s" % one.part, Growth.called_for(kaiju).is_empty())
 		for names: String in one.life:
 			kaiju.life[names.split("|")[0].replace("*", "docks")] = int(one.life[names])
 		_check("%s is called for" % one.part, Growth.called_for(kaiju) == {"slot": one.slot, "part": one.part}, str(Growth.called_for(kaiju)))
 		_check("and has news of its own", Text.format("news_grew_" + one.part, {"name": "X"}).begins_with("news_") == false)
+	return verdict()
+
+
+func check_foundry_upbringing():
+	var starter: RefCounted = _plain()
+	starter.genome.slots.arms[0] = "claws"
+	starter.genome.shape.arm_girth = 0.25
+	var found: int = 0
+	var elsewhere: int = 0
+	var unsuitable: int = 0
+	var early: int = 0
+	for seed_value in range(100):
+		for kind in range(3):
+			var one: RefCounted = Kaiju.from_snapshot(starter.snapshot())
+			if kind == 2:
+				one.genome.slots.arms[0] = "fists"
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			for day in range(24):
+				Life.count(one, Life.RAMPAGE + ("towers" if kind == 1 else "foundry"))
+				Growth.night(one, rng)
+				if day < 5 and one.parts().arms == "broad_claws":
+					early += 1
+			var adapted: int = int(one.parts().arms == "broad_claws")
+			if kind == 0:
+				found += adapted
+			elif kind == 1:
+				elsewhere += adapted
+			else:
+				unsuitable += adapted
+	_check("foundry offers a chance, never a promise", found > 65 and found < 100, str(found))
+	_check("other districts and unsuitable workers do not grow them", elsewhere == 0 and unsuitable == 0 and early == 0)
+	var thin: RefCounted = Kaiju.from_snapshot(starter.snapshot())
+	thin.genome.shape.arm_girth = 0.19
+	thin.life[Life.RAMPAGE + "foundry"] = 40
+	_check("thin claws are a near miss", Growth.called_for(thin).get("part", "") != "broad_claws")
+	var changed: RefCounted = Kaiju.from_snapshot(starter.snapshot())
+	changed.forms.assign(["ravager", "juggernaut"])
+	changed.life[Life.RAMPAGE + "foundry"] = 40
+	_check("an earlier form's fists cannot become claws", Growth.called_for(changed).get("part", "") != "broad_claws")
+	var run: RefCounted = Run.new_game(12)
+	var worker: RefCounted = Kaiju.from_snapshot(starter.snapshot())
+	run._join(worker)
+	worker.life[Life.RAMPAGE + "foundry"] = 5
+	_check("five completed jobs are a near miss", Growth.called_for(worker).is_empty())
+	var restored: RefCounted = Kaiju.from_snapshot(JSON.parse_string(JSON.stringify(worker.snapshot())))
+	var a := RandomNumberGenerator.new()
+	var b := RandomNumberGenerator.new()
+	a.seed = 42
+	b.seed = 42
+	Life.count(worker, Life.RAMPAGE + "foundry")
+	Life.count(restored, Life.RAMPAGE + "foundry")
+	for i in range(100):
+		_check("reload keeps growth rolls", Growth.night(worker, a) == Growth.night(restored, b))
+	_check("adaptation survives reload", worker.parts().arms == "broad_claws" and restored.parts() == worker.parts())
+	var acquired: RefCounted = Kaiju.from_snapshot(JSON.parse_string(JSON.stringify(worker.snapshot())))
+	_check("acquired claws survive a save", acquired.parts().arms == "broad_claws" and acquired.grown == worker.grown)
+	_check("foundry wear is not inherited yet", acquired.heritage().slots.arms[0] == "claws")
+	_check("ordinary claws retain their combat effect", Battle.TRAITS.has("again") and
+			preload("res://scripts/rules/parts.gd").one("arms", "broad_claws").again == 0.08)
+	_check("ordinary rolls cannot produce the adaptation", "broad_claws" not in Genes.rolled_parts("arms"))
+	return verdict()
+
+
+func check_foundry_jobs_are_completed_work():
+	var run: RefCounted = Run.new_game(12)
+	var worker: RefCounted = _plain()
+	worker.genome.slots.arms[0] = "claws"
+	worker.genome.shape.arm_girth = 0.25
+	run._join(worker)
+	var completed: int = 0
+	var cancelled: bool = false
+	for day in range(80):
+		var index: int = run.offers().find_custom(func(offer: Dictionary) -> bool: return offer.id == "foundry")
+		if index >= 0:
+			worker.fatigue = 0
+			run.join_party(worker)
+			run.choose_district(index)
+			# An assignment alone does not count as a completed job.
+			_check("assignment does not count", Life.of(worker, Life.RAMPAGE + "foundry") == completed)
+			if not cancelled:
+				run.party.clear()
+				run.next_day()
+				_check("cancelled job does not count", Life.of(worker, Life.RAMPAGE + "foundry") == 0)
+				cancelled = true
+				continue
+			run.next_day()
+			completed += 1
+		else:
+			run.next_day()
+		if completed >= 6:
+			break
+	_check("six jobs reached the existing growth call", completed == 6 and Life.of(worker, Life.RAMPAGE + "foundry") == 6)
 	return verdict()
 
 

@@ -222,6 +222,19 @@ func _arms() -> void:
 	var way: Vector3 = plan.hand_forward
 	var low: float = -0.35 if plan.planted() else -0.15
 	match plan.part("arms"):
+		"broad_claws":
+			for i in range(3):
+				var side: float = (i - 1) * 0.72
+				var out: Vector3 = (way + Vector3(side, low - 0.15, 0)).normalized()
+				var at: Vector3 = plan.skin(hand + way * girth * 0.55, out)
+				var path: PackedVector3Array = []
+				var radii: PackedFloat32Array = []
+				var length: float = (0.34 + girth * 0.65) * big
+				for j in range(8):
+					var t: float = j / 7.0
+					path.append(at - out * girth * 0.25 + out * length * t + Vector3(0, -0.22, 0) * length * t * t)
+					radii.append(girth * 0.72 * maxf(0.06, pow(1.0 - t, 0.48)))
+				mesh.tube(path, radii, horn_root, horn_tip, bone, true, 10, Vector3.UP, 0.4, 1.0)
 		"claws", "fists":
 			var heavy: bool = plan.part("arms") == "fists"
 			var palm: float = girth * (1.4 if heavy else 0.9)

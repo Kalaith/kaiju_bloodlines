@@ -49,7 +49,7 @@ static func wild(rng: RandomNumberGenerator) -> RefCounted:
 	it.hide = rng.randi_range(0, 2)
 	it.tint = rng.randf_range(-0.03, 0.03)
 	for slot in Genes.SLOTS:
-		it.slots[slot] = [_pick(Genes.parts(slot), rng), _pick(Genes.parts(slot), rng)]
+		it.slots[slot] = [_pick(Genes.rolled_parts(slot), rng), _pick(Genes.rolled_parts(slot), rng)]
 	for slot in Genes.RARE:
 		it.slots[slot] = ["none", "none"]
 	var frame: Dictionary = Genes.data().frames[_pick(Genes.data().frames.keys(), rng)]
@@ -70,7 +70,7 @@ static func breed(a: RefCounted, b: RefCounted, raised_a: float, raised_b: float
 	it.generation = maxi(a.generation, b.generation) + 1
 	var mutation: float = Genes.breeding("mutation_chance")
 	for slot in Genes.SLOTS:
-		it.slots[slot] = _inherit(it, slot, a.slots[slot], b.slots[slot], Genes.parts(slot), mutation, rng)
+		it.slots[slot] = _inherit(it, slot, a.slots[slot], b.slots[slot], Genes.rolled_parts(slot), mutation, rng)
 	it.element = _inherit(it, "element", a.element, b.element, Genes.data().elements.keys(), mutation * 0.5, rng)
 	var from: RefCounted = a if rng.randf() < 0.5 else b
 	it.hide = from.hide

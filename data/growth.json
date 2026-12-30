@@ -3,7 +3,9 @@
 	"wake": 0.08,
 	"wake_realm": 0.5,
 	"wake_battles": 8,
+	"digging_girth": 0.2,
 	"calls": [
+		{"slot": "arms", "part": "broad_claws", "life": {"rampage:foundry": 6}, "suits": "born_claws"},
 		{"slot": "organ", "part": "heart", "life": {"downs|raid_downs": 2}},
 		{"slot": "organ", "part": "ember", "life": {"fed": 14}},
 		{"slot": "limbs", "part": "arms", "life": {"most_foes": 2, "fights_won|raids_won": 3}},

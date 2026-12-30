@@ -16,6 +16,7 @@
 	},
 	"arms": {
 		"claws": {"text": "Sometimes strike twice.", "again": 0.08},
+		"broad_claws": {"text": "Sometimes strike twice.", "again": 0.08},
 		"fists": {"text": "Break through guard.", "pierce": 0.17},
 		"scythes": {"text": "Finish the wounded.", "finish": 1.21},
 		"pincers": {"text": "Hit harder.", "dealt": 1.07}
