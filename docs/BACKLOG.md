@@ -14,7 +14,7 @@ Add new items here, under a heading of their own.
 
 ## Development queue
 
-Work on one item at a time. Take G4, U1, U2,
+Work on one item at a time. Take U1, U2,
 G5a, G5b, G5c and G5d in that order, then U3 and U4. Each G5 batch
 must work in ordinary play and meet the shared G5 checks below.
 
@@ -32,8 +32,8 @@ must work in ordinary play and meet the shared G5 checks below.
 
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
-sections are in priority order. G1–G3 and B1–B2 shipped together.
-Continue with G4, U1–U2, G5 and U3–U4, then the remaining tasks
+sections are in priority order. G1–G4 and B1–B2 have shipped.
+Continue with U1–U2, G5 and U3–U4, then the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
 
@@ -62,11 +62,6 @@ Apply these rules to every item below.
 
 ### 1. Discover traits only breeding can produce
 
-- [ ] **G4. Test inheritance across generations (G1–G3).** Let a combination
-  go unexpressed and recur through descendants. Record which underlying
-  traits actually passed on. Test a three-generation return, loss of the
-  required ancestry, a meadow parent and a branch that never expresses it.
-  A secret combination must not identify a carrier in advance.
 - [ ] **G5. Expand to eight interactions total (G4, U2 for acquired traits).**
   Include three unmistakable silhouette changes, two that can skip a
   generation and one combining an acquired trait with inherited anatomy.

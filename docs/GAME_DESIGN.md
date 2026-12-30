@@ -48,6 +48,9 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
   element, each with a shown and a hidden gene. A hidden gene can return in a
   child (a "throwback"). Body measurements blend between parents. Growth
   potential leans to the better parent, and well-raised parents pass on more.
+- Plated wings can disappear for a generation and return. Each parent
+  passes on a back gene. The combination has no separate carrier flag,
+  and a later appearance leaves the Book's first hatch intact.
 - **Body** (`scripts/presentation/kaiju/`): `body_plan.gd` turns genes, age and
   training into bones and muscles, `skin_mesher.gd` sculpts one continuous skin
   over them and weights it to the bones, and `hard_parts.gd` seats horns,
