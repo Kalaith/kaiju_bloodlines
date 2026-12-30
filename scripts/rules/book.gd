@@ -205,3 +205,12 @@ static func problems() -> Array[String]:
 		if not one is Dictionary or not one.has_all(["id", "name", "life"]) or one.life.is_empty():
 			errors.append("titles.json: a title is damaged")
 	return errors
+
+
+static func first_hatch(run_state: RefCounted) -> Dictionary:
+	var record: Dictionary = run_state.first_hatch
+	if record.is_empty():
+		return {}
+	var baby: RefCounted = Kaiju.from_snapshot(record.child)
+	return {"baby": baby, "name": baby.genome.name, "trait": Knowledge.visible_back(baby).name,
+		"day": int(record.day), "a": record.parents[0], "b": record.parents[1]}

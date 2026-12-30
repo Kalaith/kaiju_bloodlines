@@ -107,6 +107,8 @@
 		"genes_unknown_species": "an unknown species",
 		"book_open": "Book",
 		"book_title": "The bloodline book",
+		"book_hatch": "Day {day}   ·   {name}   ·   Parents   {a} and {b}",
+		"book_replay": "See {name} at hatch   ·   {trait}",
 		"book_family": "Family",
 		"book_houses": "Houses",
 		"book_mutations": "Mutations",

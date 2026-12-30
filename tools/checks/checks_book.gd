@@ -161,3 +161,37 @@ func check_bred_wings():
 	_check("conflicts", not Genes.variation_problems([row, row]).is_empty())
 	_check("unknown gene", not Genes.variation_problems([row.merged({"hidden": "bad"}, true)]).is_empty())
 	return verdict()
+
+
+func check_first_hatch_survives():
+	var run: RefCounted = Run.new_game(12)
+	var a: RefCounted = run.roster[0].genome
+	var b: RefCounted = run.roster[1].genome
+	a.slots.back = ["wings", "wings"]
+	b.slots.back = ["plates", "plates"]
+	var child: RefCounted
+	for attempt in range(32):
+		child = Genome.breed(a, b, 1.0, 1.0, run.rng)
+		if not child.back_variation().is_empty():
+			break
+	_check("fixed cross", not child.back_variation().is_empty())
+	for days: int in [1, 1, 2]:
+		run.eggs.append({"genome": child.snapshot(), "parents": [1, 2], "days": days})
+	var first_id: int = run.next_id
+	run = Run.from_snapshot(JSON.parse_string(JSON.stringify(run.snapshot())))
+	_check("nothing until hatch", Book.first_hatch(run).is_empty())
+	run.next_day()
+	var record: Dictionary = run.first_hatch.duplicate(true)
+	_check("first of two", record.child.id == first_id and record.day == run.day)
+	run.find(first_id).growth = 1.0
+	run.find(first_id).forms.append("ravager")
+	run.next_day()
+	_check("later hatch cannot overwrite", run.first_hatch == record)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(run.snapshot()))
+	_check("save valid", Run.problems(saved).is_empty(), str(Run.problems(saved)))
+	var loaded: RefCounted = Run.from_snapshot(saved)
+	var first: Dictionary = Book.first_hatch(loaded)
+	_check("original body after continue", loaded.news.is_empty() and first.baby.growth == 0 and first.baby.forms.is_empty() and first.baby.id == first_id)
+	saved.first_hatch.parents = []
+	_check("reject damaged first", not Run.problems(saved).is_empty())
+	return verdict()

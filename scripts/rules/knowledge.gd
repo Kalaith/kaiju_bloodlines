@@ -145,3 +145,10 @@ static func overall(genome: RefCounted) -> float:
 
 static func is_known(value: Variant) -> bool:
 	return value is String and (value in Genes.STATS or (value.begins_with(GENE) and value.trim_prefix(GENE) in Genes.SLOTS + Genes.RARE + ["element"]))
+
+
+## Only the body in front of us can be observed. An egg has no Book entry.
+static func visible_back(kaiju: RefCounted) -> Dictionary:
+	if kaiju.parents.size() != 2 or kaiju.parts().back != "wings":
+		return {}
+	return kaiju.genome.back_variation()

@@ -2,6 +2,7 @@ extends Control
 ## The bloodline book: a family tree around one kaiju, the houses, mutations and
 ## firsts. Everyone on a page is a button that goes to their place in the tree.
 const FateMark = preload("res://scripts/presentation/ui/fate_mark.gd")
+const Portraits = preload("res://scripts/presentation/kaiju/portraits.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -65,7 +66,7 @@ func open(which: String, focus: String = "") -> void:
 		child.queue_free()
 	for one: String in TABS:
 		_register(one, _tabs, Style.ui.button(Text.label("book_" + one), open.bind(one), one == tab, 22))
-	_register("back", _tabs, Style.ui.button(Text.label("book_back"), main.open_paddock, false, 22))
+	_register("back", _tabs, Style.ui.button(Text.label("book_back"), back, false, 22))
 	if _page != null:
 		remove_child(_page)
 		_page.queue_free()
@@ -85,10 +86,12 @@ func open(which: String, focus: String = "") -> void:
 			_fill_mutations()
 		"legends":
 			_fill_legends()
+		"replay":
+			_fill_replay()
 		"firsts":
 			_fill_firsts()
 	# The button that was pressed is gone with the old page.
-	buttons[focus if buttons.has(focus) else tab].grab_focus()
+	buttons.get(focus, buttons.get(tab, buttons.back)).grab_focus()
 
 
 func go_to(id: int, focus: String = "") -> void:
@@ -393,10 +396,42 @@ func _fill_firsts() -> void:
 	var powers: Array = Powers.data().powers.keys()
 	var last: VBoxContainer = _found(row, "book_powers", found.powers.size(), powers.size(), powers.map(func(id: String) -> Array:
 		return [Powers.data().powers[id].name, ", ".join(found.powers[id].map(func(one: String) -> String: return Genes.element(one).name))] if found.powers.has(id) else []))
+	var first: Dictionary = Book.first_hatch(main.run)
+	if not first.is_empty():
+		_register("replay", last, Style.ui.button(Text.format("book_replay", first), open.bind("replay"), false, 20))
 	last.add_child(Style.ui.label(Text.label("book_realms"), 26, Style.palette.accent))
 	_words(last, Text.format("book_realm", {"realm": found.realm}) if found.realm > 0 else Text.label("book_unknown"), Style.palette.text if found.realm > 0 else Style.palette.muted)
 	last.add_child(Style.ui.label(Text.label("book_worth"), 26, Style.palette.accent))
 	_words(last, Text.format("book_worth_text", {"worth": Style.percent(main.run.bloodline - 1.0)}), Style.palette.text)
+
+
+func back() -> void:
+	if tab == "replay":
+		open("firsts", "replay")
+	else:
+		main.open_paddock()
+
+
+func _fill_replay() -> void:
+	var first: Dictionary = Book.first_hatch(main.run)
+	var title: Label = Style.ui.label(first.trait, 42, Style.palette.accent)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.position = Vector2(0, TOP)
+	title.size.x = 1920
+	_page.add_child(title)
+	var note: Label = Style.ui.label(Text.format("book_hatch", first), 28)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.position = Vector2(0, 925)
+	note.size.x = 1920
+	_page.add_child(note)
+	var rect := TextureRect.new()
+	rect.position = Vector2(480, 180)
+	rect.size = Vector2(960, 720)
+	_page.add_child(rect)
+	var portrait := Portraits.new()
+	rect.add_child(portrait)
+	portrait.exhibit(first.baby, rect)
+	portrait._view.sculpted.connect(Portraits.arrange.bind([portrait], 2.85))
 
 
 ## A column of what has been found, with a blank for each that has not.

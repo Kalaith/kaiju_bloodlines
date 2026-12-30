@@ -162,7 +162,8 @@ func open_fight() -> void:
 
 ## The bloodline book, at `id` or whoever is selected.
 func open_book(id: int = run.selected) -> void:
-	screens.show(BookScreen.new(self, id), open_paddock)
+	var screen := BookScreen.new(self, id)
+	screens.show(screen, screen.back)
 
 
 ## Last night's raid, played back, and then what `next` opens.

@@ -3,6 +3,7 @@ extends Control
 ## close, light breaks through the old body, and the new one stands there. One
 ## after another; a click or key goes on to the next, Back ends them all. The
 ## first of a legend is slower, in the dark, with its verse.
+const Book = preload("res://scripts/rules/book.gd")
 const Text = preload("res://scripts/core/text.gd")
 const Style = preload("res://scripts/presentation/ui/style.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -73,7 +74,19 @@ static func found(before: Dictionary, run: RefCounted) -> Array[Dictionary]:
 				one.text = Text.format(told.text, told.args)
 				one.first = told.text == "news_legend_first"
 		all.append(one)
+	var first: Dictionary = Book.first_hatch(run)
+	var special: Dictionary = {}
+	for one: Dictionary in all:
+		if one.kind == "hatched" and not first.is_empty() and first.baby.id == one.id:
+			one.discovery = first.trait
+			one.text = Text.format("book_hatch", first)
+			special = one
+			break
+	if not special.is_empty():
+		all.erase(special)
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return KINDS.find(a.kind) < KINDS.find(b.kind) if a.kind != b.kind else a.id < b.id)
+	if not special.is_empty():
+		all.push_front(special)
 	return all.slice(0, MOST)
 
 
@@ -138,6 +151,8 @@ func _next() -> void:
 	_ready_body = false
 	var kaiju: RefCounted = play.main.run.find(_now.id)
 	_title.text = kaiju.genome.name if _now.kind == "hatched" else kaiju.species()
+	if _now.has("discovery"):
+		_title.text = _now.discovery
 	_line.text = _now.text
 	if _now.kind != "hatched":
 		Sound.play("change", 0.0, 1.0 / _slow)

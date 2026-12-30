@@ -15,7 +15,8 @@ const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
 
 static func snapshot(run: RefCounted) -> Dictionary:
-	return {"infusions": run.infusions.duplicate(true),
+	return {"first_hatch": run.first_hatch.duplicate(true),
+		"infusions": run.infusions.duplicate(true),
 		"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "confidence": run.confidence, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
 		"eggs": run.eggs.duplicate(true), "party": run.party.duplicate(), "district": run.district,
@@ -30,6 +31,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 static func from_snapshot(data: Dictionary) -> RefCounted:
 	var run: RefCounted = load("res://scripts/rules/run.gd").new()
 	run.loaded_today = true
+	run.first_hatch = data.first_hatch.duplicate(true)
 	run.day = int(data.day)
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)
@@ -97,6 +99,8 @@ static func problems(data: Dictionary) -> Array[String]:
 		errors.append("save: City Confidence is damaged")
 	if not errors.is_empty():
 		return errors
+	if not _valid_hatch(data.get("first_hatch"), int(data.day)):
+		errors.append("save: first hatch is damaged")
 	var ids: Array[int] = []
 	for one: Variant in data.roster:
 		var found: Array[String] = Kaiju.problems(one)
@@ -210,3 +214,17 @@ static func _valid_infusions(active: Variant, owned: Array, levels: Dictionary) 
 		if not Genome._number(bath.get("days")) or bath.days < 1 or bath.days > Machines.facility_value(levels, id, "days") or bath.days != int(bath.days):
 			return false
 	return true
+
+
+static func _valid_hatch(record: Variant, day: int) -> bool:
+	if not record is Dictionary:
+		return false
+	if record.is_empty():
+		return true
+	if not Genome._number(record.get("day")) or record.day < 1 or record.day > day \
+			or not record.get("parents") is Array or record.parents.size() != 2 \
+			or not record.parents.all(func(value: Variant) -> bool: return value is String) \
+			or not Kaiju.problems(record.get("child")).is_empty():
+		return false
+	var baby: RefCounted = Kaiju.from_snapshot(record.child)
+	return baby.age == 0 and baby.growth == 0 and not Knowledge.visible_back(baby).is_empty()
