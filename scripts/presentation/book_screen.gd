@@ -18,6 +18,13 @@ const TOP: float = 112.0
 const ROWS: Array = [[360.0, 84.0, 640.0], [300.0, 84.0, 460.0], [222.0, 84.0, 234.0], [112.0, 46.0, 117.0]]
 const LINE: Color = Color(0.91, 0.76, 0.44, 0.45)
 
+const PAGE_SIZE: int = 10
+const START_ANGLE: float = 0.55
+var _choices: Array[int] = []
+var _pins: Array[int] = []
+var _portraits: Array[Node] = []
+var _angle: float = START_ANGLE
+var _offset: int = 0
 var main: Node
 var book: RefCounted
 var tab: String = "family"
@@ -60,6 +67,7 @@ func _ready() -> void:
 ## `focus` is the button to hold on to; the page's own tab without one.
 func open(which: String, focus: String = "") -> void:
 	tab = which
+	_portraits.clear()
 	buttons.clear()
 	for child in _tabs.get_children():
 		_tabs.remove_child(child)
@@ -86,6 +94,8 @@ func open(which: String, focus: String = "") -> void:
 			_fill_mutations()
 		"legends":
 			_fill_legends()
+		"compare":
+			_fill_comparison()
 		"replay":
 			_fill_replay()
 		"firsts":
@@ -223,6 +233,9 @@ func _fill_middle(y: float) -> void:
 		turn.position = Vector2(960.0 + way * 260.0 - 24.0, y + 14.0)
 		turn.size = Vector2(48, 56)
 		turn.tooltip_text = Text.label("book_living")
+	if not book.parents(centre).is_empty() or not one.children.is_empty():
+		var compare: Button = _register("compare", _page, Style.ui.button(Text.label("book_compare"), _compare, false, 22))
+		compare.position = Vector2(1300, y + 14)
 	_fill_life(one, y + 110.0)
 	_fill_children(one, y + 84.0)
 	_fill_key()
@@ -406,7 +419,9 @@ func _fill_firsts() -> void:
 
 
 func back() -> void:
-	if tab == "replay":
+	if tab == "compare":
+		open("family", "compare")
+	elif tab == "replay":
 		open("firsts", "replay")
 	else:
 		main.open_paddock()
@@ -479,3 +494,85 @@ func _words(into: Container, text: String, colour: Variant = null, wide: float =
 	var label: Label = Style.ui.wrapped(text, SMALL, Style.palette.muted if colour == null else colour)
 	label.custom_minimum_size.x = wide if wide > 0.0 else 520
 	into.add_child(label)
+
+
+func _compare() -> void:
+	_choices = book.relatives(centre)
+	_pins.assign([centre])
+	_angle = START_ANGLE
+	_offset = 0
+	open("compare", "pin_%d" % centre)
+
+
+func _pin(id: int) -> void:
+	if id in _pins:
+		_pins.erase(id)
+	elif _pins.size() < 4:
+		_pins.append(id)
+	open("compare", "pin_%d" % id)
+
+
+func _turn(step: int) -> void:
+	_angle = START_ANGLE if step == 0 else _angle + step * PI / 6.0
+	_arrange()
+
+
+func _arrange() -> void:
+	Portraits.arrange(_portraits, _angle)
+
+
+func _page_by(step: int) -> void:
+	_offset += step * PAGE_SIZE
+	open("compare", "pin_%d" % _choices[_offset])
+
+
+func _caption(words: String, x: float, y: float, wide: float, large: bool = false) -> void:
+	var label: Label = Style.ui.label(words, 28 if large else 21, Style.palette.accent if large else Style.palette.muted)
+	label.position = Vector2(x, y)
+	label.size.x = wide
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page.add_child(label)
+
+
+func _fill_comparison() -> void:
+	_caption(Text.label("book_pin"), 0, TOP, 1920, true)
+	for i in range(_offset, mini(_offset + PAGE_SIZE, _choices.size())):
+		var id: int = _choices[i]
+		var one: Dictionary = book.pages[id]
+		var pinned: bool = id in _pins
+		var words: String = _display(one)
+		if pinned:
+			words = Text.format("book_pinned", {"name": words})
+		var button: Button = _register("pin_%d" % id, _page, Style.ui.button(Style.compact(words, 20, 295), _pin.bind(id), pinned, 20))
+		button.tooltip_text = "%s, %s. %s" % [_display(one), one.kaiju.species(), _fate(one)]
+		button.position = Vector2(120 + i % 5 * 338, 170 + (i - _offset) / 5 * 66)
+		button.size = Vector2(326, 56)
+		button.disabled = not pinned and _pins.size() >= 4
+	if _choices.size() > PAGE_SIZE:
+		for step: int in [-1, 1]:
+			var turn: Button = _register("page_%d" % step, _page, Style.ui.button("<" if step < 0 else ">", _page_by.bind(step), false, 24))
+			turn.position = Vector2(932 + step * 892, 202)
+			turn.size = Vector2(56, 56)
+			turn.disabled = _offset + step * PAGE_SIZE < 0 or _offset + step * PAGE_SIZE >= _choices.size()
+		_caption("%d / %d" % [1 + _offset / PAGE_SIZE, ceili(float(_choices.size()) / PAGE_SIZE)], 0, 301, 1920)
+	var wide: int = 1840 / maxi(2, _pins.size())
+	for i in range(_pins.size()):
+		var one: Dictionary = book.pages[_pins[i]]
+		var x: int = (1920 - wide * _pins.size()) / 2 + i * wide
+		var rect := TextureRect.new()
+		rect.position = Vector2(x + 5, 340)
+		rect.size = Vector2(wide - 10, 500)
+		_page.add_child(rect)
+		var portrait := Portraits.new()
+		rect.add_child(portrait)
+		_portraits.append(portrait)
+		portrait.exhibit(one.kaiju, rect)
+		portrait._view.sculpted.connect(_arrange)
+		_caption(Style.compact(_display(one), 28, wide - 24), x, 850, wide, true)
+		_caption("%s   ·   %s" % [one.kaiju.species(), _fate(one)], x, 895, wide)
+	for step: int in [-1, 0, 1]:
+		var key: String = ["book_left", "book_reset", "book_right"][step + 1]
+		var turn: Button = _register(key, _page, Style.ui.button(Text.label(key), _turn.bind(step), false, 22))
+		turn.position = Vector2(850 + step * 240, 970)
+		turn.size = Vector2(220, 56)
+		turn.disabled = _pins.is_empty()

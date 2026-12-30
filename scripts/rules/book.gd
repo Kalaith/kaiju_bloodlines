@@ -214,3 +214,16 @@ static func first_hatch(run_state: RefCounted) -> Dictionary:
 	var baby: RefCounted = Kaiju.from_snapshot(record.child)
 	return {"baby": baby, "name": baby.genome.name, "trait": Knowledge.visible_back(baby).name,
 		"day": int(record.day), "a": record.parents[0], "b": record.parents[1]}
+
+
+## Close family first, then everyone else with a common founder.
+func relatives(id: int) -> Array[int]:
+	var result: Array[int] = [id]
+	for other: int in parents(id) + pages[id].children:
+		if other not in result:
+			result.append(other)
+	var founders: Dictionary = blood(id)
+	for other: int in pages:
+		if other not in result and blood(other).keys().any(func(key: int) -> bool: return founders.has(key)):
+			result.append(other)
+	return result
