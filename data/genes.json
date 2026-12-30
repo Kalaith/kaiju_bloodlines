@@ -1,6 +1,6 @@
 {
 	"schema_version": 1,
-	"acquired": ["broad_claws"],
+	"acquired": ["broad_claws", "fluke", "lookout", "weathered", "marbled", "ringed"],
 	"variations": [
 		{"id": "plated_wings", "slot": "back", "angle": 2.85, "name": "Plated wings", "shown": "wings", "hidden": "plates"},
 		{"id": "crested_sail", "slot": "back", "angle": 1.65, "name": "Crested sail", "shown": "sail", "hidden": "spikes"},
@@ -114,7 +114,8 @@
 				"ram": "Ram curls",
 				"nose": "Nose horn",
 				"crown": "Crown",
-				"antlers": "Antlers"
+				"antlers": "Antlers",
+				"lookout": "Lookout horns"
 			}
 		},
 		"arms": {
@@ -144,7 +145,8 @@
 				"whip": "Whip",
 				"club": "Club",
 				"thagomizer": "Spiked",
-				"blade": "Blade"
+				"blade": "Blade",
+				"fluke": "Fluke"
 			}
 		},
 		"pattern": {
@@ -153,7 +155,10 @@
 				"stripes": "Striped",
 				"spots": "Spotted",
 				"scales": "Plated",
-				"bands": "Banded"
+				"bands": "Banded",
+				"weathered": "Weathered",
+				"marbled": "Marbled",
+				"ringed": "Ringed"
 			}
 		}
 	},

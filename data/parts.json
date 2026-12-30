@@ -9,6 +9,7 @@
 	"horns": {
 		"none": {"text": "Nothing to carry: strikes a little sooner.", "haste": 1.015},
 		"brow": {"text": "Hits the wounded harder.", "finish": 1.07},
+		"lookout": {"text": "Hits the wounded harder.", "finish": 1.07},
 		"ram": {"text": "Rams past some guard.", "pierce": 0.1},
 		"nose": {"text": "Hits a little harder.", "dealt": 1.03},
 		"crown": {"text": "Enemies hit it a little weaker.", "scare": 0.97},
@@ -31,6 +32,7 @@
 	},
 	"tail": {
 		"whip": {"text": "Strikes a little more often.", "haste": 1.035},
+		"fluke": {"text": "Strikes a little more often.", "haste": 1.035},
 		"club": {"text": "Hits a little harder.", "dealt": 1.04},
 		"thagomizer": {"text": "Now and then jabs a second time.", "again": 0.045},
 		"blade": {"text": "Finishes the wounded.", "finish": 1.13}

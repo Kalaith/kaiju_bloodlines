@@ -136,7 +136,7 @@ static func _holds(run: RefCounted, kaiju: RefCounted, row: Dictionary) -> bool:
 		"places":
 			return kaiju.life.keys().filter(func(what: String) -> bool: return what.begins_with(Life.RAMPAGE)).size() >= int(row.least)
 		"grown":
-			return kaiju.grown.size() >= int(row.least)
+			return kaiju.grown.filter(func(part: Dictionary) -> bool: return not Growth.is_adaptation(part)).size() >= int(row.least)
 		"last_of_house":
 			return _is_last(run, kaiju, int(row.members))
 		"unbeaten":

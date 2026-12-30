@@ -16,7 +16,7 @@ const Gait = preload("res://scripts/presentation/kaiju/gait.gd")
 const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
 const OUTLINE = preload("res://addons/hatchery/draw/outline.gdshader")
-const PATTERNS: Array[String] = ["stripes", "spots", "scales", "bands"]
+const PATTERNS: Array[String] = ["stripes", "spots", "scales", "bands", "weathered", "marbled", "ringed"]
 ## The order the skin shader numbers elements in, from 1.
 const FED: Array[String] = ["fire", "water", "electric", "nature", "ice", "void", "poison"]
 const FINE: float = 0.036

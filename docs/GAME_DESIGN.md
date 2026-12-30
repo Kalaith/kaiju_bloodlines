@@ -310,6 +310,15 @@ Offspring can inherit them even when a later form has covered them up.
 The egg keeps the genes it received when laid. A hatchling showing those
 claws reveals nothing about its parent's other hidden arm gene.
 
+Five more ways of living leave a mark (`adaptations` in `data/growth.json`): Harbour jobs
+spread a whip tail into a fluke, long watches raise brow horns into lookout horns, and the
+hide weathers in the wilds, turns marbled in the Spa and ringed in the Garden. The hides
+only show. A mark comes once a stage, by luck of its own, beside whatever else grows, does
+what the part before it did, and counts for no legend. Training alone leaves none.
+In matched families over 40 days (`checks_lifestyles.gd`) each of the five marked all 12
+founders and about a quarter to two fifths of their children. The Foundry marked 4 of 12:
+its Power growth often brings a form with fists before the sixth job.
+
 - Three gene slots that wild kaiju have empty and mutation never fills. They come from
   a form, a realm or a kaiju's own life, and are inherited like horns.
 - **Limbs:** second arms strike once more now and then, extra heads dodge more, and

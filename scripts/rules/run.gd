@@ -645,8 +645,9 @@ func _perhaps_turn(kaiju: RefCounted) -> void:
 
 ## Its life may give it a part, or wake the organ that slept in it.
 func _perhaps_grow(kaiju: RefCounted) -> void:
-	var part: Dictionary = Growth.night(kaiju, rng)
-	if not part.is_empty():
+	for part: Dictionary in [Growth.night(kaiju, rng), Growth.adapt(kaiju)]:
+		if part.is_empty():
+			continue
 		news.push_front({"text": "news_grew_" + part.part, "args": {"name": kaiju.genome.name}, "id": kaiju.id})
 	if Growth.wakes(kaiju, false, rng):
 		_tell_woken(kaiju)

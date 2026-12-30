@@ -56,10 +56,47 @@ static func called_for(kaiju: RefCounted) -> Dictionary:
 
 ## A night in which it may grow something. Returns {slot, part}, or {}.
 static func night(kaiju: RefCounted, rng: RandomNumberGenerator) -> Dictionary:
-	if not kaiju.is_adult() or kaiju.realm > 0 or kaiju.grown.any(func(one: Dictionary) -> bool: return one.stage == kaiju.forms.size()):
+	if not kaiju.is_adult() or kaiju.realm > 0 or kaiju.grown.any(func(one: Dictionary) -> bool: return one.stage == kaiju.forms.size() and not is_adaptation(one)):
 		return {}
 	var part: Dictionary = called_for(kaiju)
 	if part.is_empty() or rng.randf() >= float(data().chance):
+		return {}
+	add(kaiju, part)
+	return part
+
+
+## An ordinary part that a way of living reshapes. It does what the part did, so
+## it takes nobody's growth: once a stage, beside whatever else grows there.
+static func is_adaptation(grown: Dictionary) -> bool:
+	return data().adaptations.any(func(one: Dictionary) -> bool: return one.part == grown.part and one.slot == grown.slot)
+
+
+## The adaptation its life has earned, the most lived first, or {}. Only a part it
+## was born with and still shows can change, and only once.
+static func adaptation_for(kaiju: RefCounted) -> Dictionary:
+	var now: Dictionary = kaiju.parts()
+	var best: Dictionary = {}
+	var most: float = 1.0
+	for one: Dictionary in data().adaptations:
+		var part: String = now[one.slot]
+		if part != kaiju.genome.part(one.slot) or part in Genes.data().acquired or part != one.get("from", part):
+			continue
+		var much: float = answer(kaiju, one)
+		if much > most or (much >= most and best.is_empty()):
+			most = much
+			best = {"slot": one.slot, "part": one.part}
+	return best
+
+
+## A night in which it may adapt. The luck is its own, so that nothing else rolled
+## that night changes. Returns {slot, part}, or {}.
+static func adapt(kaiju: RefCounted) -> Dictionary:
+	if not kaiju.is_adult() or kaiju.realm > 0 or kaiju.grown.any(func(one: Dictionary) -> bool: return one.stage == kaiju.forms.size() and is_adaptation(one)):
+		return {}
+	var part: Dictionary = adaptation_for(kaiju)
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash([kaiju.genome.seed_value, kaiju.age, "adapt"])
+	if part.is_empty() or luck.randf() >= float(data().chance):
 		return {}
 	add(kaiju, part)
 	return part
@@ -103,10 +140,14 @@ static func is_sound(grown: Variant) -> bool:
 
 static func problems() -> Array[String]:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if not parsed is Dictionary or not parsed.has_all(["chance", "wake", "wake_realm", "wake_battles", "digging_girth", "calls"]):
+	if not parsed is Dictionary or not parsed.has_all(["chance", "wake", "wake_realm", "wake_battles", "digging_girth", "calls", "adaptations"]):
 		return ["growth.json is damaged"]
 	var errors: Array[String] = []
 	for one: Dictionary in parsed.calls:
 		if not one.has_all(["slot", "part", "life"]) or one.life.is_empty() or one.part not in Genes.parts(one.slot):
 			errors.append("growth.json: a call for %s is damaged" % one.get("part", "nothing"))
+	for one: Dictionary in parsed.adaptations:
+		if not one.has_all(["slot", "part", "life"]) or one.life.is_empty() or one.part not in Genes.parts(one.slot) \
+				or one.part not in Genes.data().acquired or (one.has("from") and one.from not in Genes.rolled_parts(one.slot)):
+			errors.append("growth.json: an adaptation of %s is damaged" % one.get("part", "nothing"))
 	return errors

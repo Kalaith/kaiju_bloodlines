@@ -26,6 +26,7 @@ func modules() -> Array[String]:
 		"res://tools/checks/checks_g5a.gd",
 		"res://tools/checks/checks_variations.gd",
 		"res://tools/checks/checks_growth.gd",
+		"res://tools/checks/checks_lifestyles.gd",
 		"res://tools/checks/checks_changes.gd",
 		"res://tools/checks/checks_sound.gd",
 		"res://tools/checks/checks_champions.gd",

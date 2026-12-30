@@ -17,6 +17,7 @@ const VariationParts = preload("res://scripts/presentation/kaiju/variation_parts
 ## Outlines for `HardMesh.plate`: [along, out].
 const MAPLE: Array = [[-0.42, -0.1], [-0.5, 0.3], [-0.3, 0.36], [-0.34, 0.68], [-0.12, 0.66], [0.04, 1.0], [0.16, 0.62], [0.36, 0.6], [0.3, 0.32], [0.5, 0.2], [0.4, -0.1]]
 const SCUTE: Array = [[-0.5, 0.0], [-0.36, 0.42], [0.0, 0.6], [0.36, 0.42], [0.5, 0.0], [0.3, -0.36], [-0.3, -0.36]]
+const FLUKE: Array = [[-0.34, -0.12], [-0.3, 0.3], [-0.05, 0.8], [0.32, 1.15], [0.42, 1.1], [0.3, 0.72], [0.34, 0.36], [0.42, 0.0], [0.2, -0.12]]
 const FIN: Array = [[-0.3, -0.1], [-0.2, 0.35], [0.35, 1.0], [0.3, 0.4], [0.3, -0.1]]
 
 var plan: RefCounted
@@ -182,6 +183,11 @@ func _horns() -> void:
 		"brow":
 			var at: Vector3 = plan.skin(plan.head_point(0, 0.02, 0.02), Vector3(0.62, 0.8, 0.05))
 			mesh.horn(at, Vector3(0.5, 0.62, -0.25).normalized(), 0.62 * grown, 0.085 * grown, Vector3(-0.12, 0.25, 0.42), horn_root, horn_tip, bone, true)
+		"lookout":
+			# Tall and swept forward over the eyes, with a spur behind.
+			var at: Vector3 = plan.skin(plan.head_point(0, 0.02, 0.02), Vector3(0.62, 0.8, 0.05))
+			mesh.horn(at, Vector3(0.34, 0.94, -0.1).normalized(), 1.0 * grown, 0.1 * grown, Vector3(-0.1, -0.05, 0.75), horn_root, horn_tip, bone, true, 10)
+			mesh.horn(at + Vector3(0.02, -0.02, -0.12) * grown, Vector3(0.6, 0.45, -0.7).normalized(), 0.42 * grown, 0.06 * grown, Vector3(0, 0.3, 0), horn_root, horn_tip, bone, true, 8)
 		"ram":
 			var at: Vector3 = plan.skin(plan.head_point(0, 0.03, -0.02), Vector3(0.75, 0.62, -0.1))
 			var path: PackedVector3Array = []
@@ -378,6 +384,12 @@ func _sail(grown: float) -> void:
 func _tail() -> void:
 	var grown: float = size * (1.0 + 0.35 * plan.raised.power + 0.15 * plan.raised.guard)
 	match plan.part("tail"):
+		"fluke":
+			# Two flat blades to the sides, as a whale has, with the tail's tip between.
+			var place: Dictionary = plan.dorsal(0.95)
+			var skin: Color = hide.linear_to_srgb().darkened(0.12)
+			for part: Array in [[0.95, 0.12], [0.55, 0.3]]:
+				mesh.plate(place.at - place.along * part[1] * grown, (Vector3(0.35, 0.05, -0.9) + place.along * 0.2).normalized(), Vector3(0.9, 0.42, -0.25).normalized(), FLUKE, part[0] * grown, 0.16 * grown * part[0], skin, skin.lerp(mark, 0.35), place.bone, true)
 		"whip":
 			if _is_varied("tail", "forked_tail"):
 				VariationParts.fork(self, grown)

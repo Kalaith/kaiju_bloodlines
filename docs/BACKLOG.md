@@ -14,14 +14,14 @@ Add new items here, under a heading of their own.
 
 ## Development queue
 
-Work on one item at a time, U3 and U4 first, then the remaining sections in order.
+Work on one item at a time, in the order of the sections.
 
 ## Breeding and discovery
 
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
-sections are in priority order. G1–G5 and B1–B2 have shipped.
-Continue with U3–U4, then the remaining tasks
+sections are in priority order. G1–G5, U1–U4 and B1–B2 have shipped.
+Continue with the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
 
@@ -47,19 +47,6 @@ Apply these rules to every item below.
   sequences, existing costs, combat balance and timing. Test save/load at
   the moment each feature matters. For changed save shapes bump `VERSION`
   in `scripts/core/save_game.gd`, drop old saves safely, no migrations.
-
-### 2. Let upbringing echo through descendants
-
-- [ ] **U3. Broaden to six adaptations total (U2).** Cover demolition,
-  Watch, wilderness survival and quiet lives at facilities. Include at
-  least two purely visual outcomes. Reuse existing activities and body
-  parts before adding new ones. Capture each result and check that ordinary
-  growths, organs and powers still occur without extra stacking.
-- [ ] **U4. Check competing lifestyles (U3).** Run matched families with
-  different routines across fixed seeds. Record occurrence and transmission
-  by generation in test output. Verify multiple viable routines, that no
-  routine produces everything and that unadapted lines can still defend
-  the city. Keep precise conditions out of Pip and the Book.
 
 ### 3. Let the city adopt a local hero
 

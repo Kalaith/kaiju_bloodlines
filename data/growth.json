@@ -16,5 +16,12 @@
 		{"slot": "senses", "part": "pits", "life": {"rampage:*": 14}},
 		{"slot": "back", "part": "shell", "life": {"blows": 60}},
 		{"slot": "back", "part": "wings", "life": {"day:reflex": 6, "rampage:*": 5}}
+	],
+	"adaptations": [
+		{"slot": "tail", "part": "fluke", "from": "whip", "life": {"rampage:harbour": 6}},
+		{"slot": "horns", "part": "lookout", "from": "brow", "life": {"day:watch": 12}},
+		{"slot": "pattern", "part": "weathered", "life": {"wilds": 1}},
+		{"slot": "pattern", "part": "marbled", "life": {"day:spa": 10}},
+		{"slot": "pattern", "part": "ringed", "life": {"day:garden": 10}}
 	]
 }

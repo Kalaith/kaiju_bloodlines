@@ -6,7 +6,7 @@ uniform vec3 belly : source_color;
 uniform vec3 mark : source_color;
 uniform vec3 shell : source_color;
 uniform vec3 glow : source_color;
-uniform int pattern = 0; // 0 stripes, 1 spots, 2 plated, 3 bands
+uniform int pattern = 0; // 0 stripes, 1 spots, 2 plated, 3 bands, 4 weathered, 5 marbled, 6 ringed
 uniform float seed = 0.0;
 uniform int fed = 0; // 1 fire, 2 water, 3 electric, 4 nature, 5 ice, 6 void, 7 poison
 uniform int fed_too = 0; // the other element of a compound
@@ -92,8 +92,25 @@ void fragment() {
 		ink = smoothstep(0.42, 0.34, c.x) * (0.55 + 0.45 * smoothstep(0.12, 0.2, c.x));
 	} else if (pattern == 2) {
 		ink = smoothstep(0.16, 0.04, cells(p * 4.2 + seed).y) * 0.85;
-	} else {
+	} else if (pattern == 3) {
 		ink = smoothstep(0.1, 0.3, sin(p.y * 2.6 + p.z * 4.6 + seed)) * 0.75;
+	} else if (pattern == 4) {
+		// Long pale scars in fours, over a hide bleached in patches.
+		vec3 raked = vec3(p.x + p.y * 0.55 - p.z * 0.35, p.y * 0.4 + p.z * 0.4, p.z * 0.4);
+		float claws = smoothstep(0.8, 0.95, abs(sin(raked.x * 19.0 + noise(p * 2.0) * 1.5)));
+		float where = smoothstep(0.56, 0.64, noise(raked * vec3(2.1, 1.7, 2.0) + seed));
+		colour = mix(colour, mix(colour, belly, 0.5), smoothstep(0.45, 0.7, noise(p * 1.5 + seed + 4.0)));
+		colour = mix(colour, belly * 1.1, claws * where * (1.0 - soft));
+	} else if (pattern == 5) {
+		// Slow veins of dark and pale, as in polished stone.
+		float flow = p.y * 1.6 + p.z * 1.1 + noise(p * 1.4 + seed) * 4.5 + noise(p * 4.0 + seed) * 0.9;
+		ink = smoothstep(0.55, 0.95, sin(flow * 2.4)) * 0.8;
+		colour = mix(colour, belly, smoothstep(0.8, 1.0, sin(flow * 2.4 + 2.6)) * 0.75);
+	} else {
+		// Ring within ring, like raked sand round a stone.
+		float ring = cells(p * 1.25 + seed).x;
+		ink = smoothstep(0.35, 0.05, ring) * 0.35;
+		colour = mix(colour, belly, smoothstep(0.55, 0.85, sin(ring * 34.0)) * smoothstep(0.75, 0.5, ring) * 0.8);
 	}
 	colour = mix(colour, mark, ink * 0.75 * (1.0 - soft));
 	colour = mix(colour, belly * mix(0.88, 1.06, blotch), soft);
