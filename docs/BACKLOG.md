@@ -20,7 +20,7 @@ Work on one item at a time, in the order of the sections.
 
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
-sections are in priority order. G1–G5, U1–U4, C1–C4 and B1–B2 have shipped.
+sections are in priority order. G1–G5, U1–U4, C1–C4 and B1–B4 have shipped.
 Continue with the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
@@ -57,26 +57,13 @@ C1–C4 have shipped, and so has the scripted half of C5.
 
 - [ ] **C5. Playtest the prototype.** Needs people. Run
   `docs/PLAYTEST_NIGHT_MARKET.md` and write the results there. Continue
-  independent Book and wilds tasks while awaiting feedback on C6.
+  independent wilds tasks while awaiting feedback on C6.
 - [ ] **C6. Expand only if the family connection works (C5).** Give Foundry,
   Reservoir and Towers distinct preferences based on witnessed deeds, gifts
   and memorials. Test one district at a time. Prototype a living mascot
   as an optional retirement destination with visits and a Book link.
   Explain breeding and space consequences and preserve the meadow choice.
   If testers only want rewards, revise the Night Market before expanding.
-
-### 4. Investigate families in the bloodline book
-
-- [ ] **B3. Preserve past appearances (B1).** Save compact appearance data
-  at birth, adulthood, major evolutions and departure. Rebuild only the
-  selected views on demand. Compare before and after a change, reload and
-  retirement. A later discovery must not redraw a younger body with parts
-  it had yet to develop. Check save size on a long family tree.
-- [ ] **B4. Let players keep their own theories.** Add editable plain-text
-  notes for an individual, house and unordered pair of known parents.
-  Use stable IDs. Test rename, reversed pairing, cancellation, clearing,
-  long text, reload and archived relatives. Keep notes distinct from game
-  facts. Never validate a theory or use it to influence offspring.
 
 ### 5. Discover wild populations and recover lost bloodlines
 

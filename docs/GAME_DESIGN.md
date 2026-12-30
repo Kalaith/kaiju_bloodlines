@@ -394,6 +394,12 @@ the bar or a kaiju's card. It is worked out from the run each time and never sav
   the tree have none.
 - **Titles** are earned by a life record ("of Six Raids"). Only the grandest shows.
 
+- **Then and now** (`looks.gd`) shows a kaiju as it hatched or arrived, full grown, and after each
+  form, realm or change of element, beside today or its last day, to one scale. Only what a life
+  changes is kept, about 1 KB a life, so nothing it grew later is drawn on a younger body.
+- **Notes** (`notes.gd`) are the player's own, up to 600 characters on a kaiju, a house or a pair of
+  parents, kept by id. No rule reads them.
+
 ## Essence
 
 Numbers are under `essence` in `data/balance.json`; rules in `attune.gd`.

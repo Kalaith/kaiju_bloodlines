@@ -11,6 +11,9 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const MarketLetter = preload("res://scripts/presentation/ui/market_letter.gd")
 const Book = preload("res://scripts/rules/book.gd")
+const Looks = preload("res://scripts/rules/looks.gd")
+const Notes = preload("res://scripts/rules/notes.gd")
+const NoteEditor = preload("res://scripts/presentation/ui/note_editor.gd")
 const Variations = preload("res://scripts/rules/variations.gd")
 
 const TABS: Array[String] = ["family", "houses", "mutations", "legends", "firsts"]
@@ -103,6 +106,8 @@ func open(which: String, focus: String = "") -> void:
 			_fill_comparison()
 		"replay":
 			_fill_replay()
+		"looks":
+			_fill_looks()
 		"firsts":
 			_fill_firsts()
 	# The button that was pressed is gone with the old page.
@@ -244,6 +249,10 @@ func _fill_middle(y: float) -> void:
 	if book.siblings(centre).size() > 1:
 		var siblings: Button = _register("siblings", _page, Style.ui.button(Text.label("book_siblings"), _compare.bind(true), false, 22))
 		siblings.position = Vector2(1580, y + 14)
+	_note_button("note", Notes.of_kaiju(centre), Text.format("note_kaiju", {"name": _display(one)})).position = Vector2(230, y + 14)
+	var looks: Button = _register("looks", _page, Style.ui.button(Text.label("book_looks"), _look_back, false, 22))
+	looks.position = Vector2(430, y + 14)
+	looks.size = Vector2(200, 56)
 	_fill_life(one, y + 110.0)
 	_fill_children(one, y + 84.0)
 	_fill_key()
@@ -337,6 +346,7 @@ func _fill_houses() -> void:
 		row.add_child(Style.ui.label(_house_state(house), 22, Style.palette.muted if Book.is_extinct(house) else (Style.palette.warn if house.living <= 1 else Style.palette.text)))
 		if Book.is_extinct(house) and house.last != house.founder:
 			row.add_child(_card(house.last, Vector2(280, 64)))
+		_note_button("note_house_%d" % house.founder, Notes.of_house(house.founder), Text.format("note_house", {"name": _display(book.pages[house.founder])}), row)
 
 
 func _house_state(house: Dictionary) -> String:
@@ -435,6 +445,8 @@ func _fill_firsts() -> void:
 func back() -> void:
 	if tab == "compare":
 		open("family", "siblings" if _siblings else "compare")
+	elif tab == "looks":
+		open("family", "looks")
 	elif tab == "replay":
 		open("firsts", "replay_" + _replay_id)
 	else:
@@ -466,6 +478,67 @@ func _fill_replay() -> void:
 	rect.add_child(portrait)
 	portrait.exhibit(first.baby, rect)
 	portrait._view.sculpted.connect(Portraits.arrange.bind([portrait], Variations.one(first.id).angle))
+
+
+# --- the player's own notes ---
+
+func _note_button(key: String, about: String, title: String, into: Control = _page) -> Button:
+	var written: String = Notes.read(main.run, about)
+	var button: Button = Style.ui.button(_note_words(about, written), Callable(), false, 22)
+	button.pressed.connect(func() -> void: add_child(NoteEditor.new(self, button, about, title)))
+	button.tooltip_text = written
+	button.custom_minimum_size = Vector2(180, 56)
+	button.set_meta("about", about)
+	return _register(key, into, button)
+
+
+static func _note_words(about: String, written: String) -> String:
+	return Text.label(("note_add" if written == "" else "note_open") + ("_pair" if about.begins_with("pair") else ""))
+
+
+## The button that was pressed may now say something else.
+func note_saved() -> void:
+	for button: Button in buttons.values():
+		if button.has_meta("about"):
+			button.tooltip_text = Notes.read(main.run, button.get_meta("about"))
+			button.text = _note_words(button.get_meta("about"), button.tooltip_text)
+
+
+# --- then and now ---
+
+func _look_back() -> void:
+	_close = false
+	_angle = START_ANGLE
+	open("looks", "back")
+
+
+## The first, the last ones and today, all to one scale.
+func _fill_looks() -> void:
+	var one: Dictionary = book.pages[centre]
+	var kept: Array = one.kaiju.looks.duplicate()
+	if kept.size() > 5:
+		kept = [kept[0]] + kept.slice(-4)
+	_caption(Text.format("book_looks_title", {"name": _display(one)}), 0, TOP, 1920, true)
+	var wide: float = 1840.0 / maxi(2, kept.size() + 1)
+	for i in range(kept.size() + 1):
+		var now: bool = i == kept.size()
+		var kaiju: RefCounted = one.kaiju if now else Looks.body(one.kaiju, kept[i])
+		var x: float = (1920 - wide * (kept.size() + 1)) / 2 + i * wide
+		var rect := TextureRect.new()
+		rect.position = Vector2(x + 5, 190)
+		rect.size = Vector2(wide - 10, 620)
+		_page.add_child(rect)
+		var portrait := Portraits.new()
+		rect.add_child(portrait)
+		_portraits.append(portrait)
+		portrait.exhibit(kaiju, rect)
+		portrait._view.sculpted.connect(_arrange)
+		_caption(Text.label("look_" + (kept[i].what if not now else ("now" if book.is_living(centre) else "last"))), x, 830, wide, true)
+		_caption(kaiju.species(), x, 872, wide)
+		if not now:
+			_caption(Text.format("look_when", kept[i]), x, 902, wide)
+		elif not book.is_living(centre):
+			_caption(_fate(one), x, 902, wide)
 
 
 ## A column of what has been found, with a blank for each that has not.
@@ -577,6 +650,9 @@ func _fill_comparison() -> void:
 		heading = Text.format("book_pair_children", {"a": _display(book.pages[pair[0]]), "b": _display(book.pages[pair[1]])})
 		heading += "    ·    " + Text.label("book_pin")
 	_caption(heading, 0, TOP, 1920, true)
+	var from: Array = book.parents(centre)
+	if from.size() == 2 and from[0] != from[1]:
+		_note_button("note_pair", Notes.of_pair(from[0], from[1]), Text.format("note_pair", {"a": _display(book.pages[from[0]]), "b": _display(book.pages[from[1]])})).position = Vector2(1580, 970)
 	for i in range(_offset, mini(_offset + PAGE_SIZE, _choices.size())):
 		var id: int = _choices[i]
 		var one: Dictionary = book.pages[id]

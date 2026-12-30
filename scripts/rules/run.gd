@@ -30,6 +30,7 @@ const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Wilds = preload("res://scripts/rules/wilds.gd")
 const Variations = preload("res://scripts/rules/variations.gd")
+const Looks = preload("res://scripts/rules/looks.gd")
 const Favourites = preload("res://scripts/rules/favourites.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched", "news_facility"]
@@ -66,6 +67,8 @@ var district: int = 0
 var guest: int = 0
 var favourites: Dictionary = {}
 var letters: Array = []
+## What the player wrote, by what it is about (see notes.gd). No rule reads it.
+var notes: Dictionary = {}
 ## Last night's rampage: {district, element, amount, paid, premium, thanks, tales: [{name, gained}],
 ## crew: [each kaiju as it was on the job]},
 ## or empty. Not saved, like the news.
@@ -148,6 +151,8 @@ func _join(kaiju: RefCounted) -> void:
 	kaiju.id = next_id
 	next_id += 1
 	roster.append(kaiju)
+	if kaiju.looks.is_empty():
+		Looks.keep(kaiju, "hatched" if kaiju.growth == 0.0 and not kaiju.parents.is_empty() else "arrived", day)
 
 
 func _tell(text: String, args: Dictionary, id: int = 0) -> void:
@@ -591,6 +596,7 @@ func next_day() -> void:
 			_first(["species", kin], float(Legends.data().species_first), Legends.one(kin).species)
 	eggs = waiting
 	sold.clear()
+	Looks.night(self)
 	Favourites.night(self)
 
 
