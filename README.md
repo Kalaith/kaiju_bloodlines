@@ -22,6 +22,20 @@ and `docs/BACKLOG.md` for what comes next.
 .\Run.ps1
 ```
 
+## Headless checks
+
+Run all standard scenarios in parallel from PowerShell 7.
+
+```powershell
+.\tools\CheckAll.ps1
+```
+
+Use `-Module checks_fights` for one module, `-ThrottleLimit 4` to reduce
+concurrent processes, or `-TimeoutSeconds 300` to set the per-process limit.
+The runner exits with a failure if a process fails, times out, or reports
+missing or unexpected scenarios. It uses the Godot 4.7.2 console executable
+at its default install path. Pass `-Godot` to use another location.
+
 ## Publish
 
 ```powershell
