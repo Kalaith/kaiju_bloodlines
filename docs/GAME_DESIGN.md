@@ -301,6 +301,9 @@ Repeated work at the Foundry can turn ordinary claws into broad digging
 claws on a kaiju born with claws and sturdy arms. This takes the usual
 growth opportunity and keeps the same combat effect. Wild founders,
 store stock and random mutations never start with digging claws.
+Offspring can inherit them even when a later form has covered them up.
+The egg keeps the genes it received when laid. A hatchling showing those
+claws reveals nothing about its parent's other hidden arm gene.
 
 - Three gene slots that wild kaiju have empty and mutation never fills. They come from
   a form, a realm or a kaiju's own life, and are inherited like horns.

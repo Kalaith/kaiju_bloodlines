@@ -14,8 +14,8 @@ Add new items here, under a heading of their own.
 
 ## Development queue
 
-Work on one item at a time. Take U2,
-G5a, G5b, G5c and G5d in that order, then U3 and U4. Each G5 batch
+Work on one item at a time. Take G5a, G5b, G5c and G5d in that order,
+then U3 and U4. Each G5 batch
 must work in ordinary play and meet the shared G5 checks below.
 
 - G5a adds a second inherited back variation with a distinct silhouette.
@@ -33,7 +33,7 @@ must work in ordinary play and meet the shared G5 checks below.
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
 sections are in priority order. G1–G4 and B1–B2 have shipped.
-Continue with U2, G5 and U3–U4, then the remaining tasks
+Continue with G5 and U3–U4, then the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
 
@@ -72,11 +72,6 @@ Apply these rules to every item below.
 
 ### 2. Let upbringing echo through descendants
 
-- [ ] **U2. Pass the adaptation on (U1, G1).** Use `kaiju.gd` heritage and
-  `genome.gd` origins. Hatch a descendant that expresses the adaptation
-  without visiting the Foundry. Check a sibling that misses it, acquisition
-  after an egg was laid, and inheritance after the parent changes form.
-  The egg retains the inheritance it had when laid.
 - [ ] **U3. Broaden to six adaptations total (U2).** Cover demolition,
   Watch, wilderness survival and quiet lives at facilities. Include at
   least two purely visual outcomes. Reuse existing activities and body
