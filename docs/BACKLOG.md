@@ -14,7 +14,7 @@ Add new items here, under a heading of their own.
 
 ## Development queue
 
-Work on one item at a time. After the check runner, take G4, U1, U2,
+Work on one item at a time. Take G4, U1, U2,
 G5a, G5b, G5c and G5d in that order, then U3 and U4. Each G5 batch
 must work in ordinary play and meet the shared G5 checks below.
 
@@ -27,15 +27,6 @@ must work in ordinary play and meet the shared G5 checks below.
   the adaptation.
 - G5d adds the final two and compares all eight across matched and unrelated
   lines, including rare forms and legends.
-
-## Checks take over a minute
-
-- [ ] `tools/sim_checks.gd` run whole does not finish in 52 seconds (30 December
-  2026, with other checks running beside it). `checks_fights.gd` alone passes that
-  too: its four `check_no_form_rules_teams_*` scenarios take 17 to 18 seconds
-  each. Every scenario passes. Until there is a parallel runner like
-  hullsong's `tools/CheckAll.ps1`, run it by `--module=`, and those four by
-  `--only=`, side by side.
 
 ## Breeding and discovery
 
@@ -203,5 +194,7 @@ City Confidence. The district celebrates what residents have witnessed.
   Inspect the actual 1920x1080 images in `docs/verification/`, replacing the
   existing shots for that state. For motion, inspect the sequence as well.
 - Run `tools/parse_all.gd` and relevant `tools/sim_checks.gd` checks headlessly.
+  Use `./tools/CheckAll.ps1` for the full parallel suite. Allow over a minute
+  (165 checks in 87.6 seconds at `82b82d3`).
   For text changes include `check_data_validates`. Verify warnings, focus and
   dismissal on the affected screen. Commit the completed item with its evidence.
