@@ -6,6 +6,12 @@ const HAZARD := Color("e0a832")
 const DARK := Color("2f323b")
 const SIGN := Color("e07a2a")
 
+## The boulders on the power ground: {where, how big}.
+const BOULDERS: Array = [
+	[Vector3(-0.72, 0.16, -0.5), Vector3(0.5, 0.46, 0.44)], [Vector3(-0.3, 0.12, -0.6), Vector3(0.36, 0.32, 0.34)],
+	[Vector3(0.42, 0.2, -0.56), Vector3(0.56, 0.54, 0.46)], [Vector3(0.8, 0.1, -0.42), Vector3(0.3, 0.26, 0.3)],
+	[Vector3(0.86, 0.06, 0.4), Vector3(0.24, 0.2, 0.22)]]
+
 static var _rock: ArrayMesh
 
 
@@ -60,11 +66,9 @@ static func _rocks(into: Node3D, colour: Color, list: Array) -> void:
 
 ## Boulders to smash, with the splinters of earlier blows round them.
 static func power(into: Node3D) -> void:
-	_rocks(into, Color("857a6e"), [
-		[Vector3(-0.72, 0.16, -0.5), Vector3(0.5, 0.46, 0.44)], [Vector3(-0.3, 0.12, -0.6), Vector3(0.36, 0.32, 0.34)],
-		[Vector3(0.42, 0.2, -0.56), Vector3(0.56, 0.54, 0.46)], [Vector3(0.8, 0.1, -0.42), Vector3(0.3, 0.26, 0.3)],
+	_rocks(into, Color("857a6e"), BOULDERS + [
 		[Vector3(-0.88, 0.04, 0.3), Vector3(0.18, 0.14, 0.18)], [Vector3(0.02, 0.03, 0.55), Vector3(0.14, 0.1, 0.14)],
-		[Vector3(0.12, 0.05, 0.5), Vector3(0.1, 0.1, 0.12)], [Vector3(0.88, 0.04, 0.42), Vector3(0.2, 0.14, 0.16)]])
+		[Vector3(0.12, 0.05, 0.5), Vector3(0.1, 0.1, 0.12)]])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var chips: Array = []
@@ -126,6 +130,10 @@ static func reflex(into: Node3D) -> void:
 		hurdles.append([Vector3(x, 0.17, -0.6), Vector3(0.44, 0.045, 0.03)])
 		hurdles.append([Vector3(x - 0.2, 0.09, -0.6), Vector3(0.03, 0.18, 0.03)])
 		hurdles.append([Vector3(x + 0.2, 0.09, -0.6), Vector3(0.03, 0.18, 0.03)])
+	# A long low one across the lanes, which runners clear.
+	hurdles.append([Vector3(0, 0.1, 0.05), Vector3(0.03, 0.03, 0.96)])
+	for z: float in [-0.42, 0.05, 0.52]:
+		hurdles.append([Vector3(0, 0.05, z), Vector3(0.03, 0.1, 0.03)])
 	Grounds._boxes(into, Color("d8d2c4"), hurdles)
 
 

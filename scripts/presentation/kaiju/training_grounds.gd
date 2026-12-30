@@ -47,6 +47,8 @@ var _built: Node3D
 var _tar: ShaderMaterial
 ## The bed's fat rim, which hides whoever lies behind it from a low camera.
 var bed_rim: MeshInstance3D
+## Facility -> the essence in it: {element, ...}.
+var infused: Dictionary = {}
 ## Machine id -> the machine standing on its ground.
 var _machines: Dictionary = {}
 
@@ -119,6 +121,7 @@ func equip(owned: Array) -> void:
 
 ## Use the element as the base colour so drag highlights restore the current bath.
 func tint_facilities(active: Dictionary) -> void:
+	infused = active
 	for place: String in WINGS:
 		if not spots.has(place):
 			continue

@@ -747,7 +747,7 @@ in eight seconds each. The log says which trait mattered; it changes no outcome.
 ## Character
 
 `mood.gd` says what each kaiju is like today. It follows from how it lives, shows in how
-it moves and as a line on its card, and no number depends on it.
+it moves and as a line on its card, and no number depends on it. What each place has it do is in `ACTIVITIES.md`.
 
 - **Asleep** when it rests and is tired: it lies down, shuts its eyes and has "zz" beside
   its name. A child sleeps against a parent who rests in the same

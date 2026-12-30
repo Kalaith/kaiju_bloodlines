@@ -13,6 +13,7 @@ const SculptJob = preload("res://scripts/presentation/kaiju/sculpt_job.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 const Gait = preload("res://scripts/presentation/kaiju/gait.gd")
+const Poses = preload("res://scripts/presentation/kaiju/poses.gd")
 const SKIN = preload("res://shaders/skin.gdshader")
 const HARD = preload("res://shaders/hard.gdshader")
 const OUTLINE = preload("res://addons/hatchery/draw/outline.gdshader")
@@ -60,6 +61,11 @@ var hurt: float = 0.0
 var stirred: int = 0
 ## Something is coming: it shivers and keeps its tail in.
 var uneasy: bool = false
+## What it is busy with, one of `Poses.ALL`, or "".
+var activity: String = ""
+## How far off the ground a jump has it now, in the world's units.
+var hop: float = 0.0
+var _poses := Poses.new(self)
 ## How far it is into each of these, 0 to 1.
 var _asleep: float = 0.0
 var _low: float = 0.0
@@ -315,6 +321,11 @@ func attack() -> void:
 		_move = "tail" if _blows % 2 == 0 and plan.part("tail") != "none" and plan.m.tail > 1.0 else "bite"
 
 
+## Takes a blow in training: its head snaps back.
+func flinch() -> void:
+	_poses.flinch()
+
+
 ## Stands still for a moment, as a hard blow lands.
 func freeze(seconds: float) -> void:
 	_held = seconds
@@ -394,9 +405,10 @@ func _feel(delta: float) -> void:
 	if stirred > 0:
 		# On its toes, more bounce than hop.
 		lift += absf(sin(_clock * 7.0)) * 0.1 * _keen
+	lift += _poses.apply(delta, activity, _act != "" or stirred != 0 or mood == "asleep", walking, _clock)
 	if _asleep > 0.0:
 		lift -= _lie_down(smoothstep(0.0, 1.0, _asleep))
-	_skeleton.position.y = lift * plan.scale
+	_skeleton.position.y = lift * plan.scale + hop
 
 
 ## Keeps its weight off its right front limb: held off the ground by those who
@@ -435,16 +447,8 @@ func _furl(much: float) -> void:
 ## Folds its legs under it, lays its head down and curls its tail round. Returns
 ## how far down that takes its body.
 func _lie_down(much: float) -> float:
-	var hip: float = _above_ground("thighL")
-	var down: float = hip * 0.46 * much
 	var planted: bool = plan.planted()
-	_fold("thigh", "shin", "foot", 1.0, down)
-	if plan.bone_index.has("thigh2L"):
-		_fold("thigh2", "shin2", "foot2", 1.0, down)
-	if planted:
-		_fold("arm", "fore", "hand", -1.0, down)
-		if plan.bone_index.has("arm2L"):
-			_fold("arm2", "fore2", "", -1.0, down)
+	var down: float = _crouch(much, Poses.LYING)
 	_furl(much)
 	if not planted:
 		# Its arms lie before it, whatever they end in.
@@ -460,6 +464,20 @@ func _lie_down(much: float) -> float:
 	_add("head", 0.05 * much, (0.35 - _look * 0.6) * much, 0.12 * much)
 	for i in range(plan.TAIL_BONES):
 		_add("tail%d" % i, (0.16 if i == 0 else 0.0) * much, 0.3 * much)
+	return down
+
+
+## Folds every leg it stands on, `deep` of the way from the hip to the ground.
+## Returns how far down that takes its body.
+func _crouch(much: float, deep: float) -> float:
+	var down: float = _above_ground("thighL") * deep * much
+	_fold("thigh", "shin", "foot", 1.0, down)
+	if plan.bone_index.has("thigh2L"):
+		_fold("thigh2", "shin2", "foot2", 1.0, down)
+	if plan.planted():
+		_fold("arm", "fore", "hand", -1.0, down)
+		if plan.bone_index.has("arm2L"):
+			_fold("arm2", "fore2", "", -1.0, down)
 	return down
 
 
@@ -572,7 +590,7 @@ func _pose(delta: float) -> void:
 	_blink -= delta
 	if _blink < -0.2:
 		_blink = randf_range(1.6, 5.5)
-	var shut: float = lerpf(sin(clampf(-_blink / 0.2, 0.0, 1.0) * PI) * 1.15 + 0.3 * lunge - 0.3 * roaring + 0.35 * _low + 0.6 * _hurt - 0.15 * _keen, 1.2, _asleep)
+	var shut: float = lerpf(sin(clampf(-_blink / 0.2, 0.0, 1.0) * PI) * 1.15 + 0.3 * lunge - 0.3 * roaring + 0.35 * _low + 0.6 * _hurt - 0.15 * _keen, 1.2, maxf(_asleep, _poses.eyes))
 	for side: float in [1.0, -1.0]:
 		var axis: Vector3 = plan.lid_axis * Vector3(1, side, side)
 		_skeleton.set_bone_pose_rotation(plan.bone("lidL" if side > 0.0 else "lidR"), Quaternion(axis, shut))

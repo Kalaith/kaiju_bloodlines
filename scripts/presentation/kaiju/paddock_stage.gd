@@ -4,13 +4,13 @@ extends "res://scripts/presentation/kaiju/lab_stage.gd"
 const Grounds = preload("res://scripts/presentation/kaiju/training_grounds.gd")
 const Omens = preload("res://scripts/presentation/kaiju/omens.gd")
 const Skyline = preload("res://scripts/presentation/kaiju/skyline.gd")
+const Routines = preload("res://scripts/presentation/kaiju/routines.gd")
 const Nest = preload("res://scripts/presentation/kaiju/nest.gd")
 const ElementFx = preload("res://scripts/presentation/kaiju/element_fx.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
 ## Seconds that a new legend lights up the paddock.
 const GLORY: float = 3.5
 const CLEARING: float = 24.0
-const WALKING_JOBS: Array[String] = ["reflex", "endurance"]
 ## The widest and tallest share of the camera's distance that panels leave clear.
 const CLEAR_WIDTH: float = 0.9
 const CLEAR_HEIGHT: float = 0.375
@@ -34,8 +34,10 @@ var needs: Dictionary = {}
 var carried: int = -1
 var carried_over: String = ""
 var stirred: int = 0
-## id -> {view, body, fine, home, goal, wait, job, place}
+## id -> {view, body, fine, home, goal, wait, job, place, station (where it stands),
+## order (which one there), grown, beats}
 var _living: Dictionary = {}
+var routines: Routines
 var _patch: float = 4.0
 var grounds: Grounds
 var nest: Nest
@@ -61,6 +63,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	super()
+	routines = Routines.new(self)
 	_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.93
@@ -119,9 +122,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 		life.job = "rest" if one.id in worn else one.job
 		life.place = one.job
 		life.view.mood = _feeling(one.id).mood
-		# Impatient to be off, it roars.
-		if one.id in party:
-			life.job = "guard"
+		life.grown = one.is_adult()
 		var body: String = str([one.growth, one.raised, one.forms, one.manifest(), one.realm, one.grown, one.woken, one.legend])
 		var fine: bool = (one.id == focus or kaiju.size() <= 2) and one == now
 		if life.body != body or (fine and not life.fine):
@@ -143,18 +144,22 @@ func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted], owned:
 	grounds.arrange(_patch, crowd.get(Grounds.REST, []).size())
 	grounds.equip(owned)
 	var spots: Dictionary = {}
+	var stations: Dictionary = {}
 	var behind: Array[int] = []
 	for place: String in crowd:
 		for i in range(crowd[place].size()):
 			spots[crowd[place][i]] = grounds.stand(place, i, crowd[place].size())
+			stations[crowd[place][i]] = [place, i]
 			if place in Grounds.WINGS and i >= 2:
 				behind.append(crowd[place][i])
 	for one: RefCounted in kaiju:
-		if _feeling(one.id).mood == "asleep" and one.job == Grounds.REST and spots.has(one.id):
+		if _feeling(one.id).mood == "asleep" and stations.get(one.id, [""])[0] == Grounds.REST:
 			spots[one.id] = _on_the_mat(one, spots[one.id])
 	for one: RefCounted in kaiju:
 		_settle(one.id, _beside(one, kaiju, spots), one.id in hatched)
 		_living[one.id].behind = one.id in behind
+		_living[one.id].station = stations[one.id][0]
+		_living[one.id].order = stations[one.id][1]
 
 
 func _feeling(id: int) -> Dictionary:
@@ -195,7 +200,7 @@ func _settle(id: int, home: Vector3, hatched: bool) -> void:
 		# No two breathe or wag in step.
 		view.start_at(id * 3.7)
 		views.append(view)
-		_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest", "place": "rest"}
+		_living[id] = {"view": view, "body": "", "fine": false, "home": home, "goal": home, "wait": _rng.randf_range(0.5, 3.0), "job": "rest", "place": "rest", "station": "rest", "order": 0, "grown": true, "beats": {}}
 	elif not _living[id].home.is_equal_approx(home):
 		_living[id].home = home
 		_living[id].goal = home
@@ -230,8 +235,10 @@ func _process(delta: float) -> void:
 	if _glory_left > 0.0:
 		_glory_left = maxf(_glory_left - delta / GLORY, 0.0)
 		_glory.light_energy = 7.0 * smoothstep(0.0, 0.8, _glory_left)
+	routines.begin(delta)
 	for id: int in _living:
 		_live(id, _living[id], delta)
+		routines.dress(id, _living[id])
 	_press_down()
 	_aim(delta)
 	var chosen: KaijuView = view_of(selected)
@@ -246,7 +253,7 @@ func _process(delta: float) -> void:
 func _press_down() -> void:
 	var at: Dictionary = {Grounds.REST: [], "endurance": []}
 	for life: Dictionary in _living.values():
-		if at.has(life.place) and life.view.plan != null and life.view.position.distance_to(life.home) < _patch * 0.6:
+		if at.has(life.place) and life.view.plan != null and life.view.position.distance_to(life.home if life.place == Grounds.REST else grounds.spots[life.place].at) < _patch * 0.6:
 			at[life.place].append(life.view.position)
 	grounds.press(at)
 
@@ -263,14 +270,33 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 		# Near the one looked at, the others recede with their distance.
 		view.loud = -11.0 - clampf(view.position.distance_to(_living[focus].view.position) * 0.8, 0.0, 12.0)
 	life.wait -= delta
+	view.hop = 0.0
+	var act: Dictionary = {} if id == focus else routines.doing(id, life)
+	# Off to the nest and back, it does nothing else.
+	var roams: bool = needs.get(id, {}).get("nest", false) and life.station == Grounds.REST
+	if not act.is_empty() and not roams:
+		life.goal = act.goal
+		life.away = true
+	elif life.get("away", false) and id != carried and witnessed == -1 and id != focus:
+		# Done with it, back to its own spot.
+		life.goal = life.home
+		life.away = false
+	view.activity = act.get("pose", "")
 	if id == focus:
-		# It stands still to be looked at, stepping on the spot if it trains so.
+		# It stands still to be looked at, doing on the spot what it does there.
 		life.goal = view.position
-		view.walking = life.job in WALKING_JOBS
+		view.activity = routines.up_close(id, life)
+		view.walking = view.activity in ["sprint", "wade"]
+	elif act.get("glued", false) and life.goal.distance_to(view.position) < _patch * 0.35:
+		# Pushed about, or going round in a ring, but never turning to its next step.
+		view.walking = life.goal.distance_to(view.position) > 0.002
+		view.position = view.position.move_toward(life.goal, delta * act.pace * (0.5 + 0.7 * view.plan.scale) * maxf(1.0, _patch / PATCH))
+		facing = act.facing
+		tracks.follow(view)
 	elif life.goal.distance_to(view.position) > 0.08:
 		var way: Vector3 = life.goal - view.position
 		facing = atan2(way.x, way.z)
-		view.position += way.normalized() * minf(delta * (0.5 + 0.7 * view.plan.scale + (way.length() if way.length() > _patch * 0.4 else 0.0)), way.length())
+		view.position += way.normalized() * minf(delta * act.get("pace", 1.0) * (0.5 + 0.7 * view.plan.scale + (way.length() if way.length() > _patch * 0.4 else 0.0)), way.length())
 		view.walking = true
 		tracks.follow(view)
 	elif _feeling(id).mood == "play" and life.wait <= 0.0:
@@ -280,23 +306,16 @@ func _live(id: int, life: Dictionary, delta: float) -> void:
 		if needs.get(id, {}).get("nest", false) and life.place == Grounds.REST and _feeling(id).mood == "calm":
 			# Over to the nest for a look, and back.
 			life.goal = _by_the_nest(id) if life.goal.is_equal_approx(life.home) else life.home
-		if life.job in WALKING_JOBS:
-			var angle: float = _rng.randf() * TAU
-			life.goal = life.home + Vector3(sin(angle), 0, cos(angle)) * _patch * _rng.randf_range(0.1, 0.24)
-			life.wait = _rng.randf_range(0.5, 2.0)
+	if not act.is_empty() and not view.walking:
+		facing = act.facing
 	if _feeling(id).mood == "asleep" and not view.walking:
 		# Lengthwise, so that neither head nor tail lies across a rim.
 		facing = 0.3 if life.place == Grounds.REST else 0.15
 	elif _feeling(id).mood == "sulk" and id != focus and not view.walking:
 		# Its back to everyone.
 		facing = 2.6
-	if life.wait <= 0.0 or (life.wait > 2.4 and life.wait - delta <= 2.4):
-		if life.job in ["power", "academy"]:
-			view.attack()
-		elif life.job in ["guard", "watch"]:
-			view.roar()
 	facing = _show_needs(id, view, facing)
-	view.rotation.y = lerp_angle(view.rotation.y, facing, minf(delta * 3.0, 1.0))
+	view.rotation.y = lerp_angle(view.rotation.y, facing, minf(delta * (8.0 if view.activity == "sprint" else 3.0), 1.0))
 
 
 ## Its wounds, a longing look at the bed, an eye for a mate, or what it makes of

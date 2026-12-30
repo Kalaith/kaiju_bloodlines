@@ -119,3 +119,17 @@ func check_what_is_about_to_happen_shows():
 			one.raised[stat] = minf(one.raised[stat] + 0.05, 1.0)
 	_check("full, as its card says", Mood.needs(run)[one.id].due)
 	return verdict()
+
+
+func check_every_place_has_something_to_do():
+	var grounds: GDScript = load("res://scripts/presentation/kaiju/training_grounds.gd")
+	var acts: Dictionary = load("res://scripts/presentation/kaiju/routines.gd").ACTS
+	var poses: GDScript = load("res://scripts/presentation/kaiju/poses.gd")
+	var known: Array = poses.get_script_method_list().map(func(one: Dictionary) -> String: return one.name)
+	for place: String in grounds.MADE_OF.keys() + [grounds.MEADOW]:
+		# Whoever takes the trail is gone.
+		if place != grounds.WILDS:
+			_check("something to do at " + place, acts.get(place, "") in poses.ALL, str(acts.get(place, "nothing")))
+	for pose: String in poses.ALL:
+		_check("a body for " + pose, "_" + pose in known, "no such pose")
+	return verdict()
