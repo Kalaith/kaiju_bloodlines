@@ -297,6 +297,11 @@ or skipping returns to the same report. Nothing in the game changes either way.
 Effects are in `data/parts.json`, what calls for what in `data/growth.json`; rules in
 `growth.gd` and `kaiju.gd`.
 
+Repeated work at the Foundry can turn ordinary claws into broad digging
+claws on a kaiju born with claws and sturdy arms. This takes the usual
+growth opportunity and keeps the same combat effect. Wild founders,
+store stock and random mutations never start with digging claws.
+
 - Three gene slots that wild kaiju have empty and mutation never fills. They come from
   a form, a realm or a kaiju's own life, and are inherited like horns.
 - **Limbs:** second arms strike once more now and then, extra heads dodge more, and
