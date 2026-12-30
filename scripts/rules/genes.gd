@@ -113,6 +113,7 @@ static func problems() -> Array[String]:
 			errors.append("genes.json: %s is missing" % key)
 	if not errors.is_empty():
 		return errors
+	errors.append_array(variation_problems(parsed.get("variations")))
 	for id: String in parsed.frames:
 		for key: String in SHAPE:
 			if not parsed.frames[id].has(key):
@@ -148,3 +149,21 @@ static func problems() -> Array[String]:
 			if a < b and found != 1:
 				errors.append("genes.json: %s and %s make %d compounds" % [a, b, found])
 	return errors
+
+
+static func variation_problems(rows: Variant) -> Array[String]:
+	if not rows is Array or rows.is_empty():
+		return ["genes.json: missing back variations"]
+	var ids: Array[String] = []
+	var pairs: Array = []
+	for row: Variant in rows:
+		if not row is Dictionary or row.get("id") != "plated_wings" or not row.get("name") is String \
+				or row.name.strip_edges().is_empty() or row.get("shown") != "wings" \
+				or row.get("hidden") not in parts("back") or row.hidden == row.shown:
+			return ["genes.json: unknown back variation or part"]
+		var pair: Array = [row.shown, row.hidden]
+		if row.id in ids or pair in pairs:
+			return ["genes.json: conflicting back variations"]
+		ids.append(row.id)
+		pairs.append(pair)
+	return []

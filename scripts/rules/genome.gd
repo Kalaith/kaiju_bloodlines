@@ -227,3 +227,13 @@ static func _number(value: Variant) -> bool:
 
 static func _pair_in(value: Variant, allowed: Array) -> bool:
 	return value is Array and value.size() == 2 and value[0] in allowed and value[1] in allowed
+
+
+## A surface detail only. The two inherited genes remain the entire back slot.
+func back_variation() -> Dictionary:
+	if origins.get("back", "") == "mutation" or not origins.has("back") or not hidden_origins.has("back"):
+		return {}
+	for row: Dictionary in Genes.data().variations:
+		if slots.back == [row.shown, row.hidden]:
+			return row
+	return {}

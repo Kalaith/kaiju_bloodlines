@@ -133,3 +133,31 @@ func check_rename_keeps_family():
 	var book: RefCounted = Book.of(loaded)
 	_check("name follows the parent into the book", book.pages[parent.id].name == "Big Béa" and child.id in book.pages[parent.id].children)
 	return verdict()
+
+
+func check_bred_wings():
+	var run: RefCounted = Run.new_game(12)
+	var a: RefCounted = run.roster[0].genome
+	var b: RefCounted = run.roster[1].genome
+	a.slots.back = ["wings", "wings"]
+	b.slots.back = ["plates", "plates"]
+	for pair: Array in [[a, b], [b, a], [a, a]]:
+		var seen: int = 0
+		for seed_number in range(32):
+			run.rng.seed = seed_number
+			var child: RefCounted = Genome.breed(pair[0], pair[1], 1.0, 1.0, run.rng)
+			var before: Dictionary = child.snapshot()
+			var expected: bool = child.slots.back == ["wings", "plates"] and child.origins.back != "mutation"
+			_check("only inherited wings", expected == (child.back_variation().get("id") == "plated_wings"))
+			_check("genes and provenance intact", before == child.snapshot())
+			seen += int(expected)
+		_check("both orders and ordinary wings", (seen > 0) == (pair[0] != pair[1]))
+	a.slots.back = ["wings", "plates"]
+	_check("wild or store stock", a.back_variation().is_empty())
+	a.origins.back = "mutation"
+	a.hidden_origins.back = "B"
+	_check("mutation", a.back_variation().is_empty())
+	var row: Dictionary = Genes.data().variations[0]
+	_check("conflicts", not Genes.variation_problems([row, row]).is_empty())
+	_check("unknown gene", not Genes.variation_problems([row.merged({"hidden": "bad"}, true)]).is_empty())
+	return verdict()
