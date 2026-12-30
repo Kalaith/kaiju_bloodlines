@@ -10,6 +10,7 @@ const Assistant = preload("res://scripts/rules/assistant.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 const PairPlan = preload("res://scripts/presentation/ui/pair_plan.gd")
+const Growth = preload("res://scripts/rules/growth.gd")
 
 
 func _founders() -> RefCounted:
@@ -241,4 +242,104 @@ func check_g4_plated_wings_recur():
 		and again.genome.slots.back == ["wings", "plates"] and again.genome.origins.back == "A hidden"
 		and Knowledge.visible_back(again).get("id") == "plated_wings")
 	_check("the first hatch remains the original", run.first_hatch == record and record.child.id == first.id)
+	return verdict()
+
+
+## Find a real egg with the requested claw expression, using fixed seeds.
+func _claw_egg(run: RefCounted, a: RefCounted, b: RefCounted, expression: int) -> int:
+	for seed_value in range(100):
+		run.rng.seed = seed_value
+		a.fatigue = 0
+		b.fatigue = 0
+		if not run.breed(a, b):
+			return -1
+		var claws: Array = run.eggs[-1].genome.slots.arms
+		var matches: bool = (claws[0] == "broad_claws" if expression == 1 else
+			"broad_claws" in claws and claws[0] != "broad_claws" if expression == 0 else "broad_claws" not in claws)
+		if matches:
+			return run.next_id
+		run.eggs.pop_back()
+	return -1
+
+
+func _open_egg(run: RefCounted, id: int) -> RefCounted:
+	for i in range(4):
+		if run.eggs.is_empty():
+			break
+		run.next_day()
+	return run.find(id)
+
+
+func check_u2_foundry_claws_return():
+	var run: RefCounted = _founders()
+	var parent: RefCounted = run.roster[0]
+	var mate: RefCounted = run.roster[1]
+	parent.genome.slots.arms = ["claws", "claws"]
+	mate.genome.slots.arms = ["fists", "fists"]
+	_check("the early egg is laid", run.breed(parent, mate))
+	var early: Dictionary = run.eggs[0].duplicate(true)
+	Growth.add(parent, {"slot": "arms", "part": "broad_claws"})
+	_check("a laid egg keeps its genes", run.eggs[0] == early and "broad_claws" not in early.genome.slots.arms)
+	var resumed: RefCounted = _resume(run)
+	_check("the sealed egg survives loading", resumed.eggs[0].genome.slots == early.genome.slots
+		and resumed.eggs[0].genome.origins == early.genome.origins and resumed.eggs[0].days == early.days)
+	var early_id: int = run.next_id
+	var early_child: RefCounted = _open_egg(resumed, early_id)
+	_check("the earlier hatch cannot have the new claws", early_child != null and "broad_claws" not in early_child.genome.slots.arms)
+	parent = resumed.find(parent.id)
+	mate = resumed.find(mate.id)
+	var first_id: int = _claw_egg(resumed, parent, mate, 1)
+	_check("a child can show acquired claws", first_id >= 0)
+	if first_id < 0:
+		return verdict()
+	var sealed: RefCounted = _resume(resumed)
+	var child: RefCounted = _open_egg(resumed, first_id)
+	var loaded: RefCounted = _open_egg(sealed, first_id)
+	_check("the hatch and its origins survive reload", child != null and loaded != null
+		and child.genome.slots.arms == loaded.genome.slots.arms
+		and child.genome.origins == loaded.genome.origins and child.genome.hidden_origins == loaded.genome.hidden_origins)
+	if child == null:
+		return verdict()
+	_check("it never visited the Foundry", child.life.is_empty() and child.parts().arms == "broad_claws")
+	_check("the shown gene came from the acquired parent", child.genome.origins.arms in ["A acquired", "B acquired"])
+	parent.fatigue = 0
+	mate.fatigue = 0
+	var missed_id: int = _claw_egg(resumed, parent, mate, -1)
+	var missed: RefCounted = _open_egg(resumed, missed_id) if missed_id >= 0 else null
+	_check("a sibling can miss the claws", missed != null and missed.parts().arms != "broad_claws")
+	return verdict()
+
+
+func check_u2_covered_claws_and_privacy():
+	var run: RefCounted = _founders()
+	var parent: RefCounted = run.roster[0]
+	var mate: RefCounted = run.roster[1]
+	parent.genome.slots.arms = ["claws", "scythes"]
+	mate.genome.slots.arms = ["fists", "fists"]
+	Growth.add(parent, {"slot": "arms", "part": "broad_claws"})
+	parent.forms.assign(["ravager"])
+	_check("the form's fists show first", parent.parts().arms == "fists"
+		and parent.heritage().slots.arms == ["fists", "broad_claws", "claws", "scythes"])
+	var control: RefCounted = _resume(run)
+	control.find(parent.id).grown.clear()
+	_check("covered claws give no clues before a scan", _surfaces(run, parent.id) == _surfaces(control, parent.id))
+	var id: int = _claw_egg(run, parent, mate, 0)
+	_check("covered claws can pass hidden", id >= 0)
+	if id < 0:
+		return verdict()
+	var child: RefCounted = _open_egg(run, id)
+	_check("hidden origin identifies the acquired parent", child != null
+		and child.genome.hidden_origins.arms == "A acquired"
+		and child.genome.slots.arms[1] == "broad_claws")
+	_check("acquired claws do not reveal the unrelated birth gene", not Knowledge.hidden_gene(run, parent, "arms"))
+	_check("the Book treats the covered claws as acquired", Book.of(run).began_in(child.id, "arms", 1) == 0)
+	var shown_id: int = _claw_egg(run, parent, mate, 1)
+	var shown_child: RefCounted = _open_egg(run, shown_id) if shown_id >= 0 else null
+	_check("covered claws can show in a hatch", shown_child != null
+		and shown_child.genome.slots.arms[0] == "broad_claws" and shown_child.genome.origins.arms == "A acquired")
+	_check("a shown acquired gene leaves the birth secret unknown", not Knowledge.hidden_gene(run, parent, "arms"))
+	run.machines.append(Knowledge.SCANNER)
+	var scanned: Dictionary = Knowledge.passes_on(run, parent).arms
+	_check("the scanner reveals the covered claws and birth gene", not scanned.unknown
+		and "broad_claws" in scanned.hidden and "scythes" in scanned.hidden)
 	return verdict()

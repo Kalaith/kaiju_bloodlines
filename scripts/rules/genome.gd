@@ -124,9 +124,10 @@ static func _inherit(it: RefCounted, slot: String, from_a: Array, from_b: Array,
 
 
 static func _origin(genes: Array, picked: int) -> String:
-	if genes.size() > 2:
-		return [" acquired", "", " hidden"][picked]
-	return ["", " hidden"][picked]
+	var extra: int = genes.size() - 2
+	if picked < extra:
+		return " acquired"
+	return " hidden" if picked == genes.size() - 1 else ""
 
 
 static func _pick(from: Array, rng: RandomNumberGenerator) -> Variant:

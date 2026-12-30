@@ -341,8 +341,16 @@ func heritage() -> RefCounted:
 	var now: Dictionary = parts()
 	now.species = legend if legend != "" else genome.part("species")
 	for slot: String in now:
-		# Foundry wear is not yet passed to offspring.
-		if now[slot] not in Genes.data().acquired and now[slot] != genome.part(slot):
+		# A later form can cover a part grown in life. Keep it between the
+		# current form and the birth genes so it can still return in a child.
+		var grown_part: String = ""
+		for entry: Dictionary in grown:
+			if entry.slot == slot and entry.part in Genes.data().acquired:
+				grown_part = entry.part
+		if grown_part != "" and grown_part != now[slot]:
+			it.slots[slot].push_front(grown_part)
+			it.slots[slot].push_front(now[slot])
+		elif now[slot] != genome.part(slot):
 			it.slots[slot].push_front(now[slot])
 	return it
 

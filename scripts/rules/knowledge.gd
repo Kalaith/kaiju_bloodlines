@@ -69,10 +69,11 @@ static func passes_on(run: RefCounted, kaiju: RefCounted) -> Dictionary:
 		var known: bool = hidden_gene(run, kaiju, slot)
 		var row: Dictionary = {"shown": [], "hidden": [], "unknown": not known}
 		for i in range(genes.size()):
-			var last: bool = i == genes.size() - 1
-			if genes[i] in row.shown or (last and not known):
+			# A later form can cover a part grown earlier in life.
+			var hidden: bool = i == genes.size() - 1 or (genes.size() > 3 and i == 1)
+			if genes[i] in row.shown or genes[i] in row.hidden or (hidden and not known):
 				continue
-			row["hidden" if last else "shown"].append(genes[i])
+			row["hidden" if hidden else "shown"].append(genes[i])
 		found[slot] = row
 	return found
 

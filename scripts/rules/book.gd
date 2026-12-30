@@ -137,6 +137,7 @@ func began_in(id: int, slot: String, index: int) -> int:
 		var origin: String = (genome.origins if index == 0 else genome.hidden_origins).get(slot, "")
 		if origin == "mutation":
 			return at
+		# Acquired parts can come from a parent's earlier form as well.
 		if origin == "" or origin.ends_with("acquired") or pages[at].kaiju.parents.size() < 2:
 			return 0
 		at = pages[at].kaiju.parents[0 if origin.begins_with("A") else 1]

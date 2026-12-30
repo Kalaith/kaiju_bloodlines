@@ -102,7 +102,7 @@ func check_foundry_upbringing():
 	_check("adaptation survives reload", worker.parts().arms == "broad_claws" and restored.parts() == worker.parts())
 	var acquired: RefCounted = Kaiju.from_snapshot(JSON.parse_string(JSON.stringify(worker.snapshot())))
 	_check("acquired claws survive a save", acquired.parts().arms == "broad_claws" and acquired.grown == worker.grown)
-	_check("foundry wear is not inherited yet", acquired.heritage().slots.arms[0] == "claws")
+	_check("foundry wear can be inherited", acquired.heritage().slots.arms[0] == "broad_claws")
 	_check("ordinary claws retain their combat effect", Battle.TRAITS.has("again") and
 			preload("res://scripts/rules/parts.gd").one("arms", "broad_claws").again == 0.08)
 	_check("ordinary rolls cannot produce the adaptation", "broad_claws" not in Genes.rolled_parts("arms"))
