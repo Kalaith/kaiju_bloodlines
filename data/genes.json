@@ -2,7 +2,8 @@
 	"schema_version": 1,
 	"acquired": ["broad_claws"],
 	"variations": [
-		{"id": "plated_wings", "name": "Plated wings", "shown": "wings", "hidden": "plates"}
+		{"id": "plated_wings", "name": "Plated wings", "shown": "wings", "hidden": "plates"},
+		{"id": "crested_sail", "name": "Crested sail", "shown": "sail", "hidden": "spikes"}
 	],
 	"frames": {
 		"tyrant": {

@@ -335,6 +335,7 @@ func _back() -> void:
 
 
 func _sail(grown: float) -> void:
+	var crested: bool = genome.back_variation().get("id") == "crested_sail"
 	var last_low := Vector3.ZERO
 	var last_high := Vector3.ZERO
 	var skin: Color = hide.lerp(glow, 0.45)
@@ -345,7 +346,10 @@ func _sail(grown: float) -> void:
 		var place: Dictionary = plan.dorsal(t)
 		var low: Vector3 = plan.skin(place.at, place.up) - place.up * 0.04
 		var tall: float = (0.1 + 0.95 * pow(sin(PI * clampf(i / 12.0 * 0.92 + 0.06, 0.0, 1.0)), 0.8)) * grown
-		var high: Vector3 = low + (place.up + place.along * 0.18).normalized() * tall
+		if crested:
+			# Two swept peaks rise above a deep notch in the membrane.
+			tall = (0.12 + [0.0, 0.2, 0.55, 1.15, 1.65, 0.55, 0.35, 0.8, 1.5, 1.15, 0.6, 0.2, 0.0][i]) * grown
+		var high: Vector3 = low + (place.up + place.along * (0.3 if crested else 0.18)).normalized() * tall
 		mesh.horn(low, (high - low).normalized(), tall * 1.12, 0.032 * grown + 0.008, Vector3.ZERO, horn_root, horn_tip, place.bone, false, 6)
 		if i > 0:
 			var dip: Vector3 = (last_high + high) * 0.5 - place.up * tall * 0.1

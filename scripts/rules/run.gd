@@ -76,6 +76,8 @@ var bloodline: float = 1.0
 var firsts: Array[String] = []
 ## The first unusual hatch as it looked that morning, independent of news and later training.
 var first_hatch: Dictionary = {}
+## First appearances after the original discovery, keyed by variation ID.
+var other_hatches: Dictionary = {}
 ## Who has left: {id, name, how ("retired", "exiled", "fallen", "lost" or "beaten"), day}
 var gone: Array[Dictionary] = []
 ## Out in the wild: {kaiju, back (the first day it may lead a raid)}
@@ -563,9 +565,14 @@ func next_day() -> void:
 		child.blood = bloodline
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()}, child.id)
-		if first_hatch.is_empty() and not Knowledge.visible_back(child).is_empty():
-			first_hatch = {"day": day, "child": child.snapshot(),
+		var variation: Dictionary = Knowledge.visible_back(child)
+		if not variation.is_empty():
+			var record: Dictionary = {"day": day, "child": child.snapshot(),
 				"parents": [name_of(child.parents[0]), name_of(child.parents[1])]}
+			if first_hatch.is_empty():
+				first_hatch = record
+			elif Knowledge.visible_back(Kaiju.from_snapshot(first_hatch.child)).id != variation.id and not other_hatches.has(variation.id):
+				other_hatches[variation.id] = record
 		_read_child(child)
 		var kin: String = Legends.species_of(child.genome)
 		if kin != "":

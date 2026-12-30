@@ -208,13 +208,28 @@ static func problems() -> Array[String]:
 	return errors
 
 
-static func first_hatch(run_state: RefCounted) -> Dictionary:
+static func first_hatch(run_state: RefCounted, variation: String = "") -> Dictionary:
 	var record: Dictionary = run_state.first_hatch
 	if record.is_empty():
 		return {}
 	var baby: RefCounted = Kaiju.from_snapshot(record.child)
-	return {"baby": baby, "name": baby.genome.name, "trait": Knowledge.visible_back(baby).name,
+	if variation != "" and Knowledge.visible_back(baby).get("id") != variation:
+		record = run_state.other_hatches.get(variation, {})
+		if record.is_empty():
+			return {}
+		baby = Kaiju.from_snapshot(record.child)
+	return {"id": Knowledge.visible_back(baby).id, "baby": baby, "name": baby.genome.name, "trait": Knowledge.visible_back(baby).name,
 		"day": int(record.day), "a": record.parents[0], "b": record.parents[1]}
+
+
+static func hatch_records(run_state: RefCounted) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	var first: Dictionary = first_hatch(run_state)
+	if not first.is_empty():
+		found.append(first)
+	for id: String in run_state.other_hatches:
+		found.append(first_hatch(run_state, id))
+	return found
 
 
 ## Close family first, then everyone else with a common founder.

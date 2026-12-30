@@ -27,6 +27,7 @@ var _angle: float = START_ANGLE
 var _offset: int = 0
 var _siblings: bool = false
 var _close: bool = false
+var _replay_id: String = ""
 var main: Node
 var book: RefCounted
 var tab: String = "family"
@@ -414,9 +415,9 @@ func _fill_firsts() -> void:
 	var powers: Array = Powers.data().powers.keys()
 	var last: VBoxContainer = _found(row, "book_powers", found.powers.size(), powers.size(), powers.map(func(id: String) -> Array:
 		return [Powers.data().powers[id].name, ", ".join(found.powers[id].map(func(one: String) -> String: return Genes.element(one).name))] if found.powers.has(id) else []))
-	var first: Dictionary = Book.first_hatch(main.run)
-	if not first.is_empty():
-		_register("replay", last, Style.ui.button(Text.format("book_replay", first), open.bind("replay"), false, 20))
+	for first: Dictionary in Book.hatch_records(main.run):
+		var key: String = "replay" if first.baby.id == int(main.run.first_hatch.child.id) else "replay_" + first.id
+		_register(key, last, Style.ui.button(Text.format("book_replay", first), _replay.bind(first.id), false, 20))
 	last.add_child(Style.ui.label(Text.label("book_realms"), 26, Style.palette.accent))
 	_words(last, Text.format("book_realm", {"realm": found.realm}) if found.realm > 0 else Text.label("book_unknown"), Style.palette.text if found.realm > 0 else Style.palette.muted)
 	last.add_child(Style.ui.label(Text.label("book_worth"), 26, Style.palette.accent))
@@ -432,8 +433,13 @@ func back() -> void:
 		main.open_paddock()
 
 
+func _replay(id: String) -> void:
+	_replay_id = id
+	open("replay")
+
+
 func _fill_replay() -> void:
-	var first: Dictionary = Book.first_hatch(main.run)
+	var first: Dictionary = Book.first_hatch(main.run, _replay_id)
 	var title: Label = Style.ui.label(first.trait, 42, Style.palette.accent)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.position = Vector2(0, TOP)
@@ -451,7 +457,7 @@ func _fill_replay() -> void:
 	var portrait := Portraits.new()
 	rect.add_child(portrait)
 	portrait.exhibit(first.baby, rect)
-	portrait._view.sculpted.connect(Portraits.arrange.bind([portrait], 2.85))
+	portrait._view.sculpted.connect(Portraits.arrange.bind([portrait], 1.65 if first.id == "crested_sail" else 2.85))
 
 
 ## A column of what has been found, with a blank for each that has not.

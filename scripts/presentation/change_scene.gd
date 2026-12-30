@@ -74,14 +74,15 @@ static func found(before: Dictionary, run: RefCounted) -> Array[Dictionary]:
 				one.text = Text.format(told.text, told.args)
 				one.first = told.text == "news_legend_first"
 		all.append(one)
-	var first: Dictionary = Book.first_hatch(run)
 	var special: Dictionary = {}
 	for one: Dictionary in all:
-		if one.kind == "hatched" and not first.is_empty() and first.baby.id == one.id:
-			one.discovery = first.trait
-			one.text = Text.format("book_hatch", first)
-			special = one
-			break
+		if one.kind == "hatched":
+			for first: Dictionary in Book.hatch_records(run):
+				if first.baby.id == one.id:
+					one.discovery = first.trait
+					one.text = Text.format("book_hatch", first)
+					if special.is_empty():
+						special = one
 	if not special.is_empty():
 		all.erase(special)
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return KINDS.find(a.kind) < KINDS.find(b.kind) if a.kind != b.kind else a.id < b.id)

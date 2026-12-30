@@ -150,6 +150,6 @@ static func is_known(value: Variant) -> bool:
 
 ## Only the body in front of us can be observed. An egg has no Book entry.
 static func visible_back(kaiju: RefCounted) -> Dictionary:
-	if kaiju.parents.size() != 2 or kaiju.parts().back != "wings":
+	if kaiju.parents.size() != 2 or kaiju.parts().back != kaiju.genome.part("back"):
 		return {}
 	return kaiju.genome.back_variation()

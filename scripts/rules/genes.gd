@@ -164,8 +164,8 @@ static func variation_problems(rows: Variant) -> Array[String]:
 	var ids: Array[String] = []
 	var pairs: Array = []
 	for row: Variant in rows:
-		if not row is Dictionary or row.get("id") != "plated_wings" or not row.get("name") is String \
-				or row.name.strip_edges().is_empty() or row.get("shown") != "wings" \
+		if not row is Dictionary or row.get("id") not in ["plated_wings", "crested_sail"] or not row.get("name") is String \
+				or row.name.strip_edges().is_empty() or row.get("shown") not in parts("back") \
 				or row.get("hidden") not in parts("back") or row.hidden == row.shown:
 			return ["genes.json: unknown back variation or part"]
 		var pair: Array = [row.shown, row.hidden]

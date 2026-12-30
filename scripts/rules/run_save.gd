@@ -15,7 +15,7 @@ const Knowledge = preload("res://scripts/rules/knowledge.gd")
 
 
 static func snapshot(run: RefCounted) -> Dictionary:
-	return {"first_hatch": run.first_hatch.duplicate(true),
+	return {"first_hatch": run.first_hatch.duplicate(true), "other_hatches": run.other_hatches.duplicate(true),
 		"infusions": run.infusions.duplicate(true),
 		"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "confidence": run.confidence, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
@@ -32,6 +32,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	var run: RefCounted = load("res://scripts/rules/run.gd").new()
 	run.loaded_today = true
 	run.first_hatch = data.first_hatch.duplicate(true)
+	run.other_hatches = data.other_hatches.duplicate(true)
 	run.day = int(data.day)
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)
@@ -101,6 +102,17 @@ static func problems(data: Dictionary) -> Array[String]:
 		return errors
 	if not _valid_hatch(data.get("first_hatch"), int(data.day)):
 		errors.append("save: first hatch is damaged")
+		return errors
+	if not data.get("other_hatches") is Dictionary:
+		errors.append("save: other hatches are damaged")
+	else:
+		for id: String in data.other_hatches:
+			var record: Variant = data.other_hatches[id]
+			if not _valid_hatch(record, int(data.day)) or record.is_empty() or data.first_hatch.is_empty() \
+					or Knowledge.visible_back(Kaiju.from_snapshot(record.child)).get("id") != id:
+				errors.append("save: another hatch is damaged")
+			elif Knowledge.visible_back(Kaiju.from_snapshot(data.first_hatch.child)).get("id") == id:
+				errors.append("save: duplicate hatch variation")
 	var ids: Array[int] = []
 	for one: Variant in data.roster:
 		var found: Array[String] = Kaiju.problems(one)
