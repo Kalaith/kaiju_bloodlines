@@ -12,6 +12,7 @@ const Champions = preload("res://scripts/rules/champions.gd")
 const Boss = preload("res://scripts/rules/boss.gd")
 const CityHall = preload("res://scripts/rules/city_hall.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const WildEggs = preload("res://scripts/rules/wild_eggs.gd")
 const Notes = preload("res://scripts/rules/notes.gd")
 const Favourites = preload("res://scripts/rules/favourites.gd")
 const Variations = preload("res://scripts/rules/variations.gd")
@@ -19,7 +20,7 @@ const Variations = preload("res://scripts/rules/variations.gd")
 
 static func snapshot(run: RefCounted) -> Dictionary:
 	return {"first_hatch": run.first_hatch.duplicate(true), "other_hatches": run.other_hatches.duplicate(true),
-		"favourites": run.favourites.duplicate(true), "letters": run.letters.duplicate(true), "guest": run.guest, "notes": run.notes.duplicate(),
+		"favourites": run.favourites.duplicate(true), "letters": run.letters.duplicate(true), "guest": run.guest, "notes": run.notes.duplicate(), "found_eggs": run.found_eggs.duplicate(true), "branch": run.branch.duplicate(),
 		"infusions": run.infusions.duplicate(true),
 		"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "confidence": run.confidence, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
@@ -28,7 +29,7 @@ static func snapshot(run: RefCounted) -> Dictionary:
 		"seed": run.seed_value, "bloodline": run.bloodline, "firsts": run.firsts.duplicate(), "gone": run.gone.duplicate(true), "raid_day": run.raid_day, "raid_rank": run.raid_rank, "raid_exile": run.raid_exile, "guard_order": run.guard_order.duplicate(),
 		"boss_log": run.boss_log.duplicate(true), "rematch": run.rematch, "saved_on": run.saved_on, "cheered": run.cheered,
 		"meadow": run.meadow.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "eggs": one.eggs, "rest": one.rest}),
-		"wilds": run.wilds.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back, "risk": one.risk}),
+		"wilds": run.wilds.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "region": one.region, "back": one.back, "risk": one.risk}),
 		"exiles": run.exiles.map(func(one: Dictionary) -> Dictionary: return {"kaiju": one.kaiju.snapshot(), "back": one.back})}
 
 
@@ -44,6 +45,8 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 			letter[key] = int(letter[key])
 	run.guest = int(data.guest)
 	run.notes = data.notes.duplicate()
+	run.found_eggs = WildEggs.restore_eggs(data.found_eggs)
+	run.branch = WildEggs.restore_branch(data.branch)
 	run.day = int(data.day)
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)
@@ -61,6 +64,8 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	for egg: Dictionary in data.eggs:
 		run.eggs.append({"genome": egg.genome.duplicate(true), "days": int(egg.days),
 			"parents": egg.parents.map(func(id: Variant) -> int: return int(id))})
+		if egg.has("kin"):
+			run.eggs[-1].merge({"kin": WildEggs.whole(egg.kin), "found": egg.found})
 	run.damaged = data.damaged
 	for slot: Variant in data.sold:
 		run.sold.append(int(slot))
@@ -77,7 +82,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	for one: Dictionary in data.meadow:
 		run.meadow.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "eggs": int(one.eggs), "rest": int(one.rest)})
 	for one: Dictionary in data.wilds:
-		run.wilds.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "back": int(one.back), "risk": float(one.risk)})
+		run.wilds.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "region": one.region, "back": int(one.back), "risk": float(one.risk)})
 	for one: Dictionary in data.exiles:
 		run.exiles.append({"kaiju": Kaiju.from_snapshot(one.kaiju), "back": int(one.back)})
 	run.raid_day = int(data.raid_day)
@@ -137,6 +142,8 @@ static func problems(data: Dictionary) -> Array[String]:
 		errors.append("save: the party is damaged")
 	if int(data.guest) != 0 and (int(data.guest) not in ids or (data.get("party") is Array and data.party.any(func(id: Variant) -> bool: return Genome._number(id) and int(id) == int(data.guest)))):
 		errors.append("save: the festival guest is damaged")
+	if not WildEggs.is_sound(data.get("found_eggs"), data.get("branch"), Genome.problems):
+		errors.append("save: what came from the wilds is damaged")
 	if not Notes.is_sound(data.get("notes")):
 		errors.append("save: the notes are damaged")
 	if not Favourites.is_sound(data.get("favourites"), data.get("letters")):
@@ -145,7 +152,7 @@ static func problems(data: Dictionary) -> Array[String]:
 		errors.append("save: the district is damaged")
 	for egg: Variant in data.eggs:
 		if not egg is Dictionary or not Genome._number(egg.get("days")) or not egg.get("parents") is Array \
-				or not egg.parents.all(Genome._number):
+				or not egg.parents.all(Genome._number) or not WildEggs.is_kin(egg.get("kin", []), egg.get("found", "")):
 			errors.append("save: an egg is damaged")
 		else:
 			errors.append_array(Genome.problems(egg.get("genome")))
@@ -179,7 +186,7 @@ static func problems(data: Dictionary) -> Array[String]:
 			return one is Dictionary and Genome._number(one.get("eggs")) and Genome._number(one.get("rest")) and Kaiju.problems(one.get("kaiju")).is_empty()):
 		errors.append("save: the meadow is damaged")
 	if not data.get("wilds") is Array or not data.wilds.all(func(one: Variant) -> bool:
-			return one is Dictionary and Genome._number(one.get("back")) and Genome._number(one.get("risk")) and Kaiju.problems(one.get("kaiju")).is_empty()):
+			return one is Dictionary and Genome._number(one.get("back")) and Genome._number(one.get("risk")) and WildEggs.Populations.regions().has(one.get("region")) and Kaiju.problems(one.get("kaiju")).is_empty()):
 		errors.append("save: those in the wilds are damaged")
 	if not data.get("guard_order") is Array or not data.guard_order.all(Genome._number):
 		errors.append("save: the order of the guards is damaged")

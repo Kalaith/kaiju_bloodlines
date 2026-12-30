@@ -5,5 +5,14 @@
 	"changed": 0.5,
 	"closer": 0.8,
 	"insight": 25,
-	"fatigue": 70
+	"fatigue": 70,
+	"regions": {
+		"coast": {"name": "Glass Coast", "tracks": "Wide prints in fused sand. A shed skin, stiff as a windowpane.",
+			"founders": 4, "family": 0.45, "leaning": 0.7, "elements": ["electric", "ice", "water"],
+			"parts": {"head": ["beak", "hammer"], "horns": ["nose", "none"], "arms": ["pincers", "scythes"], "back": ["crystals", "sail"], "tail": ["blade", "whip"], "pattern": ["scales", "bands"]}},
+		"forest": {"name": "Sunken Forest", "tracks": "Deep prints full of black water. Bark rubbed off at the height of a house.",
+			"founders": 4, "family": 0.45, "leaning": 0.7, "elements": ["nature", "poison", "water"],
+			"parts": {"head": ["saurian", "maw"], "horns": ["antlers", "ram"], "arms": ["claws", "fists"], "back": ["shell", "spikes"], "tail": ["club", "whip"], "pattern": ["stripes", "spots"]}}
+	},
+	"eggs": {"chance": 0.35, "branch": 0.6, "clutch": 3, "laid_after": 4, "proof": {"alike": 3, "carried": 1}}
 }

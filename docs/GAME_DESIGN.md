@@ -102,14 +102,11 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
 - A rejected drop shows the destination, the reason and the kaiju's
   unchanged assignment together. An available wilds trip shows its risk
   while dragging and still asks for confirmation.
-
 - Click another kaiju to switch directly. The card stays in the upper right.
   On tall About, Genes and Essence cards the name and bottom actions stay
   in place. Scroll the details with the wheel or Page Up and Page Down.
-
 - Duplicate names show a kaiju number in selection lists and on the paddock.
   Short labels keep both ends of long names. The book shows the full name.
-
 - Eggs, meadow rest and expected wilds returns say tomorrow with one day
   left. A raid due today says tonight.
 
@@ -573,6 +570,15 @@ Numbers are in `data/wilds.json`; rules in `wilds.gd`.
   insight to change soon. A final form breaks through to its next realm the same way.
 - One that dies is mourned like a fallen guard, and its children learn from it. Unlike
   an exile, nobody comes back as an enemy.
+- Two trails, to the Glass Coast and the Sunken Forest, share one risk. The card tells of tracks, never of genes. Each
+  region leans to its own parts and elements and has one family of four founders per game (`populations.gd`).
+- About a third of survivors bring an egg home (`wild_eggs.gd`), to take that day if there is a free place. Its
+  parents are unknown, its potential is any wild one's, and it never shows what only breeding can give. A new house.
+- An exile leaves three eggs in one region on its fourth day out, before it can return to raid. A later exile takes
+  over only while none was found.
+- Close wild kin refuse each other without a reason. A line to an exile is proven once the grown hatchling shares
+  three parts with the exile's page and is seen, through its child or the Gene Scanner, to carry one of them hidden.
+  Then the Book joins them, a lost house lives again and the Night Market can know the family. A lookalike never does.
 
 ### The meadow
 
@@ -591,7 +597,6 @@ Rules in `meadow.gd`, numbers under `meadow` in `data/balance.json`.
 
 - The replay and morning report name guards who died or survived a knockdown.
   Both report paddock losses or rewards separately from damage to the city.
-
 - Three can stand watch at the front of the paddock instead of training. It
   must be grown and rested enough to fight.
 - A raid comes every week or so and is seen three days ahead, with who is in

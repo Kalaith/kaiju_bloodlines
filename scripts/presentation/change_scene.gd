@@ -55,7 +55,7 @@ static func found(before: Dictionary, run: RefCounted) -> Array[Dictionary]:
 	for kaiju: RefCounted in run.roster:
 		var one: Dictionary = {"id": kaiju.id, "kind": "", "before": null, "first": false, "text": ""}
 		if not before.has(kaiju.id):
-			one.kind = "hatched" if not kaiju.parents.is_empty() and kaiju.age == 0 else ""
+			one.kind = "hatched" if (not kaiju.parents.is_empty() or kaiju.found != "") and kaiju.age == 0 else ""
 		else:
 			var was: RefCounted = kaiju.from_snapshot(before[kaiju.id])
 			one.before = was

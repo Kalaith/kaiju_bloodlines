@@ -134,7 +134,7 @@ func show_all(kaiju: Array, party: Array[int] = [], eggs: Array[Dictionary] = []
 func _lay_out(kaiju: Array, party: Array[int], elders: Array[RefCounted], owned: Array) -> void:
 	var most: float = 0.0
 	var crowd: Dictionary = {}
-	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return opened and one.growth == 0.0 and not one.parents.is_empty()).map(func(one: RefCounted) -> int: return one.id)
+	var hatched: Array = kaiju.filter(func(one: RefCounted) -> bool: return opened and one.growth == 0.0 and (not one.parents.is_empty() or one.found != "")).map(func(one: RefCounted) -> int: return one.id)
 	for one: RefCounted in kaiju:
 		most = maxf(most, _room([one]) * lerpf(0.7, 1.0, one.growth))
 		var place: String = Grounds.CITY if one.id in party else (Grounds.MEADOW if one in elders else one.job)

@@ -20,7 +20,7 @@ Work on one item at a time, in the order of the sections.
 
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
-sections are in priority order. G1–G5, U1–U4, C1–C4 and B1–B4 have shipped.
+sections are in priority order. G1–G5, U1–U4, C1–C4, B1–B4 and W1–W6 have shipped.
 Continue with the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
@@ -56,49 +56,13 @@ City Confidence. The district celebrates what residents have witnessed.
 C1–C4 have shipped, and so has the scripted half of C5.
 
 - [ ] **C5. Playtest the prototype.** Needs people. Run
-  `docs/PLAYTEST_NIGHT_MARKET.md` and write the results there. Continue
-  independent wilds tasks while awaiting feedback on C6.
+  `docs/PLAYTEST_NIGHT_MARKET.md` and write the results there. C6 waits for them.
 - [ ] **C6. Expand only if the family connection works (C5).** Give Foundry,
   Reservoir and Towers distinct preferences based on witnessed deeds, gifts
   and memorials. Test one district at a time. Prototype a living mascot
   as an optional retirement destination with visits and a Book link.
   Explain breeding and space consequences and preserve the meadow choice.
   If testers only want rewards, revise the Night Market before expanding.
-
-### 5. Discover wild populations and recover lost bloodlines
-
-- [ ] **W1. Offer two destinations.** Extend `wilds.gd` and `data/wilds.json`
-  with the Glass Coast and Sunken Forest. Describe tracks or shed skins,
-  leaving genetics unexplained. Keep the five-day trip, actual risk,
-  confirmation, occupied place and stay-home limits. Test cancellation,
-  concurrent trips and reload with one traveller in each region.
-- [ ] **W2. Give each region a population (W1).** Generate related local
-  founders on demand from the run seed and region, each with a distinct
-  tendency and variation within the population. Test repeatability,
-  differences across seeds and overlap between regions. Keep breeding-only
-  discoveries out of random generation and preserve store stock.
-- [ ] **W3. Bring home an unknown egg (W2).** Occasionally let a survivor
-  offer a found egg in the return report. Resolve capacity explicitly
-  before accepting. Handle two returns competing for the last place,
-  refusal, death, a full paddock and reload without duplication or loss
-  of existing eggs. Keep normal expedition growth and use the normal nest.
-  Verify unknown parents stay unknown and the hatchling can breed as an adult.
-- [ ] **W4. Let one exile found a wild branch (W2).** Use `leaving.gd`,
-  `raid.gd` and recorded heritage to seed descendants without simulating a
-  whole wilderness each night. Preserve the exile's named raid, growth,
-  defeat and rewards. Test one branch across multiple expeditions and
-  ensure it cannot duplicate a living individual or resurrect a dead exile.
-- [ ] **W5. Recover a lost line (W3–W4, B2).** Let a found egg descend from
-  the exile. Enforce real kinship restrictions even before origins are
-  known. Use a safe generic block reason when needed. Let the player notice
-  resemblance first and establish ancestry later through witnessed evidence.
-  Test an unrelated lookalike and a true return. Keep Book, house extinction
-  history, scanners and city recognition consistent before and after proof.
-- [ ] **W6. Check the whole loop (W5, C4).** Follow a family from exile
-  through a wild hatch, rediscovery, breeding and district recognition.
-  Repeat with no expeditions and confirm the ordinary breeding loop and
-  campaign remain viable. Extend `capture_wilds.gd` and `capture_book.gd`
-  for hidden and confirmed origins. Check both via Continue.
 
 ## Finishing each item
 

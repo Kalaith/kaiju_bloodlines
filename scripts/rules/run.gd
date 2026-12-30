@@ -30,6 +30,7 @@ const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Wilds = preload("res://scripts/rules/wilds.gd")
 const Variations = preload("res://scripts/rules/variations.gd")
+const WildEggs = preload("res://scripts/rules/wild_eggs.gd")
 const Looks = preload("res://scripts/rules/looks.gd")
 const Favourites = preload("res://scripts/rules/favourites.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
@@ -57,7 +58,8 @@ var infusions: Dictionary = {}
 var works: Dictionary = {}
 ## The forms seen in a fight, whose abilities are known since.
 var seen: Array[String] = []
-## {genome (a snapshot), parents, days (until it hatches)}
+## {genome (a snapshot), parents, days (until it hatches)}, and kin and found for
+## one from the wilds
 var eggs: Array[Dictionary] = []
 ## Who goes into the city today, and which of the day's districts to. They
 ## keep their jobs and are back at them tomorrow.
@@ -69,6 +71,9 @@ var favourites: Dictionary = {}
 var letters: Array = []
 ## What the player wrote, by what it is about (see notes.gd). No rule reads it.
 var notes: Dictionary = {}
+## Eggs offered today, and an exile's clutch (see wild_eggs.gd).
+var found_eggs: Array = []
+var branch: Dictionary = {}
 ## Last night's rampage: {district, element, amount, paid, premium, thanks, tales: [{name, gained}],
 ## crew: [each kaiju as it was on the job]},
 ## or empty. Not saved, like the news.
@@ -152,7 +157,7 @@ func _join(kaiju: RefCounted) -> void:
 	next_id += 1
 	roster.append(kaiju)
 	if kaiju.looks.is_empty():
-		Looks.keep(kaiju, "hatched" if kaiju.growth == 0.0 and not kaiju.parents.is_empty() else "arrived", day)
+		Looks.keep(kaiju, "hatched" if kaiju.growth == 0.0 and not (kaiju.parents.is_empty() and kaiju.found == "") else "arrived", day)
 
 
 func _tell(text: String, args: Dictionary, id: int = 0) -> void:
@@ -333,15 +338,9 @@ func name_of(id: int) -> String:
 	return "?"
 
 
-## "" when these two are far enough apart to breed, or the label key that says
-## how they are related. Sharing one parent is no bar, only sharing both.
+## "" when these two may breed, or the label key that says how they are related.
 func kinship(a: RefCounted, b: RefCounted) -> String:
-	if a.id in b.parents or b.id in a.parents:
-		return "breed_parent"
-	# The wild have no known parents, which makes them nobody's siblings.
-	if a.parents.size() == 2 and b.parents.size() == 2 and a.parents.all(func(id: int) -> bool: return id in b.parents):
-		return "breed_siblings"
-	return ""
+	return WildEggs.kinship(a, b)
 
 
 ## Whether every possible couple is related.
@@ -586,6 +585,8 @@ func next_day() -> void:
 			continue
 		var child: RefCounted = Kaiju.make(Genome.from_snapshot(egg.genome), 0.0)
 		child.parents.assign(egg.parents)
+		child.kin.assign(egg.get("kin", []))
+		child.found = egg.get("found", "")
 		child.blood = bloodline
 		_join(child)
 		_tell("news_hatched", {"name": child.genome.name, "species": child.species()}, child.id)
@@ -597,6 +598,7 @@ func next_day() -> void:
 	eggs = waiting
 	sold.clear()
 	Looks.night(self)
+	WildEggs.night(self)
 	Favourites.night(self)
 
 

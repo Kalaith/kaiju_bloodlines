@@ -11,6 +11,7 @@ const Growth = preload("res://scripts/rules/growth.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Looks = preload("res://scripts/rules/looks.gd")
+const WildEggs = preload("res://scripts/rules/wild_eggs.gd")
 const Parts = preload("res://scripts/rules/parts.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Balance = preload("res://addons/hatchery/core/balance.gd")
@@ -56,6 +57,10 @@ var grown: Array[Dictionary] = []
 ## The legend it became, or "" (see legends.gd).
 ## How it looked at the turns of its life (see looks.gd).
 var looks: Array[Dictionary] = []
+## Who laid it out in the wilds, unknown to the lab, and the region its egg was
+## found in, or "" (see wild_eggs.gd).
+var kin: Array[int] = []
+var found: String = ""
 var legend: String = ""
 ## The named boss it is, or "" (see boss.gd). Never one of the paddock, never saved.
 var boss: String = ""
@@ -483,7 +488,7 @@ func snapshot() -> Dictionary:
 		"blend": blend.duplicate(), "wound": wound,
 		"id": id, "parents": parents.duplicate(), "age": age, "fatigue": fatigue, "job": job,
 		"insight": insight, "realm": realm, "gifts": gifts.duplicate(), "blood": blood, "known": known.duplicate(), "life": life.duplicate(),
-		"grown": grown.duplicate(true), "woken": woken, "legend": legend, "looks": looks.duplicate(true)}
+		"grown": grown.duplicate(true), "woken": woken, "legend": legend, "looks": looks.duplicate(true), "kin": kin.duplicate(), "found": found}
 
 
 static func from_snapshot(data: Dictionary) -> RefCounted:
@@ -512,6 +517,8 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	it.woken = data.woken
 	it.legend = data.legend
 	it.looks = Looks.restore(data.looks)
+	it.kin.assign(WildEggs.whole(data.kin))
+	it.found = data.found
 	for what: String in data.life:
 		it.life[what] = int(data.life[what])
 	return it
@@ -528,6 +535,8 @@ static func problems(data: Variant) -> Array[String]:
 		return ["a kaiju's life is damaged"]
 	if not Growth.is_sound(data.get("grown")) or not data.get("woken") is bool:
 		return ["what a kaiju has grown is damaged"]
+	if not WildEggs.is_kin(data.get("kin"), data.get("found")):
+		return ["where a kaiju was found is damaged"]
 	if not Looks.is_sound(data.get("looks"), Growth.is_sound):
 		return ["how a kaiju looked is damaged"]
 	if not data.get("legend") is String or (data.legend != "" and not Legends.exists(data.legend)):

@@ -15,7 +15,8 @@ const Life = preload("res://scripts/rules/life.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
 const PATH: String = "res://data/favourites.json"
 const RAMPAGES: String = "res://data/rampages.json"
-const KINDS: Array[String] = ["adopted", "invite", "festival", "child", "farewell", "family"]
+## "returned" is no district's: a line found again (see wild_eggs.gd).
+const KINDS: Array[String] = ["returned", "adopted", "invite", "festival", "child", "farewell", "family"]
 ## Counted in a life for a day spent at the festival.
 const FESTIVAL: String = "festival"
 
@@ -252,7 +253,7 @@ static func is_sound(saved: Variant, letters: Variant) -> bool:
 			if not hero is Dictionary or not hero.has_all(["id", "how", "day", "gift", "lantern", "child"]) or not _numbers(hero, ["id", "day", "child"]) or not hero.how is String or not hero.lantern is bool:
 				return false
 	return letters.all(func(one: Variant) -> bool:
-		return one is Dictionary and one.get("kind") in KINDS and data().districts.has(one.get("district")) and _numbers(one, ["id", "other", "day"]) and (one.get("slot") is String and (one.slot == "" or one.slot in Genes.SLOTS)))
+		return one is Dictionary and one.get("kind") in KINDS and (data().districts.has(one.get("district")) or (one.kind == "returned" and one.get("district") == "")) and _numbers(one, ["id", "other", "day"]) and (one.get("slot") is String and (one.slot == "" or one.slot in Genes.SLOTS)))
 
 
 static func _numbers(one: Dictionary, keys: Array) -> bool:

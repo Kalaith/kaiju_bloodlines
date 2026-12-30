@@ -291,7 +291,9 @@ func _fill_about(kaiju: RefCounted) -> void:
 	if kaiju.has_peaked():
 		var final: bool = kaiju.is_at_the_edge()
 		_note(Text.label("play_edge" if kaiju.can_ascend() else ("play_held" if final else "play_peaked")), Style.palette.good if kaiju.can_ascend() else Style.palette.warn)
-	var names: Array = kaiju.parents.map(screen.main.run.name_of)
+	var names: Array = kaiju.parents.map(func(id: int) -> String: return screen.main.run.name_of(id) if id > 0 else Text.label("play_wild_parent"))
+	if kaiju.found != "":
+		_note(Text.format("play_found", {"place": Wilds.data().regions[kaiju.found].name}))
 	if names.size() == 2:
 		_note(Text.format("play_child_of", {"a": names[0], "b": names[1]}))
 
@@ -468,7 +470,11 @@ func _fill_wilds(kaiju: RefCounted) -> void:
 	_note(Text.counted("wilds_text", {"days": int(Wilds.data().days), "name": kaiju.genome.name}, "days"), Style.palette.text)
 	_note(Text.format("wilds_risk", {"risk": Style.percent(Wilds.risk(kaiju)), "name": kaiju.genome.name}), Style.palette.bad)
 	_note(Text.label("wilds_prize"), Style.palette.good)
-	_add("wilds_go", Text.label("wilds_go"), screen._on_wilds.bind(kaiju)).disabled = Wilds.block(screen.main.run, kaiju) != ""
+	_note(Text.label("wilds_where"), Style.palette.accent)
+	for region: String in Wilds.data().regions:
+		var place: Dictionary = Wilds.data().regions[region]
+		_add("wilds_" + region, Text.format("wilds_to", {"place": place.name}), screen._on_wilds.bind(kaiju, region)).disabled = Wilds.block(screen.main.run, kaiju) != ""
+		_note(place.tracks)
 	_add("cancel", Text.label("breed_cancel"), screen.show_page.bind("about"))
 
 

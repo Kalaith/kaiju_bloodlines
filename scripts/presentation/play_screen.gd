@@ -158,7 +158,7 @@ func refresh() -> void:
 	_fill_bar()
 	_rampage.fill(main.run)
 	_raid.fill(main.run)
-	_wilds.fill(main.run.wilds_report)
+	_wilds.fill(main.run)
 	show_paddock()
 	stage.card_open = card.visible
 	if card.visible:
@@ -585,8 +585,8 @@ func _on_leave(kaiju: RefCounted, honoured: bool, to_meadow: bool = false) -> vo
 	_see_off()
 
 
-func _on_wilds(kaiju: RefCounted) -> void:
-	if Wilds.send(main.run, kaiju):
+func _on_wilds(kaiju: RefCounted, region: String) -> void:
+	if Wilds.send(main.run, kaiju, region):
 		main.run.news.push_front({"text": "news_wilds", "args": {"name": kaiju.genome.name}, "id": 0})
 		_see_off()
 
@@ -707,7 +707,7 @@ func _wake() -> void:
 
 
 func _morning_focus() -> String:
-	for key: String in ["raid_done", "wilds_done", "report"]:
+	for key: String in ["raid_done", "wilds_done", "egg_leave_0", "report"]:
 		if buttons.has(key):
 			return key
 	return "next"

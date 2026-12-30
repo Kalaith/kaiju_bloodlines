@@ -138,7 +138,7 @@ func _fill_stores(run: RefCounted) -> void:
 		var soonest: int = run.eggs.map(func(egg: Dictionary) -> int: return egg.days).min()
 		lines.append(Text.counted("play_eggs", {"count": run.eggs.size(), "when": Text.due(soonest)}))
 	for trip: Dictionary in run.wilds:
-		lines.append(Text.format("wilds_away", {"name": trip.kaiju.genome.name, "when": Text.due(trip.back - run.day)}))
+		lines.append(Text.format("wilds_away", {"place": Run.Wilds.data().regions[trip.region].name, "name": trip.kaiju.genome.name, "when": Text.due(trip.back - run.day)}))
 	if run.damaged != "" and run.raid_report.is_empty():
 		lines.append(Text.format("city_repairs", {"name": Run.Rampage.district(run.damaged).name}))
 	_stores.text = "\n".join(lines)

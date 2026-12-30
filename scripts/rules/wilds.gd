@@ -1,13 +1,15 @@
 extends RefCounted
 ## A journey into the wilds: days on its own, from which many never return. One
 ## that does has changed out there, or is close to it.
-## `run.wilds` holds {kaiju, back (the day it is home), risk (of dying, settled
+## `run.wilds` holds {kaiju, region, back (the day it is home), risk (of dying, settled
 ## when it left)}. Those out there keep their place but are not in the roster.
 ## Rules code: no scene tree, no Time and no global randomness.
 const Genes = preload("res://scripts/rules/genes.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Realm = preload("res://scripts/rules/realm.gd")
+const Populations = preload("res://scripts/rules/populations.gd")
+const WildEggs = preload("res://scripts/rules/wild_eggs.gd")
 const PATH: String = "res://data/wilds.json"
 ## What became of one, in `run.wilds_report`.
 const LOST: String = "lost"
@@ -49,10 +51,10 @@ static func risk(kaiju: RefCounted) -> float:
 	return clampf(much, float(rules.least), float(rules.most))
 
 
-static func send(run: RefCounted, kaiju: RefCounted) -> bool:
-	if block(run, kaiju) != "":
+static func send(run: RefCounted, kaiju: RefCounted, region: String = "coast") -> bool:
+	if block(run, kaiju) != "" or not data().regions.has(region):
 		return false
-	run.wilds.append({"kaiju": kaiju, "back": run.day + int(data().days), "risk": risk(kaiju)})
+	run.wilds.append({"kaiju": kaiju, "region": region, "back": run.day + int(data().days), "risk": risk(kaiju)})
 	Leaving.take_out(run, kaiju)
 	return true
 
@@ -60,6 +62,8 @@ static func send(run: RefCounted, kaiju: RefCounted) -> bool:
 ## Another night out there, and for some the last.
 static func night(run: RefCounted) -> void:
 	run.wilds_report.clear()
+	# Nobody took what was offered yesterday.
+	run.found_eggs.clear()
 	for trip: Dictionary in run.wilds.duplicate():
 		var kaiju: RefCounted = trip.kaiju
 		kaiju.age += 1
@@ -71,6 +75,7 @@ static func night(run: RefCounted) -> void:
 			Leaving.fall(run, kaiju, LOST)
 		else:
 			end = _come_home(run, kaiju)
+			WildEggs.look_for(run, kaiju, trip.region)
 		run.wilds_report.append({"id": kaiju.id, "name": kaiju.genome.name, "end": end, "species": kaiju.species()})
 
 
@@ -146,10 +151,12 @@ static func problems() -> Array[String]:
 	if not parsed is Dictionary:
 		return ["wilds.json is not a JSON object"]
 	var errors: Array[String] = []
-	for key: String in ["days", "places", "risk", "changed", "closer", "insight", "fatigue"]:
+	for key: String in ["days", "places", "risk", "changed", "closer", "insight", "fatigue", "regions", "eggs"]:
 		if not parsed.has(key):
 			errors.append("wilds.json: %s is missing" % key)
 	for key: String in ["base", "trained", "per_step", "tired", "hurt", "least", "most"]:
 		if not parsed.get("risk", {}).has(key):
 			errors.append("wilds.json: risk has no %s" % key)
+	errors.append_array(Populations.problems(parsed.get("regions")))
+	errors.append_array(WildEggs.problems(parsed.get("eggs")))
 	return errors

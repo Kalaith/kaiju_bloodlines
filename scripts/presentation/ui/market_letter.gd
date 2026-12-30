@@ -24,7 +24,7 @@ func _init(owner_screen: Control, news: Dictionary) -> void:
 	super(owner_screen, owner_screen.buttons.next)
 	letter = news
 	var run: RefCounted = screen.main.run
-	var terms: Dictionary = {"name": run.name_of(letter.id), "other": run.name_of(letter.other), "place": place_name(letter.district)}
+	var terms: Dictionary = {"name": run.name_of(letter.id), "other": run.name_of(letter.other), "place": place_name(letter.district) if letter.district != "" else ""}
 	var row: HBoxContainer = Style.ui.hbox(26)
 	body.add_child(row)
 	_picture(row, Favourites._body(run, letter.id))

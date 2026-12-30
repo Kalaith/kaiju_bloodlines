@@ -11,6 +11,7 @@ const Powers = preload("res://scripts/rules/powers.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
 const MarketLetter = preload("res://scripts/presentation/ui/market_letter.gd")
 const Book = preload("res://scripts/rules/book.gd")
+const Wilds = preload("res://scripts/rules/wilds.gd")
 const Looks = preload("res://scripts/rules/looks.gd")
 const Notes = preload("res://scripts/rules/notes.gd")
 const NoteEditor = preload("res://scripts/presentation/ui/note_editor.gd")
@@ -200,7 +201,7 @@ func _fill_family() -> void:
 		var next: Array = []
 		for id: int in above[-1]:
 			var pair: Array = [] if id == 0 else book.parents(id)
-			next.append_array(pair if pair.size() == 2 else [0, 0])
+			next.append_array(pair if pair.size() == 2 else ([pair[0], 0] if pair.size() == 1 else [0, 0]))
 		if next.all(func(id: int) -> bool: return id == 0):
 			break
 		above.append(next)
@@ -288,7 +289,7 @@ func _fill_life(one: Dictionary, y: float) -> void:
 	var roots: Array = book.blood(one.id).keys()
 	roots.sort_custom(func(a: int, b: int) -> bool: return book.blood(one.id)[a] > book.blood(one.id)[b])
 	if kaiju.parents.is_empty():
-		_words(box, Text.label("book_founder"))
+		_words(box, Text.label("book_founder") if kaiju.found == "" else Text.format("book_found_egg", {"place": Wilds.data().regions[kaiju.found].name}))
 	else:
 		_words(box, Text.format("book_blood", {"list": ", ".join(roots.slice(0, 5).map(func(id: int) -> String:
 			return "%s %s" % [book.pages[id].name, Style.percent(book.blood(one.id)[id])]))}))
@@ -300,7 +301,7 @@ func _fill_life(one: Dictionary, y: float) -> void:
 		if some > 0:
 			told.append(Text.counted("book_" + what[0], {"count": some, "won": what[1][0] if what[1] is Array else 0}))
 	_words(box, Text.label("book_quiet_life") if told.is_empty() else "\n".join(told), Style.palette.text)
-	for house: Dictionary in book.houses() if kaiju.parents.is_empty() else []:
+	for house: Dictionary in book.houses() if kaiju.parents.is_empty() or book.is_half_known(one.id) else []:
 		if house.founder == one.id:
 			_words(box, _house_state(house), Style.palette.good if house.living > 0 else Style.palette.muted)
 

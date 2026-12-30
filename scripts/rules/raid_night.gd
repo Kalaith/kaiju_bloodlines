@@ -11,6 +11,7 @@ const Knowledge = preload("res://scripts/rules/knowledge.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
+const WildEggs = preload("res://scripts/rules/wild_eggs.gd")
 const Rampage = preload("res://scripts/rules/rampage.gd")
 
 
@@ -79,6 +80,7 @@ static func _win(run: RefCounted, leader: RefCounted) -> void:
 	for i in range(run.exiles.size()):
 		if run.exiles[i].kaiju.id == run.raid_exile:
 			run.exiles.remove_at(i)
+			WildEggs.beaten(run, leader.id)
 			report.beaten = leader.genome.name
 			report.worth = float(Raid.data().exile.beaten) * (1 + leader.realm)
 			run.bloodline *= 1.0 + report.worth

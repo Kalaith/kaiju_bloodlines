@@ -5,6 +5,7 @@ extends RefCounted
 ## Rules code: no scene tree, no Time and no global randomness.
 const Life = preload("res://scripts/rules/life.gd")
 const Meadow = preload("res://scripts/rules/meadow.gd")
+const WildEggs = preload("res://scripts/rules/wild_eggs.gd")
 const Raid = preload("res://scripts/rules/raid.gd")
 
 
@@ -42,6 +43,7 @@ static func exile(run: RefCounted, kaiju: RefCounted) -> bool:
 	if block(run) != "":
 		return false
 	_go(run, kaiju, "exiled")
+	WildEggs.begin(run, kaiju)
 	var away: Array = Raid.data().exile.away
 	run.exiles.append({"kaiju": kaiju, "back": run.day + run.rng.randi_range(int(away[0]), int(away[1]))})
 	return true

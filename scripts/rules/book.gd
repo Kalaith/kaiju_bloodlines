@@ -67,6 +67,11 @@ func parents(id: int) -> Array:
 	return pages[id].kaiju.parents.filter(func(parent: int) -> bool: return pages.has(parent))
 
 
+## Hatched in the wilds of someone the book knows and someone it never will.
+func is_half_known(id: int) -> bool:
+	return pages[id].kaiju.found != "" and parents(id).size() == 1
+
+
 ## The title its life earned, or "": the grandest one only.
 static func title(kaiju: RefCounted) -> String:
 	for one: Dictionary in data().titles:
@@ -85,10 +90,13 @@ func blood(id: int) -> Dictionary:
 	var from: Array = parents(id)
 	if from.is_empty():
 		mix[id] = 1.0
+	elif is_half_known(id):
+		# The other half goes back to its own egg.
+		mix[id] = 0.5
 	for parent: int in from:
 		var theirs: Dictionary = blood(parent)
 		for founder: int in theirs:
-			mix[founder] = mix.get(founder, 0.0) + theirs[founder] / from.size()
+			mix[founder] = mix.get(founder, 0.0) + theirs[founder] / (2 if is_half_known(id) else from.size())
 	_blood[id] = mix
 	return mix
 
@@ -105,7 +113,7 @@ func houses() -> Array[Dictionary]:
 				in_eggs.merge(blood(int(parent)))
 	var found: Array[Dictionary] = []
 	for id: int in pages:
-		if not parents(id).is_empty():
+		if not parents(id).is_empty() and not is_half_known(id):
 			continue
 		var house: Dictionary = {"founder": id, "share": 0.0, "living": 0, "waits": false, "last": 0, "day": 0}
 		for one: int in living:
