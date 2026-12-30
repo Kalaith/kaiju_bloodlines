@@ -25,6 +25,8 @@ var _pins: Array[int] = []
 var _portraits: Array[Node] = []
 var _angle: float = START_ANGLE
 var _offset: int = 0
+var _siblings: bool = false
+var _close: bool = false
 var main: Node
 var book: RefCounted
 var tab: String = "family"
@@ -236,6 +238,9 @@ func _fill_middle(y: float) -> void:
 	if not book.parents(centre).is_empty() or not one.children.is_empty():
 		var compare: Button = _register("compare", _page, Style.ui.button(Text.label("book_compare"), _compare, false, 22))
 		compare.position = Vector2(1300, y + 14)
+	if book.siblings(centre).size() > 1:
+		var siblings: Button = _register("siblings", _page, Style.ui.button(Text.label("book_siblings"), _compare.bind(true), false, 22))
+		siblings.position = Vector2(1580, y + 14)
 	_fill_life(one, y + 110.0)
 	_fill_children(one, y + 84.0)
 	_fill_key()
@@ -420,7 +425,7 @@ func _fill_firsts() -> void:
 
 func back() -> void:
 	if tab == "compare":
-		open("family", "compare")
+		open("family", "siblings" if _siblings else "compare")
 	elif tab == "replay":
 		open("firsts", "replay")
 	else:
@@ -496,11 +501,13 @@ func _words(into: Container, text: String, colour: Variant = null, wide: float =
 	into.add_child(label)
 
 
-func _compare() -> void:
-	_choices = book.relatives(centre)
+func _compare(only_siblings: bool = false) -> void:
+	_siblings = only_siblings
+	_close = false
+	_choices = book.siblings(centre) if _siblings else book.relatives(centre)
 	_pins.assign([centre])
 	_angle = START_ANGLE
-	_offset = 0
+	_offset = _choices.find(centre) / PAGE_SIZE * PAGE_SIZE
 	open("compare", "pin_%d" % centre)
 
 
@@ -517,13 +524,28 @@ func _turn(step: int) -> void:
 	_arrange()
 
 
+func _toggle_scale() -> void:
+	_close = not _close
+	buttons.scale.text = Text.label("book_scale" if _close else "book_close")
+	_arrange()
+
+
 func _arrange() -> void:
-	Portraits.arrange(_portraits, _angle)
+	if _close:
+		for portrait: Node in _portraits:
+			Portraits.arrange([portrait], _angle)
+	else:
+		Portraits.arrange(_portraits, _angle)
 
 
 func _page_by(step: int) -> void:
 	_offset += step * PAGE_SIZE
-	open("compare", "pin_%d" % _choices[_offset])
+	var focus: String = "book_reset"
+	for id: int in _choices.slice(_offset, _offset + PAGE_SIZE):
+		if _pins.size() < 4 or id in _pins:
+			focus = "pin_%d" % id
+			break
+	open("compare", focus)
 
 
 func _caption(words: String, x: float, y: float, wide: float, large: bool = false) -> void:
@@ -535,7 +557,12 @@ func _caption(words: String, x: float, y: float, wide: float, large: bool = fals
 
 
 func _fill_comparison() -> void:
-	_caption(Text.label("book_pin"), 0, TOP, 1920, true)
+	var heading: String = Text.label("book_pin")
+	if _siblings:
+		var pair: Array = book.parents(centre)
+		heading = Text.format("book_pair_children", {"a": _display(book.pages[pair[0]]), "b": _display(book.pages[pair[1]])})
+		heading += "    ·    " + Text.label("book_pin")
+	_caption(heading, 0, TOP, 1920, true)
 	for i in range(_offset, mini(_offset + PAGE_SIZE, _choices.size())):
 		var id: int = _choices[i]
 		var one: Dictionary = book.pages[id]
@@ -573,6 +600,10 @@ func _fill_comparison() -> void:
 	for step: int in [-1, 0, 1]:
 		var key: String = ["book_left", "book_reset", "book_right"][step + 1]
 		var turn: Button = _register(key, _page, Style.ui.button(Text.label(key), _turn.bind(step), false, 22))
-		turn.position = Vector2(850 + step * 240, 970)
+		turn.position = Vector2(730 + step * 240, 970)
 		turn.size = Vector2(220, 56)
 		turn.disabled = _pins.is_empty()
+	var toggle: Button = _register("scale", _page, Style.ui.button(Text.label("book_scale" if _close else "book_close"), _toggle_scale, false, 22))
+	toggle.position = Vector2(1210, 970)
+	toggle.size = Vector2(220, 56)
+	toggle.disabled = _pins.is_empty()

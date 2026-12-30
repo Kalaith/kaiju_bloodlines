@@ -195,3 +195,22 @@ func check_first_hatch_survives():
 	saved.first_hatch.parents = []
 	_check("reject damaged first", not Run.problems(saved).is_empty())
 	return verdict()
+
+
+func check_offspring_by_pair():
+	var run: RefCounted = Run.new_game(87)
+	var a: RefCounted = run.roster[0]
+	var b: RefCounted = run.roster[1]
+	var c: RefCounted = _wild(run)
+	var baby: RefCounted = _child(run, a, b)
+	var twin: RefCounted = _child(run, b, a)
+	var half: RefCounted = _child(run, a, c)
+	var unknown: RefCounted = _child(run, b, c)
+	unknown.parents.assign([a.id, 999])
+	Leaving._go(run, twin, "retired")
+	run.eggs.append({"genome": baby.genome.snapshot(), "parents": [a.id, b.id], "days": 1})
+	var book: RefCounted = Book.of(Run.from_snapshot(JSON.parse_string(JSON.stringify(run.snapshot()))))
+	_check("same-day, reversed and archived, no eggs", book.siblings(baby.id) == [baby.id, twin.id])
+	_check("half-sibling only in extended family", half.id in book.relatives(baby.id) and book.siblings(half.id) == [half.id])
+	_check("no guesses", book.siblings(unknown.id).is_empty() and book.siblings(a.id).is_empty())
+	return verdict()

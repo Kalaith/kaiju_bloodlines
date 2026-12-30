@@ -35,3 +35,15 @@ func tour() -> void:
 	if play.tab != "family" or play.centre != baby:
 		push_error("Lost the selected family")
 		failed = true
+	await press("siblings")
+	await press("pin_%d" % (baby + 1))
+	await press("page_1")
+	await press("pin_%d" % (baby + 10))
+	await press("pin_%d" % (baby + 12))
+	await press("scale")
+	await seconds(1.0)
+	await shot("relatives_siblings")
+	if play._pins.size() != 4 or not play.buttons["pin_%d" % (baby + 11)].disabled:
+		push_error("Lost pins between pages")
+		failed = true
+	await press("back")

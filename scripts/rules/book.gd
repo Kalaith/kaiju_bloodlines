@@ -227,3 +227,16 @@ func relatives(id: int) -> Array[int]:
 		if other not in result and blood(other).keys().any(func(key: int) -> bool: return founders.has(key)):
 			result.append(other)
 	return result
+
+
+## Hatched children only. Both parents must have their own pages.
+func siblings(id: int) -> Array[int]:
+	var pair: Array = parents(id)
+	var group: Array[int] = []
+	if pair.size() != 2 or pair[0] == pair[1]:
+		return group
+	for other: int in pages[pair[0]].children:
+		var known: Array = parents(other)
+		if known.size() == 2 and pair[1] in known:
+			group.append(other)
+	return group
