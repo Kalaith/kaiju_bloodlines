@@ -193,6 +193,8 @@ func _horns() -> void:
 				path.append(at + Vector3(0.05 + 0.26 * t, 0, 0) * grown + Vector3(0, cos(angle) - 1.0, -sin(angle)) * reach + Vector3(-0.03, 0.0, 0) * grown)
 				radii.append(grown * maxf(0.105 * (1.0 - t * 0.9), 0.01))
 			mesh.tube(path, radii, horn_root, horn_tip, bone, true, 11, Vector3.ZERO, 1.0, 1.5)
+			if _is_varied("horns", "four_horns"):
+				VariationParts.four_horns(self, grown, bone)
 		"nose":
 			var forward: float = 0.42 if plan.part("head") == "saurian" else 0.24
 			var at: Vector3 = plan.skin(plan.head_point(0, 0, forward), Vector3(0, 1, 0.15))
@@ -213,6 +215,8 @@ func _horns() -> void:
 			for t: float in [0.3, 0.55, 0.75]:
 				var from: Vector3 = at + way * 0.85 * grown * t + bend * 0.85 * grown * t * t
 				mesh.horn(from, Vector3(0.25, 0.6, 0.75).normalized(), (0.4 - 0.22 * t) * grown, 0.036 * grown, Vector3(0, 0.3, 0), horn_root, horn_tip, bone, true, 7)
+			if _is_varied("horns", "canopy_antlers"):
+				VariationParts.canopy(self, at, grown, bone)
 
 
 func _arms() -> void:
@@ -236,6 +240,8 @@ func _arms() -> void:
 					path.append(at - out * girth * 0.25 + out * length * t + Vector3(0, -0.22, 0) * length * t * t)
 					radii.append(girth * 0.72 * maxf(0.06, pow(1.0 - t, 0.48)))
 				mesh.tube(path, radii, horn_root, horn_tip, bone, true, 10, Vector3.UP, 0.4, 1.0)
+			if _is_varied("arms", "reaping_claws"):
+				VariationParts.reaping(self, big, bone)
 		"claws", "fists":
 			var heavy: bool = plan.part("arms") == "fists"
 			var palm: float = girth * (1.4 if heavy else 0.9)
@@ -381,6 +387,8 @@ func _tail() -> void:
 			for turn in range(5):
 				var way := Vector3(sin(turn * PI / 4.0), cos(turn * PI / 4.0), -0.25).normalized()
 				mesh.crystal(plan.skin(tip, way) - way * 0.03, way, 0.24 * grown, 0.085 * grown, horn_root, horn_tip, bone, turn in [1, 2, 3])
+			if _is_varied("tail", "axe_tail"):
+				VariationParts.axe(self, tip, grown, bone)
 		"thagomizer":
 			for i in range(3):
 				var place: Dictionary = plan.dorsal(0.82 + 0.07 * i)

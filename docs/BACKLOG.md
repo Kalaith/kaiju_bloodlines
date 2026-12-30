@@ -14,22 +14,14 @@ Add new items here, under a heading of their own.
 
 ## Development queue
 
-Work on one item at a time. Take G5c and G5d in that order,
-then U3 and U4. Each G5 batch
-must work in ordinary play and meet the shared G5 checks below.
-
-- G5c adds two more, including a third silhouette and a cross between a
-  Foundry adaptation and inherited anatomy. Check the same anatomy without
-  the adaptation.
-- G5d adds the final two and compares all eight across matched and unrelated
-  lines, including rare forms and legends.
+Work on one item at a time, U3 and U4 first, then the remaining sections in order.
 
 ## Breeding and discovery
 
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
-sections are in priority order. G1–G4 and B1–B2 have shipped.
-Continue with G5 and U3–U4, then the remaining tasks
+sections are in priority order. G1–G5 and B1–B2 have shipped.
+Continue with U3–U4, then the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
 
@@ -55,16 +47,6 @@ Apply these rules to every item below.
   sequences, existing costs, combat balance and timing. Test save/load at
   the moment each feature matters. For changed save shapes bump `VERSION`
   in `scripts/core/save_game.gd`, drop old saves safely, no migrations.
-
-### 1. Discover traits only breeding can produce
-
-- [ ] **G5. Expand to eight interactions total (G4, U2 for acquired traits).**
-  Include three unmistakable silhouette changes, two that can skip a
-  generation and one combining an acquired trait with inherited anatomy.
-  Ship in small batches with a positive and negative fixture per result.
-  Check overlapping rules, rare forms and legends. Compare matched and
-  unrelated families across seeds to verify that repeating a promising
-  cross is worthwhile and successful offspring are never guaranteed.
 
 ### 2. Let upbringing echo through descendants
 

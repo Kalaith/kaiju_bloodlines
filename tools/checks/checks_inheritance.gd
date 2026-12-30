@@ -25,6 +25,10 @@ func _founders() -> RefCounted:
 		var one: RefCounted = Kaiju.make(Genome.wild(run.rng), 1.0)
 		one.genome.slots.back = [back, back]
 		run._join(one)
+	# Only the back may vary in this family.
+	for one: RefCounted in run.roster:
+		one.genome.slots.horns = ["nose", "nose"]
+		one.genome.slots.tail = ["blade", "blade"]
 	return run
 
 

@@ -5,7 +5,11 @@
 		{"id": "plated_wings", "slot": "back", "angle": 2.85, "name": "Plated wings", "shown": "wings", "hidden": "plates"},
 		{"id": "crested_sail", "slot": "back", "angle": 1.65, "name": "Crested sail", "shown": "sail", "hidden": "spikes"},
 		{"id": "geode_shell", "slot": "back", "angle": 1.65, "name": "Geode shell", "shown": "shell", "hidden": "crystals"},
-		{"id": "forked_tail", "slot": "tail", "angle": 2.6, "name": "Forked tail", "shown": "whip", "hidden": "thagomizer"}
+		{"id": "forked_tail", "slot": "tail", "angle": 2.6, "name": "Forked tail", "shown": "whip", "hidden": "thagomizer"},
+		{"id": "canopy_antlers", "slot": "horns", "angle": 0.35, "name": "Canopy antlers", "shown": "antlers", "hidden": "crown"},
+		{"id": "reaping_claws", "slot": "arms", "angle": 0.7, "name": "Reaping claws", "shown": "broad_claws", "hidden": "scythes"},
+		{"id": "four_horns", "slot": "horns", "angle": 0.45, "name": "Four horns", "shown": "ram", "hidden": "brow"},
+		{"id": "axe_tail", "slot": "tail", "angle": 2.3, "name": "Axe tail", "shown": "club", "hidden": "blade"}
 	],
 	"frames": {
 		"tyrant": {

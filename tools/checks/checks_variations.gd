@@ -186,3 +186,41 @@ func check_two_variations_on_one():
 		and Book.hatch_records(run).all(func(one: Dictionary) -> bool: return one.baby.id == child.id))
 	_check("and saved", Run.problems(JSON.parse_string(JSON.stringify(run.snapshot()))).is_empty())
 	return verdict()
+
+
+## The one that asks for something a parent grew in its life: digging claws from the
+## Foundry, over scythes that were only ever inherited.
+func check_variation_from_a_life():
+	var run: RefCounted = _family(Variations.one("reaping_claws"))
+	var worker: RefCounted = run.roster[0]
+	var mate: RefCounted = run.roster[1]
+	_pure(worker, "arms", "claws")
+	worker.genome.shape.arm_girth = 0.3
+	var before: Array = [0, 0]
+	var after: Array = [0, 0]
+	for counts: Array in [before, after]:
+		for seed_value in range(100):
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			var child: RefCounted = Genome.breed(worker.heritage(), mate.heritage(), 1.0, 1.0, rng)
+			counts[0] += int(child.variation("arms").get("id") == "reaping_claws")
+			counts[1] += int(child.slots.arms == ["claws", "scythes"] and child.variation("arms").is_empty())
+		if counts == before:
+			worker.life["rampage:foundry"] = 6
+			_check("its work calls for digging claws", Growth.called_for(worker) == {"slot": "arms", "part": "broad_claws"})
+			Growth.add(worker, Growth.called_for(worker))
+	print("    reaping claws per 100: before the Foundry %d, after %d" % [before[0], after[0]])
+	_check("the same anatomy without the work never gives it", before[0] == 0 and before[1] > 0, str(before))
+	_check("with it, some children have it and not all", after[0] in range(20, 80), str(after))
+	_check("the worker itself does not", Variations.all_visible(worker).is_empty())
+	var child: RefCounted = _hatch(run, worker, mate, "arms", ["broad_claws", "scythes"])
+	_check("a hatchling has it at once", child != null and Book.first_hatch(run).id == "reaping_claws")
+	return verdict()
+
+
+func check_variations_are_as_many_as_promised():
+	var rows: Array = Genes.data().variations
+	_check("eight in all", rows.size() == 8)
+	_check("outside the back too", rows.filter(func(row: Dictionary) -> bool: return row.slot != "back").size() >= 3)
+	_check("one needs what a life gives", rows.filter(func(row: Dictionary) -> bool: return row.shown in Genes.data().acquired).size() == 1)
+	return verdict()

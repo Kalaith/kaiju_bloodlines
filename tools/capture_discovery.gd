@@ -40,7 +40,7 @@ func tour() -> void:
 	play = main.screens.current
 	await press("firsts")
 	await shot("discovery_firsts")
-	await press("replay")
+	await press("replay_plated_wings")
 	await seconds(1.0)
 	await shot("discovery_replay")
 	await press("back")

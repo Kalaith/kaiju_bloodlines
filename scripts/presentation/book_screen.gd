@@ -416,9 +416,12 @@ func _fill_firsts() -> void:
 	var powers: Array = Powers.data().powers.keys()
 	var last: VBoxContainer = _found(row, "book_powers", found.powers.size(), powers.size(), powers.map(func(id: String) -> Array:
 		return [Powers.data().powers[id].name, ", ".join(found.powers[id].map(func(one: String) -> String: return Genes.element(one).name))] if found.powers.has(id) else []))
+	var hatches := GridContainer.new()
+	hatches.columns = 2
+	last.add_child(hatches)
 	for first: Dictionary in Book.hatch_records(main.run):
-		var key: String = "replay" if first.id == main.run.first_hatch.id else "replay_" + first.id
-		_register(key, last, Style.ui.button(Text.format("book_replay", first), _replay.bind(first.id), false, 20))
+		var see: Button = _register("replay_" + first.id, hatches, Style.ui.button(Text.format("book_replay", first), _replay.bind(first.id), false, 18))
+		see.custom_minimum_size.x = 280
 	last.add_child(Style.ui.label(Text.label("book_realms"), 26, Style.palette.accent))
 	_words(last, Text.format("book_realm", {"realm": found.realm}) if found.realm > 0 else Text.label("book_unknown"), Style.palette.text if found.realm > 0 else Style.palette.muted)
 	last.add_child(Style.ui.label(Text.label("book_worth"), 26, Style.palette.accent))
@@ -429,7 +432,7 @@ func back() -> void:
 	if tab == "compare":
 		open("family", "siblings" if _siblings else "compare")
 	elif tab == "replay":
-		open("firsts", "replay")
+		open("firsts", "replay_" + _replay_id)
 	else:
 		main.open_paddock()
 

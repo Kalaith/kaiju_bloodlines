@@ -48,9 +48,14 @@ and Escape leave Continue untouched. The paddock Lab sells upgrades.
   element, each with a shown and a hidden gene. A hidden gene can return in a
   child (a "throwback"). Body measurements blend between parents. Growth
   potential leans to the better parent, and well-raised parents pass on more.
-- Plated wings can disappear for a generation and return. Each parent
-  passes on a back gene. The combination has no separate carrier flag,
-  and a later appearance leaves the Book's first hatch intact.
+- **Variations** (`variations` in `data/genes.json`, `variations.gd`): eight looks only
+  breeding can give, each from one shown and one hidden gene of a slot, inherited and
+  not mutated. Plated wings, a crested sail and a geode shell on the back, a forked and an
+  axe tail, canopy antlers and four horns, and reaping claws, which also need a parent's
+  digging claws. Any of them can disappear for a generation and return, and one child can
+  have several. Matching parents give one in about four to five of ten eggs. The part keeps
+  its ordinary effect, there is no carrier flag, and wild, store and mutated kaiju never
+  have one. The first hatch of each stays in the Book whatever comes later.
 - **Body** (`scripts/presentation/kaiju/`): `body_plan.gd` turns genes, age and
   training into bones and muscles, `skin_mesher.gd` sculpts one continuous skin
   over them and weights it to the bones, and `hard_parts.gd` seats horns,
