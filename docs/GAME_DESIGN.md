@@ -166,6 +166,15 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   cannot breed, nor can siblings. Eggs lie in a nest at the front of the paddock in the colours
   of the kaiju inside, rocking on their last day, and hatchlings walk out of it.
   Breeding starts from the bar (choose both parents) or a kaiju's own card.
+- A bred kaiju can have a visible variation of a part. It occupies the same
+  slot and has the same combat effects. Its appearance follows the part through
+  changes of form. The first such hatch is saved before the morning scene plays.
+  **Firsts** lets you see the newborn again with the names and day from that
+  morning, even after a rename or departure. Nothing explains the cause.
+- In **Family**, pin up to four relatives and turn them together. They share
+  a scale until you choose **Close-ups**. The Book uses the last known body
+  for a departed relative. **Compare siblings** includes everyone who hatched
+  from the same two known parents. Pins stay in place across pages.
 - The paddock is the home view and the interface: dragging a kaiju to a place
   gives it that job, and clicking it opens a card with everything else. Tired
   kaiju are sent to a giant bed in the middle, which has room for all. A rested kaiju with no job is flagged as idle.

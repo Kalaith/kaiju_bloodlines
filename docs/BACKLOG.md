@@ -25,8 +25,8 @@ Add new items here, under a heading of their own.
 
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
-sections are in priority order. Start with G1–G3 and B1–B2 for a playable
-experiment. Follow with G4, U1–U2, G5 and U3–U4, then the remaining tasks
+sections are in priority order. G1–G3 and B1–B2 shipped together.
+Continue with G4, U1–U2, G5 and U3–U4, then the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
 
@@ -55,21 +55,6 @@ Apply these rules to every item below.
 
 ### 1. Discover traits only breeding can produce
 
-- [ ] **G1. Prove one interaction.** Extend `genome.gd` with one data-defined
-  interaction between inherited traits. Start with plated wings from winged
-  and armoured ancestry. Keep one back slot and preserve the underlying
-  genes and origins. Validate IDs and conflicts. Show a positive cross,
-  reversed parents, a missing prerequisite and ordinary control offspring.
-  Wild generation, store stock and ordinary mutation cannot roll the result.
-- [ ] **G2. Make the result visible (G1).** Render the new variation on the
-  actual body and portraits using `kaiju/wings.gd`. Compare plain and plated
-  wings folded, moving, at hatch and on an adult. Verify the same individual
-  after reload and evolution. No combat bonus or extra occupied body slot.
-- [ ] **G3. Let players notice a first (G2).** Extend `change_scene.gd` and
-  the Book with a replayable view of the first visible example and its name,
-  parents and day. Show only what appeared. Check a repeat hatch, multiple
-  births, a skipped scene and a raid warning on the same morning. The first
-  remains findable after Continue even when daily news has cleared.
 - [ ] **G4. Test inheritance across generations (G1–G3).** Let a combination
   go unexpressed and recur through descendants. Record which underlying
   traits actually passed on. Test a three-generation return, loss of the
@@ -146,16 +131,6 @@ City Confidence. The district celebrates what residents have witnessed.
 
 ### 4. Investigate families in the bloodline book
 
-- [ ] **B1. Compare relatives.** In `book_screen.gd` and `kaiju/portraits.gd`
-  let players pin two to four known relatives, rotate their bodies together
-  and reset the view. Use consistent scale cues and lighting. Check a baby,
-  a large adult and a departed ancestor together. Back returns to the same
-  family member. Never render a concealed feature for comparison.
-- [ ] **B2. Compare a pair's offspring (B1).** In `book.gd` group hatched
-  siblings by the same two known parents in either order. Page large
-  families and open any selection in B1. Test half-siblings, twins or
-  same-day hatches, unhatched eggs, unknown parents and archived siblings.
-  No inferred carrier labels or suggestions for the next pairing.
 - [ ] **B3. Preserve past appearances (B1).** Save compact appearance data
   at birth, adulthood, major evolutions and departure. Rebuild only the
   selected views on demand. Compare before and after a change, reload and

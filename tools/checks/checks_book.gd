@@ -1,6 +1,10 @@
 extends "res://addons/hatchery/testing/check_module.gd"
 ## The bloodline book: ancestry, houses and their end, where mutations began,
 ## titles, and finding one's way in it.
+const SaveGame = preload("res://scripts/core/save_game.gd")
+const AtomicFile = preload("res://addons/hatchery/storage/atomic_file.gd")
+const Expect = preload("res://addons/hatchery/testing/expect.gd")
+const Lab = preload("res://scripts/rules/lab.gd")
 const Run = preload("res://scripts/rules/run.gd")
 const Book = preload("res://scripts/rules/book.gd")
 const Genes = preload("res://scripts/rules/genes.gd")
@@ -177,6 +181,15 @@ func check_first_hatch_survives():
 	_check("fixed cross", not child.back_variation().is_empty())
 	for days: int in [1, 1, 2]:
 		run.eggs.append({"genome": child.snapshot(), "parents": [1, 2], "days": days})
+	var sandbox: RefCounted = Lab.new_game(12)
+	sandbox.parent_a.genome.slots.back = ["wings", "wings"]
+	sandbox.parent_b.genome.slots.back = ["plates", "plates"]
+	var observed: bool = false
+	for i in range(32):
+		if not sandbox.breed().genome.back_variation().is_empty():
+			observed = true
+			break
+	_check("sandbox cannot teach a campaign", observed and run.first_hatch.is_empty())
 	var first_id: int = run.next_id
 	run = Run.from_snapshot(JSON.parse_string(JSON.stringify(run.snapshot())))
 	_check("nothing until hatch", Book.first_hatch(run).is_empty())
@@ -189,9 +202,22 @@ func check_first_hatch_survives():
 	_check("later hatch cannot overwrite", run.first_hatch == record)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(run.snapshot()))
 	_check("save valid", Run.problems(saved).is_empty(), str(Run.problems(saved)))
-	var loaded: RefCounted = Run.from_snapshot(saved)
+	var path: String = Expect.scratch_path("book_first_hatch.json")
+	AtomicFile.remove_all(path)
+	SaveGame.use_path(path)
+	_check("first written", SaveGame.save_run(run), SaveGame.last_error())
+	var loaded: RefCounted = SaveGame.load_run()
+	SaveGame.use_path()
+	AtomicFile.remove_all(path)
+	_check("first loaded", loaded != null)
+	if loaded == null:
+		return verdict()
 	var first: Dictionary = Book.first_hatch(loaded)
 	_check("original body after continue", loaded.news.is_empty() and first.baby.growth == 0 and first.baby.forms.is_empty() and first.baby.id == first_id)
+	_check("first retains birth names", first.name == record.child.genome.name and [first.a, first.b] == record.parents)
+	_check("body follows the current form", Run.Knowledge.visible_back(loaded.find(first_id)).is_empty())
+	loaded.find(first_id).forms.append("overlord")
+	_check("wing detail returns with wings", Run.Knowledge.visible_back(loaded.find(first_id)).name == first.trait)
 	saved.first_hatch.parents = []
 	_check("reject damaged first", not Run.problems(saved).is_empty())
 	return verdict()
