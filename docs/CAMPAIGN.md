@@ -47,6 +47,8 @@ Rules in `boss.gd`, content in `data/bosses.json`, growths in `kaiju/boss_parts.
 
 - Bosses are tuned against `tools/checks/checks_realms.gd`, a trainer who never stops:
   the best three it has win about half the time, more with the right teams.
+  Old Smokestack is gentler, as the first: such a lab wins about nine in ten, and three
+  evolved guards of strength 150 without a matchup win about two in three.
 
 - The World Eater's day stands in the heading from the first day; its button tells
   what is known. A boss is sighted 15 days ahead: Pip says so, and a second button
@@ -73,6 +75,7 @@ Rules in `boss.gd`, content in `data/bosses.json`, growths in `kaiju/boss_parts.
 ## How ways to play compare
 
 `tools/compare_strategies.gd`, ten fixed seeds to day 250, bots that pick no matchups:
+(Measured before Old Smokestack was weakened, so night 50 is now won more often.)
 
 | Way | Spent | Raids lost | Fallen | Bosses 50/100/150/200/250 | Best realm |
 |---|---:|---:|---:|---|---:|

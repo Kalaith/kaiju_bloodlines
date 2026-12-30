@@ -17,7 +17,7 @@
 			"element": "fire", "form": "ravager", "hide": 0, "realm": 0, "size": 1.75,
 			"shape": {"pitch": 58, "plant": 1, "torso": 1.35, "chest": 0.95, "hips": 0.5, "neck": 0.55, "head": 1.2, "arm": 2.0, "arm_girth": 0.4, "leg": 0.75, "leg_girth": 0.34, "tail": 0.7, "tail_girth": 0.26},
 			"parts": {"head": "hammer", "horns": "none", "arms": "fists", "back": "spikes", "tail": "club", "organ": "breath", "limbs": "none", "pattern": "scales"},
-			"stats": {"power": 75, "guard": 70, "reflex": 25, "endurance": 80}, "might": 1.42,
+			"stats": {"power": 75, "guard": 70, "reflex": 25, "endurance": 80}, "might": 1.2,
 			"trait": {"taken": 0.78, "frail": 0.75},
 			"names": {"frail": "Cracked furnace"}
 		},

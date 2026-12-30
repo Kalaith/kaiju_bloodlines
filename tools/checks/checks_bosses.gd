@@ -218,7 +218,7 @@ func check_damaged_boss_nights_are_refused():
 ## then. Two unlike ones beat each boss, and the wrong ones do not.
 func check_ordinary_teams_beat_every_boss():
 	var cases: Dictionary = {
-		"smokestack": [180, [["water", "fortress", "wyvern", "wyvern"], ["void", "reaper", "asura", "behemoth"]], ["nature", "wyvern", "reaper", "asura"]],
+		"smokestack": [150, [["water", "fortress", "wyvern", "wyvern"], ["void", "reaper", "asura", "behemoth"]], ["nature", "wyvern", "reaper", "asura"]],
 		"whiteout": [370, [["nature", "fortress", "behemoth", "juggernaut"], ["fire", "hydra", "overlord", "fortress"]], ["electric", "wyvern", "reaper", "wyvern"]],
 		"conductor": [660, [["nature", "fortress", "wyvern", "wyvern"], ["fire", "fortress", "behemoth", "juggernaut"]], ["water", "wyvern", "wyvern", "wyvern"]],
 		"world_eater": [1200, [["electric", "fortress", "behemoth", "juggernaut"], ["poison", "hydra", "overlord", "fortress"]], ["fire", "wyvern", "wyvern", "wyvern"]],
@@ -239,8 +239,8 @@ func check_ordinary_teams_beat_every_boss():
 ## Each weakness, by itself, does what its text says.
 func check_weaknesses_are_real():
 	var trio: Callable = func(element: String, forms: Array, strength: int) -> Array: return forms.map(func(form: String) -> RefCounted: return _guard(element, form, strength))
-	var wet: float = _wins(trio.call("water", ["wyvern", "asura", "reaper"], 165), Boss.company("smokestack"))
-	var dry: float = _wins(trio.call("poison", ["wyvern", "asura", "reaper"], 165), Boss.company("smokestack"))
+	var wet: float = _wins(trio.call("water", ["wyvern", "asura", "reaper"], 140), Boss.company("smokestack"))
+	var dry: float = _wins(trio.call("poison", ["wyvern", "asura", "reaper"], 140), Boss.company("smokestack"))
 	_check("Old Smokestack fears water", wet > dry + 0.3, "%.2f, %.2f" % [wet, dry])
 	var first: float = _wins(trio.call("poison", ["fortress", "wyvern", "wyvern"], 520), Boss.company("conductor"), 48)
 	var last: float = _wins(trio.call("poison", ["wyvern", "wyvern", "fortress"], 520), Boss.company("conductor"), 48)
