@@ -116,7 +116,7 @@ static func warning(run: RefCounted) -> int:
 ## Everyone on watch who would fight tonight, in the order they meet the raiders.
 static func guards(run: RefCounted) -> Array[RefCounted]:
 	return in_order(run, run.roster.filter(func(kaiju: RefCounted) -> bool:
-		return kaiju.job == WATCH and kaiju.id not in run.party and not run.too_tired(kaiju, WATCH)))
+		return kaiju.job == WATCH and not run.is_out(kaiju.id) and not run.too_tired(kaiju, WATCH)))
 
 
 ## Those the player has put in order first, then the rest as they are in the roster.

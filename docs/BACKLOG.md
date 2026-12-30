@@ -20,7 +20,7 @@ Work on one item at a time, in the order of the sections.
 
 The player supplies the question, chooses the parents and decides what to
 try next. Let a surprising hatch lead to another experiment. These five
-sections are in priority order. G1–G5, U1–U4 and B1–B2 have shipped.
+sections are in priority order. G1–G5, U1–U4, C1–C4 and B1–B2 have shipped.
 Continue with the remaining tasks
 in order. Task IDs mark dependencies. Keep IDs in commit or verification
 notes when removing shipped items so later tasks can find their prerequisites.
@@ -53,31 +53,11 @@ Apply these rules to every item below.
 Prototype the Night Market first. Keep this optional and separate from
 City Confidence. The district celebrates what residents have witnessed.
 
-- [ ] **C1. Choose a Night Market favourite.** Count completed visits by
-  individual ID using `life.gd` and `city_hall.gd`. Start with three visits
-  in data. Test a weak regular beating a powerful newcomer, a cancelled
-  assignment, shared crews, a tie and a rename. Persist one favourite
-  without adding a popularity bar or disclosing the selection rule.
-- [ ] **C2. Make adoption visible (C1).** Give the favourite a one-time
-  personalised gift from the traders and put its likeness on a district
-  banner in `kaiju/skyline.gd`. Check focus, reload and visibility alongside
-  district damage, the existing billboard and boss omens. No repeated gift.
-- [ ] **C3. Offer a festival (C2).** Let the player spend one working day
-  with the traders or decline freely. Show the time cost, scheduling
-  conflicts and Watch consequences before acceptance. Give a small local
-  keepsake and a visible celebration. Verify no double assignment, lost
-  guard without warning, repeat payout or penalty for declining.
-- [ ] **C4. Remember the family (C2).** Acknowledge a first offspring and
-  commemorate a retired or fallen favourite. Recognise a later descendant
-  by a visible resemblance and already known lineage. Test a lookalike
-  stranger, concealed ancestry, a renamed descendant and a new favourite
-  alongside the old memorial. Never reveal an unknown wild relative.
-- [ ] **C5. Evaluate the prototype (C3–C4).** Extend `capture_city_hall.gd`
-  through adoption, invitation, departure and descendant return. Verify
-  that ignoring it leaves ordinary play intact. Prepare a short unprompted
-  playtest measuring favourite recall, voluntary attendance and whether anyone
-  returns with family. Keep human observations separate from scripted checks.
-  Continue independent Book and wilds tasks while awaiting feedback on C6.
+C1–C4 have shipped, and so has the scripted half of C5.
+
+- [ ] **C5. Playtest the prototype.** Needs people. Run
+  `docs/PLAYTEST_NIGHT_MARKET.md` and write the results there. Continue
+  independent Book and wilds tasks while awaiting feedback on C6.
 - [ ] **C6. Expand only if the family connection works (C5).** Give Foundry,
   Reservoir and Towers distinct preferences based on witnessed deeds, gifts
   and memorials. Test one district at a time. Prototype a living mascot

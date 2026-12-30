@@ -170,7 +170,7 @@ func name_all(here: Array, colours: Dictionary) -> void:
 ## A word on what its place does not already show, or "". Having nothing to do
 ## is a sign beside its name.
 func _state(kaiju: RefCounted) -> String:
-	if kaiju.id in run.party:
+	if run.is_out(kaiju.id):
 		return ""
 	var place: Dictionary = Meadow.place_of(run, kaiju)
 	if not place.is_empty():

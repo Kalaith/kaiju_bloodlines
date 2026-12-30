@@ -28,6 +28,7 @@ const LabPanel = preload("res://scripts/presentation/ui/lab_panel.gd")
 const Mood = preload("res://scripts/rules/mood.gd")
 const Sound = preload("res://scripts/presentation/sound.gd")
 const Places = preload("res://scripts/presentation/ui/places.gd")
+const MarketLetter = preload("res://scripts/presentation/ui/market_letter.gd")
 const DropTarget = preload("res://scripts/presentation/ui/drop_target.gd")
 const PaddockLabels = preload("res://scripts/presentation/ui/paddock_labels.gd")
 const FloatText = preload("res://addons/hatchery/fx/float_text.gd")
@@ -187,11 +188,15 @@ func show_paddock() -> void:
 	stage.city.smoke_over(main.run.worked, main.run.damaged)
 	stage.city.show_confidence(CityHall.look(main.run.confidence))
 	stage.skyline.show_look(CityHall.look(main.run.confidence), CityHall.star(main.run), main.portraits)
+	stage.skyline.show_banners(MarketLetter.Favourites.banners(main.run, "night_market"), main.portraits)
 	stage.show_boss(Boss.nearing(main.run))
 	stage.moods = Mood.all(main.run)
 	stage.needs = Mood.needs(main.run)
 	var built: Array = Machines.works().filter(func(id: String) -> bool: return id in main.run.works)
-	stage.show_all(here, main.run.party, main.run.eggs, worn, main.run.machines, elders, built)
+	var out: Array[int] = main.run.party.duplicate()
+	if main.run.guest != 0:
+		out.append(main.run.guest)
+	stage.show_all(here, out, main.run.eggs, worn, main.run.machines, elders, built)
 	stage.grounds.tint_facilities(main.run.infusions)
 	var colours: Dictionary = {}
 	for kaiju: RefCounted in here:
@@ -442,7 +447,7 @@ func _drop(at: Vector2) -> void:
 		return
 	var block: String = places.block(kaiju, place)
 	if block != "":
-		var prior: String = CITY if kaiju.id in main.run.party else kaiju.job
+		var prior: String = CITY if kaiju.id in main.run.party else ("festival" if kaiju.id == main.run.guest else kaiju.job)
 		main.hints.turned_down(Style.resident(kaiju, main.run.living()), places.name_of(place), block)
 		_heading.fill(main.run)
 		_hand.rejected(at, places.promise(kaiju, place), Style.resident(kaiju, main.run.living()), places.name_of(prior))
@@ -613,6 +618,7 @@ func _on_report_read() -> void:
 func _celebrate() -> void:
 	if Campaign.is_due(main.run):
 		add_child(CampaignEnd.new(self, buttons.next))
+	MarketLetter.open_next.call_deferred(self)
 
 
 ## A click on the paddock: opens that kaiju's card, or picks the mate being
@@ -697,6 +703,7 @@ func _end_day() -> void:
 func _wake() -> void:
 	_float_gains()
 	buttons[_morning_focus()].grab_focus.call_deferred()
+	MarketLetter.open_next.call_deferred(self)
 
 
 func _morning_focus() -> String:

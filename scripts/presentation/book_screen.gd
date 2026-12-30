@@ -9,6 +9,7 @@ const Genes = preload("res://scripts/rules/genes.gd")
 const Life = preload("res://scripts/rules/life.gd")
 const Powers = preload("res://scripts/rules/powers.gd")
 const Legends = preload("res://scripts/rules/legends.gd")
+const MarketLetter = preload("res://scripts/presentation/ui/market_letter.gd")
 const Book = preload("res://scripts/rules/book.gd")
 const Variations = preload("res://scripts/rules/variations.gd")
 
@@ -272,6 +273,9 @@ func _fill_life(one: Dictionary, y: float) -> void:
 	heading.custom_minimum_size.x = 520
 	box.add_child(heading)
 	_words(box, Text.counted("book_life", {"generation": kaiju.genome.generation, "age": kaiju.age, "fate": _fate(one)}, "age"), Style.palette.text)
+	var kept: String = MarketLetter.keepsakes(book.run, one.id)
+	if kept != "":
+		_words(box, kept, Style.palette.good)
 	var roots: Array = book.blood(one.id).keys()
 	roots.sort_custom(func(a: int, b: int) -> bool: return book.blood(one.id)[a] > book.blood(one.id)[b])
 	if kaiju.parents.is_empty():

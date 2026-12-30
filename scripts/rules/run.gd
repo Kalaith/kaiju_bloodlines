@@ -30,6 +30,7 @@ const Growth = preload("res://scripts/rules/growth.gd")
 const Leaving = preload("res://scripts/rules/leaving.gd")
 const Wilds = preload("res://scripts/rules/wilds.gd")
 const Variations = preload("res://scripts/rules/variations.gd")
+const Favourites = preload("res://scripts/rules/favourites.gd")
 ## News of an ordinary day, shown over the kaiju itself and not written out.
 const DAILY: Array[String] = ["news_trained", "news_exhausted", "news_watched", "news_facility"]
 
@@ -61,6 +62,10 @@ var eggs: Array[Dictionary] = []
 ## keep their jobs and are back at them tomorrow.
 var party: Array[int] = []
 var district: int = 0
+## Who is at a district's festival today, or 0 (see favourites.gd).
+var guest: int = 0
+var favourites: Dictionary = {}
+var letters: Array = []
 ## Last night's rampage: {district, element, amount, paid, premium, thanks, tales: [{name, gained}],
 ## crew: [each kaiju as it was on the job]},
 ## or empty. Not saved, like the news.
@@ -164,6 +169,17 @@ func anyone(id: int) -> RefCounted:
 	return find(id)
 
 
+## Whether it spends today in the city, and not at its job.
+func is_out(id: int) -> bool:
+	return id in party or (id != 0 and id == guest)
+
+
+## Whatever else it is given to do today, it does not go to the festival as well.
+func _excuse(id: int) -> void:
+	if guest == id:
+		guest = 0
+
+
 func current() -> RefCounted:
 	return find(selected)
 
@@ -177,6 +193,7 @@ func set_job(kaiju: RefCounted, job: String) -> bool:
 		return false
 	kaiju.job = job
 	party.erase(kaiju.id)
+	_excuse(kaiju.id)
 	return true
 
 
@@ -211,7 +228,7 @@ func company(kaiju: RefCounted, job: String) -> Dictionary:
 	if job not in Genes.STATS or too_tired(kaiju, job):
 		return best
 	for other in roster:
-		if other == kaiju or other.job != job or too_tired(other, job) or other.id in party:
+		if other == kaiju or other.job != job or too_tired(other, job) or is_out(other.id):
 			continue
 		var found: Dictionary = {"kind": "spar", "partner": other, "worth": Balance.number("ground.spar"), "tires": 0 if Machines.worth(self, "spar_free", job) > 0.0 else Balance.integer("ground.spar_fatigue")}
 		if other.forms.size() > kaiju.forms.size():
@@ -408,7 +425,7 @@ func buy_baby(slot: int) -> bool:
 
 
 func idle() -> Array[RefCounted]:
-	return roster.filter(func(kaiju: RefCounted) -> bool: return kaiju.is_idle() and kaiju.id not in party)
+	return roster.filter(func(kaiju: RefCounted) -> bool: return kaiju.is_idle() and not is_out(kaiju.id))
 
 
 # --- rampages ---
@@ -444,6 +461,7 @@ func rampage_block(kaiju: RefCounted) -> String:
 func join_party(kaiju: RefCounted) -> bool:
 	if rampage_block(kaiju) != "":
 		return false
+	_excuse(kaiju.id)
 	if kaiju.id not in party:
 		party.append(kaiju.id)
 	return true
@@ -539,7 +557,7 @@ func next_day() -> void:
 	var together: Array = roster.map(func(kaiju: RefCounted) -> Dictionary: return company(kaiju, kaiju.job))
 	Facilities.prepare_lessons(self, together)
 	for i in range(roster.size()):
-		if roster[i].id not in party:
+		if not is_out(roster[i].id):
 			_spend_day(roster[i], together[i])
 	Facilities.finish_day(self)
 	_rampage()
@@ -573,6 +591,7 @@ func next_day() -> void:
 			_first(["species", kin], float(Legends.data().species_first), Legends.one(kin).species)
 	eggs = waiting
 	sold.clear()
+	Favourites.night(self)
 
 
 ## What a child gives away about its parents, as news.
@@ -632,7 +651,7 @@ func _grow_up(kaiju: RefCounted) -> void:
 ## What it is made of may have moved far enough to make it something else.
 func _perhaps_turn(kaiju: RefCounted) -> void:
 	var was: String = Genes.element(kaiju.element()).name
-	var what: String = Attune.night(kaiju, kaiju.id not in party and (kaiju.job in ["rest", "spa"] or Machines.worth(self, "heals", kaiju.job) > 0.0), rng)
+	var what: String = Attune.night(kaiju, not is_out(kaiju.id) and (kaiju.job in ["rest", "spa"] or Machines.worth(self, "heals", kaiju.job) > 0.0), rng)
 	if what == "":
 		return
 	var now: String = kaiju.element()

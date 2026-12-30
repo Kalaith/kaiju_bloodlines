@@ -27,7 +27,7 @@ static func of(run: RefCounted, kaiju: RefCounted) -> Dictionary:
 	if kaiju in Meadow.kaiju_in(run):
 		# The old doze through one day in three.
 		return _is(ASLEEP if (run.day + kaiju.id) % 3 == 0 else CALM)
-	if kaiju.id in run.party or kaiju.id == 0:
+	if run.is_out(kaiju.id) or kaiju.id == 0:
 		return _is(CALM)
 	var rests: bool = _rests(run, kaiju)
 	if rests and kaiju.fatigue >= (SLEEPY if kaiju.is_adult() else SLEEPY_YOUNG):
@@ -58,7 +58,7 @@ static func _is(mood: String, with: int = 0, name: String = "") -> Dictionary:
 
 
 static func _rests(run: RefCounted, kaiju: RefCounted) -> bool:
-	return kaiju.id not in run.party and (kaiju.job == "rest" or run.too_tired(kaiju, kaiju.job))
+	return not run.is_out(kaiju.id) and (kaiju.job == "rest" or run.too_tired(kaiju, kaiju.job))
 
 
 ## Both rest, and in the same place: nobody leaves its ground for company.

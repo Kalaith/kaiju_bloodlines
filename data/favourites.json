@@ -1,0 +1,6 @@
+{
+	"districts": {"night_market": {"visits": 3}},
+	"invite": {"first": 3, "again": 10},
+	"resemblance": 2,
+	"gifts": ["horns", "tail", "head"]
+}

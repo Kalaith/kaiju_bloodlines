@@ -12,11 +12,13 @@ const Champions = preload("res://scripts/rules/champions.gd")
 const Boss = preload("res://scripts/rules/boss.gd")
 const CityHall = preload("res://scripts/rules/city_hall.gd")
 const Knowledge = preload("res://scripts/rules/knowledge.gd")
+const Favourites = preload("res://scripts/rules/favourites.gd")
 const Variations = preload("res://scripts/rules/variations.gd")
 
 
 static func snapshot(run: RefCounted) -> Dictionary:
 	return {"first_hatch": run.first_hatch.duplicate(true), "other_hatches": run.other_hatches.duplicate(true),
+		"favourites": run.favourites.duplicate(true), "letters": run.letters.duplicate(true), "guest": run.guest,
 		"infusions": run.infusions.duplicate(true),
 		"day": run.day, "selected": run.selected, "next_id": run.next_id, "essence": run.essence.duplicate(), "funds": run.funds, "confidence": run.confidence, "machines": run.machines.duplicate(), "works": run.works.duplicate(), "seen": run.seen.duplicate(),
 		"roster": run.roster.map(func(kaiju: RefCounted) -> Dictionary: return kaiju.snapshot()),
@@ -34,6 +36,12 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 	run.loaded_today = true
 	run.first_hatch = data.first_hatch.duplicate(true)
 	run.other_hatches = data.other_hatches.duplicate(true)
+	run.favourites = Favourites.restore(data.favourites)
+	run.letters = data.letters.duplicate(true)
+	for letter: Dictionary in run.letters:
+		for key: String in ["id", "other", "day"]:
+			letter[key] = int(letter[key])
+	run.guest = int(data.guest)
 	run.day = int(data.day)
 	run.selected = int(data.selected)
 	run.next_id = int(data.next_id)
@@ -86,7 +94,7 @@ static func from_snapshot(data: Dictionary) -> RefCounted:
 
 static func problems(data: Dictionary) -> Array[String]:
 	var errors: Array[String] = []
-	for key: String in ["day", "selected", "next_id", "seed", "bloodline", "raid_day", "raid_rank", "raid_exile", "funds", "rematch", "saved_on"]:
+	for key: String in ["day", "selected", "next_id", "seed", "bloodline", "raid_day", "raid_rank", "raid_exile", "funds", "rematch", "saved_on", "guest"]:
 		if not Genome._number(data.get(key)):
 			errors.append("save: %s is damaged" % key)
 	if not Genome._number(data.get("rank", 0)) or data.get("rank", 0) < 0:
@@ -125,6 +133,10 @@ static func problems(data: Dictionary) -> Array[String]:
 	if not data.get("party") is Array or data.party.size() > int(Rampage.data().team_size) \
 			or not data.party.all(func(id: Variant) -> bool: return Genome._number(id) and int(id) in ids):
 		errors.append("save: the party is damaged")
+	if int(data.guest) != 0 and (int(data.guest) not in ids or (data.get("party") is Array and data.party.any(func(id: Variant) -> bool: return Genome._number(id) and int(id) == int(data.guest)))):
+		errors.append("save: the festival guest is damaged")
+	if not Favourites.is_sound(data.get("favourites"), data.get("letters")):
+		errors.append("save: the local favourites are damaged")
 	if not Genome._number(data.get("district")) or int(data.district) < 0 or int(data.district) >= int(Rampage.data().offers) + int(CityHall.has_premium(int(data.confidence))):
 		errors.append("save: the district is damaged")
 	for egg: Variant in data.eggs:

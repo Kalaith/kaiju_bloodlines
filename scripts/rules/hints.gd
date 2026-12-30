@@ -120,6 +120,6 @@ static func _overlooked(run: RefCounted) -> String:
 	if run.day < SETTLED:
 		return ""
 	for stat: String in Genes.STATS:
-		if not _is_used(run, stat) and run.roster.any(func(one: RefCounted) -> bool: return one.id not in run.party and not run.too_tired(one, stat) and run.ground_block(one, stat) == ""):
+		if not _is_used(run, stat) and run.roster.any(func(one: RefCounted) -> bool: return not run.is_out(one.id) and not run.too_tired(one, stat) and run.ground_block(one, stat) == ""):
 			return stat
 	return ""

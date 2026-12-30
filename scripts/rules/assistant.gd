@@ -31,7 +31,7 @@ static func briefing(run: RefCounted, hints: RefCounted = null) -> Dictionary:
 	if Raid.is_near(run):
 		if Raid.guards(run).is_empty():
 			for adult: RefCounted in run.roster:
-				if adult.is_adult() and adult.id not in run.party and not run.too_tired(adult, Raid.WATCH) and run.ground_block(adult, Raid.WATCH) == "":
+				if adult.is_adult() and not run.is_out(adult.id) and not run.too_tired(adult, Raid.WATCH) and run.ground_block(adult, Raid.WATCH) == "":
 					return _line("pip_first_raid" if hints != null and hints.needs_guard(run) else "pip_unguarded", {"name": adult.genome.name}, adult.id, "worried")
 			return _line("pip_no_guard", {}, 0, "worried")
 		if run.day == run.raid_day:
@@ -113,7 +113,7 @@ static func training(run: RefCounted, one: RefCounted) -> Dictionary:
 			continue
 		var room: int = one.ceiling(stat) - one.stat_value(stat)
 		result.rooms[stat] = room
-		if room > most and one.id not in run.party and not one.has_peaked() and not run.too_tired(one, stat) and run.ground_block(one, stat) == "":
+		if room > most and not run.is_out(one.id) and not one.has_peaked() and not run.too_tired(one, stat) and run.ground_block(one, stat) == "":
 			most = room
 			result.best = stat
 	return result

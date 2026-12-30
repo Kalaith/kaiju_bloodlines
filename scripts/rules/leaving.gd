@@ -65,6 +65,7 @@ static func _go(run: RefCounted, kaiju: RefCounted, how: String) -> void:
 static func take_out(run: RefCounted, kaiju: RefCounted) -> void:
 	run.roster.erase(kaiju)
 	run.party.erase(kaiju.id)
+	run._excuse(kaiju.id)
 	run.team.erase(kaiju.id)
 	if run.selected == kaiju.id:
 		run.selected = run.roster[0].id

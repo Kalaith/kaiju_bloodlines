@@ -21,6 +21,7 @@ const PairPlan = preload("res://scripts/presentation/ui/pair_plan.gd")
 const Mood = preload("res://scripts/rules/mood.gd")
 const GenesList = preload("res://scripts/presentation/ui/genes_list.gd")
 
+const MarketLetter = preload("res://scripts/presentation/ui/market_letter.gd")
 const Icon = preload("res://scripts/presentation/ui/icon.gd")
 
 const SMALL: int = 20
@@ -180,6 +181,9 @@ func _fill_heading(kaiju: RefCounted) -> void:
 	row.move_child(sign, 1)
 	if Book.title(kaiju) != "":
 		_note("%s %s" % [kaiju.genome.name, Book.title(kaiju)], Style.palette.good)
+	var kept: String = MarketLetter.keepsakes(screen.main.run, kaiju.id)
+	if kept != "":
+		_note(kept, Style.palette.good)
 	var strength: HBoxContainer = Style.ui.hbox(6)
 	_box.add_child(strength)
 	strength.add_child(Style.ui.label(Text.format("fight_strength", {"strength": Style.short(kaiju.strength())}), SMALL, Style.palette.accent))
@@ -387,7 +391,9 @@ func _bar(title: String, value: float, most: float, text: String, colour: Color,
 func _fill_today(kaiju: RefCounted) -> void:
 	if kaiju.insight >= 1.0:
 		_note(Text.format("play_insight", {"insight": floori(kaiju.insight)}))
-	if kaiju.id in screen.main.run.party:
+	if kaiju.id == screen.main.run.guest:
+		_note(Text.label("market_today"), Style.palette.good)
+	elif kaiju.id in screen.main.run.party:
 		_note(Text.label("play_going_out"), Style.palette.good)
 	elif screen.main.run.too_tired(kaiju, kaiju.job):
 		_note(Text.label("play_will_rest"), Style.palette.warn)
@@ -410,7 +416,7 @@ func _fill_today(kaiju: RefCounted) -> void:
 
 func _facility_link(kaiju: RefCounted) -> void:
 	var place: String = kaiju.job
-	if place in Machines.FACILITIES and kaiju.id not in screen.main.run.party:
+	if place in Machines.FACILITIES and not screen.main.run.is_out(kaiju.id):
 		_add("visit_" + place, Text.format("facility_visit", {"name": Machines.one(place).name}), screen.open_machines.bind(place))
 	elif page == "essence":
 		_note(Text.label("facility_help"))

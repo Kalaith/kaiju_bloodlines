@@ -196,6 +196,21 @@ Numbers are in `data/balance.json`; rules in `run.gd` and `kaiju.gd`.
   Eggs and absent kaiju keep their places. Stock follows the seed and day, and sold
   places stay sold after a reload. No kaiju follow a demolition crew home.
 
+### The Night Market's favourite
+
+- Apart from City Confidence, the Night Market takes to one kaiju (`favourites.gd`,
+  `data/favourites.json`): of the crew that just worked there, whoever has worked there most,
+  from three jobs on. The game never says why. Ties go to the one longest in the lab.
+- The favourite gets one personal present, a banner by the market's gate, and three days later an
+  invitation to the lantern festival. Going takes the whole day and brings a paper lantern, once.
+  The letter lists what it would miss, Watch and a raid tonight included. Staying home costs
+  nothing, and they ask again after ten days. Giving the guest anything else to do cancels it.
+- The market greets its first child, keeps a retired or lost favourite's banner beside the next
+  one's, and puts an exile's away. A crew member with a favourite in its known line that shares two
+  visible parts with it is recognised once. A lookalike without the line, or family without the
+  looks, is not mentioned.
+- None of it pays, costs or uses the run's luck. Letters are saved until read.
+
 ## Facilities
 
 Buy permanent facilities under Lab > Facilities. Drag a kaiju onto the new

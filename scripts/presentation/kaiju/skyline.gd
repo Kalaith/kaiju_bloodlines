@@ -29,9 +29,11 @@ var _built: Node3D
 var _jibs: Array[Node3D] = []
 var _balloons: Array[Node3D] = []
 var _time: float = 0.0
-## Filled by the portrait maker, then shown on the board.
-var _picture: TextureRect
-var _paper: StandardMaterial3D
+## Pictures the portrait maker fills, and the papers they are then shown on.
+var _frames: Array[Array] = []
+## A district's favourite and whom it remembers, on banners by its gate.
+var _hung: Node3D
+var _hung_for: String = ""
 
 
 ## Shows a look of the city, with the `star` (or null) on the billboard of a party.
@@ -46,7 +48,6 @@ func show_look(look: int, star: RefCounted, portraits: Node) -> void:
 		_built.queue_free()
 	_jibs.clear()
 	_balloons.clear()
-	_paper = null
 	_built = Node3D.new()
 	add_child(_built)
 	_open_shops()
@@ -66,9 +67,11 @@ func _process(delta: float) -> void:
 		_jibs[i].rotation.y = 0.9 * sin(_time * 0.17 + i * 2.0) + i
 	for i in range(_balloons.size()):
 		_balloons[i].rotation.z = 0.12 * sin(_time * 0.9 + i * 1.3)
-	if _paper != null and _picture != null and _picture.texture != null and _paper.albedo_texture == null:
-		_paper.albedo_texture = _picture.texture
-		_paper.albedo_color = Color.WHITE
+	_frames = _frames.filter(func(one: Array) -> bool: return is_instance_valid(one[0]))
+	for one: Array in _frames:
+		if one[0].texture != null and one[1].albedo_texture == null:
+			one[1].albedo_texture = one[0].texture
+			one[1].albedo_color = Color.WHITE
 
 
 # --- the shops ---
@@ -219,14 +222,18 @@ func _celebrate() -> void:
 		if i % 2 == 0:
 			_let_up_balloon(from + Vector3(0.6, -1.7, 0.3), i)
 	Grounds._boxes(_built, Color("e8e2d2"), poles)
-	var paper: CPUParticles3D = Tracks.dust(140)
+	_throw_paper(_built, Vector3(0, 5.0, -20.5), Vector3(18.0, 0.6, 2.5), 140)
+
+
+static func _throw_paper(onto: Node3D, at: Vector3, room: Vector3, count: int) -> void:
+	var paper: CPUParticles3D = Tracks.dust(count)
 	paper.one_shot = false
 	paper.explosiveness = 0.0
 	paper.lifetime = 6.0
 	paper.preprocess = 6.0
-	paper.position = Vector3(0, 5.0, -20.5)
+	paper.position = at
 	paper.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	paper.emission_box_extents = Vector3(18.0, 0.6, 2.5)
+	paper.emission_box_extents = room
 	paper.direction = Vector3(0.2, -1, 0)
 	paper.initial_velocity_min = 0.5
 	paper.initial_velocity_max = 0.9
@@ -243,7 +250,7 @@ func _celebrate() -> void:
 	many.offsets = [0.0, 0.2, 0.4, 0.6, 0.8]
 	many.colors = FLAGS
 	paper.color_initial_ramp = many
-	_built.add_child(paper)
+	onto.add_child(paper)
 	paper.emitting = true
 
 
@@ -268,21 +275,90 @@ func _raise_board(star: RefCounted, portraits: Node) -> void:
 	Grounds._boxes(board, Color("4a4f58"), [[Vector3(-1.9, 0.5, -0.1), Vector3(0.18, 1.0, 0.18)], [Vector3(1.9, 0.5, -0.1), Vector3(0.18, 1.0, 0.18)]])
 	Grounds._boxes(board, Color("ffd24a"), [[Vector3(0, 2.05, -0.08), Vector3(5.9, 2.5, 0.14)]])
 	Grounds._boxes(board, Color("1d3a55"), [[Vector3(0, 2.05, 0.0), Vector3(5.65, 2.25, 0.1)]])
-	_picture = TextureRect.new()
-	_picture.hide()
-	_built.add_child(_picture)
-	_paper = Grounds.plain(Color(1, 1, 1, 0), true)
-	_paper.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var quad := QuadMesh.new()
-	quad.size = Vector2(2.2, 2.2)
-	quad.material = _paper
-	var face := MeshInstance3D.new()
-	face.mesh = quad
-	face.position = Vector3(-1.65, 2.05, 0.07)
-	board.add_child(face)
-	portraits.ask(star, _picture)
+	_portray(star, board, Vector3(-1.65, 2.05, 0.07), 2.2, portraits)
 	_write(board, star.genome.name, Vector3(1.1, 2.6, 0.08), 0.86, Style.palette.accent, 3.1)
 	_write(board, Text.label("hall_star"), Vector3(1.1, 1.65, 0.08), 0.52, Color("f4ead6"), 3.1)
+
+
+## Its picture, once it is made, on a clear square.
+func _portray(kaiju: RefCounted, onto: Node3D, at: Vector3, wide: float, portraits: Node) -> void:
+	var picture := TextureRect.new()
+	picture.hide()
+	onto.add_child(picture)
+	var paper: StandardMaterial3D = Grounds.plain(Color(1, 1, 1, 0), true)
+	paper.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_frames.append([picture, paper])
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * wide
+	quad.material = paper
+	var face := MeshInstance3D.new()
+	face.mesh = quad
+	face.position = at
+	onto.add_child(face)
+	portraits.ask(kaiju, picture)
+
+
+# --- a district's own ---
+
+## Hangs a cloth for each of `banners` (see favourites.banners) by the Night
+## Market's gate. They are the market's, whatever the city thinks of the lab.
+func show_banners(banners: Array[Dictionary], portraits: Node) -> void:
+	var now: String = str(banners.map(func(one: Dictionary) -> Array: return [one.kaiju.id, one.kaiju.genome.name, one.kaiju.species(), one.kaiju.growth, one.memorial, one.lantern, one.party]))
+	if now == _hung_for:
+		return
+	_hung_for = now
+	if _hung != null:
+		_hung.queue_free()
+	_hung = Node3D.new()
+	add_child(_hung)
+	for one: Dictionary in banners:
+		_hang(one, Vector3(12.3, 0, -16.9) if one.memorial else Vector3(8.6, 0, -17.2), 0.78 if one.memorial else 1.0, portraits)
+		if one.party:
+			_light_up()
+
+
+func _hang(one: Dictionary, at: Vector3, size: float, portraits: Node) -> void:
+	var stand := Node3D.new()
+	stand.position = at
+	stand.rotation.y = -0.2
+	stand.scale = Vector3.ONE * size
+	_hung.add_child(stand)
+	var wood := Color("8a2f2a")
+	Grounds._boxes(stand, wood, [[Vector3(-1.55, 2.1, -0.08), Vector3(0.14, 4.2, 0.14)], [Vector3(1.55, 2.1, -0.08), Vector3(0.14, 4.2, 0.14)], [Vector3(0, 4.15, -0.08), Vector3(3.6, 0.16, 0.18)]])
+	Grounds._boxes(stand, Color("e8b84a"), [[Vector3(0, 2.4, -0.05), Vector3(2.8, 3.3, 0.05)]])
+	Grounds._boxes(stand, Color("4a3a5e") if one.memorial else Color("6b2f66"), [[Vector3(0, 2.4, 0.0), Vector3(2.6, 3.1, 0.05)]])
+	_portray(one.kaiju, stand, Vector3(0, 2.75, 0.05), 2.3, portraits)
+	_write(stand, one.kaiju.genome.name, Vector3(0, 1.25, 0.06), 0.6, Color("ffe2a0"), 2.4)
+	if one.memorial:
+		# A ribbon across a corner, and a candle at its foot.
+		var ribbon := MeshInstance3D.new()
+		var cloth := BoxMesh.new()
+		cloth.size = Vector3(1.5, 0.26, 0.03)
+		cloth.material = Grounds.plain(Color("e8b84a") if one.get("honoured", false) else Color("14121a"))
+		ribbon.mesh = cloth
+		ribbon.position = Vector3(0.95, 3.6, 0.09)
+		ribbon.rotation.z = -0.78
+		stand.add_child(ribbon)
+		Grounds._boxes(stand, Color("f4ead6"), [[Vector3(-0.5, 0.25, 0.3), Vector3(0.2, 0.5, 0.2)], [Vector3(0.1, 0.18, 0.4), Vector3(0.2, 0.36, 0.2)]])
+		Grounds._balls(stand, Grounds.plain(Color("ffc04a"), true), [[Vector3(-0.5, 0.62, 0.3), Vector3(0.16, 0.26, 0.16)], [Vector3(0.1, 0.48, 0.4), Vector3(0.16, 0.26, 0.16)]], 8)
+	if one.lantern:
+		for side: float in [-1.0, 1.0]:
+			_lantern(stand, Vector3(side * 1.95, 3.55, 0.05), 0.55, Color("ff8a3c"))
+
+
+func _lantern(onto: Node3D, at: Vector3, wide: float, colour: Color) -> void:
+	Grounds._balls(onto, Grounds.plain(colour, true), [[at, Vector3(wide, wide * 1.2, wide)]], 12)
+	Grounds._boxes(onto, Color("2a2030"), [[at + Vector3(0, wide * 0.6, 0), Vector3(wide * 0.5, wide * 0.14, wide * 0.5)], [at - Vector3(0, wide * 0.6, 0), Vector3(wide * 0.5, wide * 0.14, wide * 0.5)]])
+
+
+## The night of the festival: strings of lanterns over the market, and paper in the air.
+func _light_up() -> void:
+	for line in range(3):
+		for i in range(9):
+			var share: float = i / 8.0
+			var at := Vector3(4.6 + share * 12.0, 5.4 + line * 0.9 - 1.3 * sin(share * PI), -19.0 - line * 1.6)
+			_lantern(_hung, at, 0.5, [Color("ff8a3c"), Color("ff5a4a"), Color("ffc04a")][(i + line) % 3])
+	_throw_paper(_hung, Vector3(10.0, 6.5, -18.0), Vector3(6.5, 0.6, 2.0), 90)
 
 
 ## Never wider than `most`.

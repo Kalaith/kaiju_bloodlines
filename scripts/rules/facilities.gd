@@ -27,7 +27,7 @@ static func has_teacher(run: RefCounted, pupil: RefCounted) -> bool:
 	if "academy" not in run.machines:
 		return false
 	for mentor: RefCounted in run.roster:
-		if mentor.job == "academy" and mentor.id not in run.party and can_teach(mentor, pupil):
+		if mentor.job == "academy" and not run.is_out(mentor.id) and can_teach(mentor, pupil):
 			return true
 	return false
 
@@ -36,7 +36,7 @@ static func has_teacher(run: RefCounted, pupil: RefCounted) -> bool:
 static func students(run: RefCounted, mentor: RefCounted) -> int:
 	var count: int = 0
 	for pupil: RefCounted in run.roster:
-		if pupil.job in Genes.STATS and pupil.id not in run.party and not run.too_tired(pupil, pupil.job) and can_teach(mentor, pupil):
+		if pupil.job in Genes.STATS and not run.is_out(pupil.id) and not run.too_tired(pupil, pupil.job) and can_teach(mentor, pupil):
 			count += 1
 	return count
 
@@ -80,7 +80,7 @@ static func occupants(run: RefCounted, place: String) -> Array[RefCounted]:
 	var here: Array[RefCounted] = []
 	if place in Machines.FACILITIES and place in run.machines:
 		for one: RefCounted in run.roster:
-			if one.job == place and one.id not in run.party:
+			if one.job == place and not run.is_out(one.id):
 				here.append(one)
 	return here
 
