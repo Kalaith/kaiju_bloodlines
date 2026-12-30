@@ -16,6 +16,8 @@ static func grow(on: RefCounted, grown: float) -> void:
 	var arm: PackedVector3Array = [root, root.lerp(wrist, 0.3) + Vector3(0.02, 0.05, -0.04) * span, root.lerp(wrist, 0.62) + Vector3(0, 0.05, -0.05) * span, wrist]
 	on.mesh.tube(arm, PackedFloat32Array([0.11 * grown, 0.125 * grown, 0.08 * grown, 0.065 * grown]), on.hide, on.hide, bone, true, 10)
 	on.mesh.horn(wrist, Vector3(0.2, 1, 0.35).normalized(), 0.22 * span, 0.045 * grown, Vector3(0, 0, 0.2), on.horn_root, on.horn_tip, bone, true, 7)
+	if plan.genome.back_variation().get("id") == "plated_wings":
+		_armour(on, wrist, root + TIPS[0] * span, span, bone)
 	var fingers: Array[PackedVector3Array] = []
 	for tip: Vector3 in TIPS:
 		var end: Vector3 = root + tip * span
@@ -98,3 +100,15 @@ static func _weave(element: String, u: float, v: float, number: int) -> float:
 		"poison":
 			return 0.8 * smoothstep(0.35, 0.6, sin(u * 13.0 + number * 2.0) * sin(v * 9.0 + u * 4.0)) * smoothstep(0.15, 0.4, u)
 	return 0.0
+
+
+## Overlapping scutes follow the bowed leading finger, on the same bone as the membrane.
+static func _armour(on: RefCounted, wrist: Vector3, tip: Vector3, span: float, bone: int) -> void:
+	var ridge: PackedVector3Array = [wrist, wrist.lerp(tip, 0.5) + Vector3(0, 0.1, 0.1) * span, tip]
+	var outline: Array = [[-0.52, 0.05], [-0.24, 0.68], [0.48, 1.0], [0.42, 0.2], [0.25, -0.33], [-0.37, -0.22]]
+	for i in range(5):
+		var t: float = 0.1 + i * 0.19
+		var along: Vector3 = (_along(ridge, t + 0.05) - _along(ridge, t - 0.05)).normalized()
+		var tall: float = span * (0.32 - i * 0.03)
+		on.mesh.plate(_along(ridge, t), along, Vector3.UP, outline, tall, tall * 0.27,
+				on.horn_root.lerp(on.mark, 0.4), on.horn_tip, bone, true)

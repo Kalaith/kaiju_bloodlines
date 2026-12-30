@@ -149,3 +149,35 @@ func _take() -> void:
 	_view.queue_free()
 	_view = null
 	_now = {}
+
+
+## A live portrait has its own camera but shares the ordinary portrait lighting.
+func exhibit(kaiju: RefCounted, onto: TextureRect) -> void:
+	set_process(false)
+	_stage.size = Vector2i(onto.size)
+	_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	onto.texture = _stage.get_texture()
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_view = KaijuView.new()
+	_stage.add_child(_view)
+	_view.show_kaiju(kaiju, KaijuView.FINE)
+
+
+## All exhibits in a row use one world scale and a common floor.
+static func arrange(row: Array, angle: float) -> void:
+	var width: float = 0.0
+	var height: float = 0.0
+	for portrait: Node in row:
+		if portrait._view.plan == null:
+			return
+		var bounds: AABB = portrait._view.room()
+		width = maxf(width, Vector2(bounds.size.x, bounds.size.z).length())
+		height = maxf(height, bounds.end.y)
+	for portrait: Node in row:
+		var bounds: AABB = portrait._view.room()
+		var camera: Camera3D = portrait._camera
+		var aspect: float = float(portrait._stage.size.y) / portrait._stage.size.x
+		camera.size = maxf(width * aspect, height + width * 0.1) * 1.12
+		var centre := Vector3(0, height * 0.5, bounds.get_center().z)
+		camera.position = centre + Vector3(sin(angle), 0.1, cos(angle)) * (width + height)
+		camera.look_at(centre)
